@@ -33,7 +33,7 @@ jobs:
           as --64 -o "$RUNNER_TEMP/flag.o" research/ethereum-machine-20261217/flag-baseline.s
           objcopy --dump-section ".text=$RUNNER_TEMP/flag.bin" "$RUNNER_TEMP/flag.o"
           objdump -r --section=.text "$RUNNER_TEMP/flag.o" > "$RUNNER_TEMP/relocs"
-          ! grep -q R_X86_64_ "$RUNNER_TEMP/relocs"
+          if grep -q R_X86_64_ "$RUNNER_TEMP/relocs"; then exit 1; fi
           python3 research/ethereum-machine-20261217/check_artifact.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/flag.bin"
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
@@ -50,8 +50,8 @@ jobs:
         run: |
           set -euo pipefail
           lean --version
-          test "$(git -C .lake/packages/Kraken rev-parse HEAD)" = 6930e39c710ac5e5307612e985f97520858023ab
           lake build +Elf.X64.Sym +Kraken.X64.Parser
+          test "$(git -C .lake/packages/Kraken rev-parse HEAD)" = 6930e39c710ac5e5307612e985f97520858023ab
           git diff --exit-code -- lake-manifest.json lakefile.toml lean-toolchain
       - name: Check symbolic execution and verdict theorem
         shell: bash
