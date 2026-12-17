@@ -16,7 +16,6 @@ def wordShape (len : BitVec 64) : Prop :=
 theorem wordCount (len : BitVec 64) :
     (len >>> (4 : Nat)).toNat = len.toNat / 16 := by
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-  rfl
 
 theorem wordShape_iff (len : BitVec 64) :
     wordShape len ↔ shapeModel len.toNat := by
@@ -110,8 +109,8 @@ theorem slot_read {read : BitVec 64 → Option K} {base len : BitVec 64} {words 
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : i.val < 2^64)]
     exact he.symm
   rw [← hx, hm.2.2 i]
-  simp only [rawRows, Vector.getElem_ofFn, List.getElem?_eq_getElem hib, Option.getD_some]
-  rfl
+  change some words[i.val] = some (rawRows (len >>> (4 : Nat)).toNat words pc)[s.val]
+  simp [rawRows, List.getElem?_eq_getElem hib, i]
 
 /-- A short-circuit forward scan. The invariant is independent of the order
 in which the compiler chooses to check the individual row fields. -/
@@ -145,25 +144,21 @@ def memoryRow (read : BitVec 64 → Option K) (base n : BitVec 64) (pc : Nat) :
 particular native instruction sequence implements this model. -/
 def wordAdmission (read : BitVec 64 → Option K) (base len : BitVec 64) : Prop :=
   wordShape len ∧ ∀ pc : Fin (len >>> (4 : Nat)).toNat,
-    ∃ row, memoryRow read base (len >>> (4 : Nat)) pc.val = some row ∧ rowGuard row = true
+    ∃ row, memoryRow read base (len >>> (4 : Nat)) pc.val row ∧ rowGuard row = true
 
-private theorem memoryRow_eq {read : BitVec 64 → Option K} {base len : BitVec 64} {words : List K}
+private theorem memoryRow_iff {read : BitVec 64 → Option K} {base len : BitVec 64} {words : List K}
     (hs : wordShape len) (hlen : len.toNat = words.length) (hm : WordSlice read base words)
-    (pc : Fin (len >>> (4 : Nat)).toNat) :
-    memoryRow read base (len >>> (4 : Nat)) pc.val =
-      some (rawRows (len >>> (4 : Nat)).toNat words pc) := by
-  have hh : ∀ s : Fin 16, read (byteAddress base (slotWord (len >>> (4 : Nat)) s.val pc.val)) =
-      some (rawRows (len >>> (4 : Nat)).toNat words pc)[s] := fun s => slot_read hs hlen hm s pc
-  unfold memoryRow
-  simp only [hh, List.mapM_some]
-  have he : (List.finRange 16).map (fun s => (rawRows (len >>> (4 : Nat)).toNat words pc)[s]) =
-      (rawRows (len >>> (4 : Nat)).toNat words pc).toList := by
-    apply List.ext_getElem
-    · simp
-    · intro i hi hj
-      simp
-  rw [he]
-  simp
+    (pc : Fin (len >>> (4 : Nat)).toNat) (row : Vector K 16) :
+    memoryRow read base (len >>> (4 : Nat)) pc.val row ↔
+      row = rawRows (len >>> (4 : Nat)).toNat words pc := by
+  constructor
+  · intro h
+    apply Vector.ext
+    intro j hj
+    have e := (h ⟨j,hj⟩).symm.trans (slot_read hs hlen hm ⟨j,hj⟩ pc)
+    exact Option.some.inj e
+  · rintro rfl s
+    exact slot_read hs hlen hm s pc
 
 theorem wordAdmission_iff {read : BitVec 64 → Option K} {base len : BitVec 64} {words : List K}
     (hlen : len.toNat = words.length) (hm : WordSlice read base words) :
@@ -176,15 +171,15 @@ theorem wordAdmission_iff {read : BitVec 64 → Option K} {base len : BitVec 64}
     intro pc
     let j : Fin (len >>> (4 : Nat)).toNat := ⟨pc.val, by rw [hn]; exact pc.isLt⟩
     obtain ⟨row, he, hv⟩ := hr j
-    rw [memoryRow_eq hs hlen hm j] at he
-    cases he
+    have he' := (memoryRow_iff hs hlen hm j row).mp he
+    subst row
     simpa [rawRows, j, hn] using hv
   · rintro ⟨hs, hr⟩
     have hshape : wordShape len := (wordShape_iff _).mpr (hlen.symm ▸ hs)
     refine ⟨hshape, ?_⟩
     have hn : (len >>> (4 : Nat)).toNat = words.length / 16 := (wordCount len).trans (congrArg (· / 16) hlen)
     intro pc
-    refine ⟨_, memoryRow_eq hshape hlen hm pc, ?_⟩
+    refine ⟨_, (memoryRow_iff hshape hlen hm pc _).mpr rfl, ?_⟩
     let j : Fin (words.length / 16) := ⟨pc.val, by rw [← hn]; exact pc.isLt⟩
     simpa [rawRows, j, hn] using hr j
 

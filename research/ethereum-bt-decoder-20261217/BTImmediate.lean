@@ -7,8 +7,8 @@ namespace BTImmediateResearch
 def bytes (xs : List Nat) : ByteArray := ⟨(xs.map UInt8.ofNat).toArray⟩
 
 def encode (wide : Bool) (reg group imm : Nat) : ByteArray :=
-  let prefix := if wide || reg ≥ 8 then [0x40 + (if wide then 8 else 0) + (if reg ≥ 8 then 1 else 0)] else []
-  bytes (prefix ++ [0x0f, 0xba, 0xc0 + group*8 + reg%8, imm])
+  let rexPrefix := if wide || reg ≥ 8 then [0x40 + (if wide then 8 else 0) + (if reg ≥ 8 then 1 else 0)] else []
+  bytes (rexPrefix ++ [0x0f, 0xba, 0xc0 + group*8 + reg%8, imm])
 
 def expected (wide : Bool) (reg group imm : Nat) : Option (Instr × Nat) := do
   let w := if wide then Width.W64 else Width.W32
