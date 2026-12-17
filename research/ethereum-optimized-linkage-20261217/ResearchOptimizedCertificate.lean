@@ -29,7 +29,7 @@ theorem optimized_decoder_certificate :
 
 end NativeRustcX64.Sym.OptimizedFlagResearch
 
-def main (args : List String) : IO Unit := NativeRustcX64.Sym.OptimizedFlagResearch.optimizedLinkageMain args
+def main (args : List String) : IO Unit := optimizedLinkageMain args
 
 #print axioms NativeRustcX64.Sym.OptimizedFlagResearch.acceptedWord_eq_decoder
 #print axioms NativeRustcX64.Sym.OptimizedFlagResearch.optimized_decoder_certificate
