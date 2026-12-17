@@ -8,6 +8,8 @@ THEOREMS = (
     "entryOfSlots_instructionSlots", "decodeSlots_eq_some_iff",
     "decodeSlots_eq_none_iff", "stackRows_of_decodable",
     "canonical_flag_lt", "flag_decoder_rejects_high_bits",
+    "flagModel_eq_decoder", "derefGuard_eq_decoder", "entryGuard_eq_decode",
+    "rowGuard_eq_decode", "rowGuard_eq_true_iff", "opcode_word_codes",
 )
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

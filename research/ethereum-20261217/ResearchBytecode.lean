@@ -130,6 +130,122 @@ theorem flag_decoder_rejects_high_bits (w : K) (h : 8192 ≤ w.lane.toNat) :
     rw [he] at h
     omega
 
+/-- Arithmetic transcription of the Rust flag guard: reject high bits, count
+the ten possible write-mode bits, and impose the two layout restrictions.
+The connection to native shifts and count_ones remains a separate obligation. -/
+def flagModel (n : Nat) : Bool :=
+  decide (n < 8192) &&
+    (((List.range 10).filter fun k ↦ wordBit n (k + 3)).length == 1) &&
+    !(wordBit n 1 && !wordBit n 3) &&
+    !(wordBit n 2 && wordBit n 0)
+
+-- The bounded part is partitioned into 32 closed kernel decisions of 256 cases.
+private theorem flagModel_small (lo : Fin 32) :
+    ∀ hi : Fin 256,
+      flagModel (lo.val + 32 * hi.val) =
+        (keccakFlags? (K.ofBits (lo.val + 32 * hi.val))).isSome := by
+  fin_cases lo <;> decide +kernel
+
+/-- All 64-bit flag words, not only the bounded test corpus. -/
+theorem flagModel_eq_decoder (w : K) :
+    flagModel w.lane.toNat = (keccakFlags? w).isSome := by
+  by_cases h : w.lane.toNat < 8192
+  · let lo : Fin 32 := ⟨w.lane.toNat % 32, Nat.mod_lt _ (by decide)⟩
+    let hi : Fin 256 := ⟨w.lane.toNat / 32, by omega⟩
+    have hn : lo.val + 32 * hi.val = w.lane.toNat := by
+      dsimp [lo, hi]
+      omega
+    have hw : K.ofBits w.lane.toNat = w := by
+      cases w
+      simp [K.ofBits]
+    simpa only [hn, hw] using flagModel_small lo hi
+  · have hd := flag_decoder_rejects_high_bits w (by omega)
+    simp [flagModel, h, hd]
+
+/-- The three allowed DEREF flag pairs in the native guard. -/
+def derefGuard (a b : K) : Bool :=
+  decide ((a = 0 ∧ b = 0) ∨ (a = 1 ∧ b = 0) ∨ (a = 0 ∧ b = 1))
+
+theorem derefGuard_eq_decoder (a b : K) :
+    derefGuard a b = (derefMode? a b).isSome := by
+  by_cases h0 : a = 0 ∧ b = 0 <;>
+    by_cases h1 : a = 1 ∧ b = 0 <;>
+    by_cases h2 : a = 0 ∧ b = 1 <;>
+    simp [derefGuard, derefMode?, h0, h1, h2]
+
+/-- The seven trailing zeros after the DEREF mode pair. -/
+def DerefSpare (v : Vector K 13) : Prop :=
+  v[6] = 0 ∧ v[7] = 0 ∧ v[8] = 0 ∧ v[9] = 0 ∧
+  v[10] = 0 ∧ v[11] = 0 ∧ v[12] = 0
+
+instance (v : Vector K 13) : Decidable (DerefSpare v) := by
+  unfold DerefSpare
+  infer_instance
+
+/-- The opcode-specific guard on the thirteen entry coordinates.
+Operand lanes themselves remain unrestricted. -/
+def entryGuard (v : Vector K 13) : Bool :=
+  match opcode? v[0] with
+  | some .xor => decide (v[4] = 0 ∧ Spare5 v)
+  | some .mulNative => decide (v[4] = 0 ∧ Spare5 v)
+  | some .setConstant => decide (Spare5 v)
+  | some .deref => derefGuard v[4] v[5] && decide (DerefSpare v)
+  | some .jump => decide (v[4] = 0 ∧ Spare5 v)
+  | some .keccak => flagModel v[11].lane.toNat && decide (v[12] = 0)
+  | none => false
+
+/-- The opcode-specific guard accepts exactly when formal decoding succeeds. -/
+theorem entryGuard_eq_decode (v : Vector K 13) :
+    entryGuard v = (decode v).isSome := by
+  cases h : opcode? v[0] with
+  | none => simp [entryGuard, decode, h]
+  | some op =>
+    cases op with
+    | xor =>
+      by_cases hz : v[4] = 0 ∧ Spare5 v <;> simp [entryGuard, decode, h, hz]
+    | mulNative =>
+      by_cases hz : v[4] = 0 ∧ Spare5 v <;> simp [entryGuard, decode, h, hz]
+    | setConstant =>
+      by_cases hz : Spare5 v <;> simp [entryGuard, decode, h, hz]
+    | jump =>
+      by_cases hz : v[4] = 0 ∧ Spare5 v <;> simp [entryGuard, decode, h, hz]
+    | deref =>
+      cases hd : derefMode? v[4] v[5] <;>
+        by_cases hz : DerefSpare v <;>
+        simp [entryGuard, decode, h, derefGuard_eq_decoder, hd, DerefSpare] at hz ⊢
+    | keccak =>
+      cases hf : keccakFlags? v[11] <;>
+        by_cases hz : v[12] = 0 <;>
+        simp [entryGuard, decode, h, flagModel_eq_decoder, hf, hz]
+
+/-- Rust-style row admission, expressed using the formal opcode decoder. -/
+def rowGuard (row : Vector K 16) : Bool :=
+  decide (row[0] = 0 ∧ row[1] = 0 ∧ row[2] = 0) && entryGuard (entryOfSlots row)
+
+theorem rowGuard_eq_decode (row : Vector K 16) :
+    rowGuard row = (decodeSlots row).isSome := by
+  by_cases hp : row[0] = 0 ∧ row[1] = 0 ∧ row[2] = 0 <;>
+    simp [rowGuard, decodeSlots, hp, entryGuard_eq_decode]
+
+/-- The modeled guard recognizes precisely the canonical sixteen-slot encoding image. -/
+theorem rowGuard_eq_true_iff (row : Vector K 16) :
+    rowGuard row = true ↔ ∃ i, row = instructionSlots i := by
+  rw [rowGuard_eq_decode]
+  constructor
+  · intro h
+    cases hd : decodeSlots row with
+    | none => simp [hd] at h
+    | some i => exact ⟨i, decodeSlots_eq_some_iff.mp hd⟩
+  · rintro ⟨i, hi⟩
+    simp [decodeSlots_eq_some_iff.mpr hi]
+
+/-- The six formal opcode words equal their native numeric constants. -/
+theorem opcode_word_codes :
+    [Opcode.xor.busCode, Opcode.mulNative.busCode, Opcode.setConstant.busCode,
+      Opcode.deref.busCode, Opcode.jump.busCode, Opcode.keccak.busCode] =
+    [K.ofBits 1, K.ofBits 2, K.ofBits 4, K.ofBits 8, K.ofBits 16, K.ofBits 32] := by
+  decide +kernel
+
 end LeanVM.Arithmetization.Research
 
 #print axioms LeanVM.Arithmetization.Research.entryOfSlots_instructionSlots
@@ -138,3 +254,9 @@ end LeanVM.Arithmetization.Research
 #print axioms LeanVM.Arithmetization.Research.stackRows_of_decodable
 #print axioms LeanVM.Arithmetization.Research.canonical_flag_lt
 #print axioms LeanVM.Arithmetization.Research.flag_decoder_rejects_high_bits
+#print axioms LeanVM.Arithmetization.Research.flagModel_eq_decoder
+#print axioms LeanVM.Arithmetization.Research.derefGuard_eq_decoder
+#print axioms LeanVM.Arithmetization.Research.entryGuard_eq_decode
+#print axioms LeanVM.Arithmetization.Research.rowGuard_eq_decode
+#print axioms LeanVM.Arithmetization.Research.rowGuard_eq_true_iff
+#print axioms LeanVM.Arithmetization.Research.opcode_word_codes
