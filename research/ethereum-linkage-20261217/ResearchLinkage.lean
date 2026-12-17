@@ -1,0 +1,129 @@
+import ResearchMachine
+import Bridge.Elf.Binary.DecodeX64
+import Bridge.Elf.ElfWitness
+
+namespace NativeRustcX64.Sym.FlagResearch
+
+open NativeRustc.Binary.X64 NativeRustc.Binary.Elf64 NativeRustc.ElfWitness
+
+set_option Elab.async false
+
+def linkedBytes : ByteArray := ⟨#[0x48, 0x89, 0xf8, 0x48, 0xc1, 0xe8, 0x05, 0x48, 0x89, 0xf9, 0x48, 0xc1, 0xe9, 0x06, 0x48, 0xba, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x01, 0x48, 0x21, 0xca, 0x48, 0x29, 0xd0, 0x48, 0xb9, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x48, 0x89, 0xc2, 0x48, 0x21, 0xca, 0x48, 0xc1, 0xe8, 0x02, 0x48, 0x21, 0xc8, 0x48, 0x01, 0xd0, 0x48, 0x89, 0xc1, 0x48, 0xc1, 0xe9, 0x04, 0x48, 0x01, 0xc1, 0x48, 0xb8, 0x0f, 0x0f, 0x0f, 0x0f, 0x0f, 0x0f, 0x0f, 0x0f, 0x48, 0x21, 0xc8, 0x48, 0xba, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x48, 0x0f, 0xaf, 0xd0, 0x48, 0xc1, 0xea, 0x38, 0x89, 0xf9, 0xc1, 0xe9, 0x03, 0x83, 0xe1, 0x01, 0x0f, 0xba, 0xe7, 0x04, 0x11, 0xd1, 0x89, 0xfa, 0x83, 0xe2, 0x0a, 0x31, 0xc0, 0x83, 0xfa, 0x02, 0x74, 0x17, 0x48, 0x81, 0xff, 0xff, 0x1f, 0x00, 0x00, 0x77, 0x0e, 0x83, 0xf9, 0x01, 0x75, 0x09, 0xf7, 0xd7, 0x40, 0xf6, 0xc7, 0x05, 0x0f, 0x95, 0xc0, 0xc3]⟩
+def linkedBase : Nat := 4096
+def linkedSizes : List Nat := [3, 4, 3, 4, 10, 3, 3, 10, 3, 3, 4, 3, 3, 3, 4, 3, 10, 3, 10, 4, 4, 2, 3, 3, 4, 2, 2, 3, 2, 3, 2, 7, 2, 3, 2, 2, 4, 3, 1]
+def labelLookup (l : String) : Option Nat :=
+  if l = ".Ldone" then some (linkedBase + 146) else none
+
+/-- The upstream decoder does not implement BT r32, imm8. This deliberately
+narrow extension recognizes only the exact encoding used by this artifact.
+No generic new instruction-decoder soundness theorem is claimed. -/
+def decodeFlagInstr (bs : ByteArray) (off pc : Nat) : Except String (Instr × Nat) :=
+  if readU8 bs off == some 0x0f && readU8 bs (off+1) == some 0xba &&
+      readU8 bs (off+2) == some 0xe7 && readU8 bs (off+3) == some 0x04 then
+    .ok (.regular .W64 .W32 (.bt (.low .rdi .W32) (.imm (.int64 4))), 4)
+  else decodeX64Instr bs off pc
+
+def matchFlagProgram (bytes : ByteArray) : Except String (List Nat) :=
+  let rec go (off : Nat) : List Directive → Except String (List Nat)
+    | [] => if off == bytes.size then .ok [] else .error "trailing bytes"
+    | .label l :: ds =>
+      if labelLookup l == some (linkedBase + off) then go off ds
+      else .error "label address mismatch"
+    | .instr expected :: ds => do
+      let (actual, n) ← decodeFlagInstr bytes off (linkedBase + off)
+      if n == 0 || off + n > bytes.size then throw "invalid instruction length"
+      if !x64InstrMatches expected actual (linkedBase+off) (linkedBase+off+n)
+          labelLookup (fun _ => none) then throw s!"mismatch at offset {off}"
+      return n :: (← go (off+n) ds)
+    | _ => .error "unexpected non-code directive"
+  go 0 code
+
+/-- The exact compiler bytes match the proved AST and all instruction sizes,
+including the three relative branch targets. -/
+theorem linked_match :
+    (matchFlagProgram linkedBytes).toOption = some linkedSizes := by decide +kernel
+
+/-- Explicitly distinguish upstream decoder coverage from our extension. -/
+theorem original_bt_unsupported :
+    (decodeX64Instr linkedBytes 105 (linkedBase+105)).toOption = none := by decide +kernel
+
+def linkedLayout : Layout where
+  start := Int64.ofNat linkedBase
+  instrSize i := max 1 ((instrSizeList code linkedSizes)[i]?.getD 1)
+  instrSize_pos i := by omega
+
+def linkedSections : List (FlatSec Instr ConstExpr) :=
+  [{vaddr := linkedBase, prog := code, dirSizes := instrSizeList code linkedSizes, byteLen := 147}]
+
+def linkedHost : Host where
+  prog := code
+  layout := linkedLayout
+  gotSlot := fun _ => 0
+  addr_determines_offset j k := by
+    exact flatSecsOk_addr_determines_offset linkedLayout (.int64 0) linkedSections
+      (by decide) rfl (by decide +kernel) j k
+
+theorem linked_placed : @Placed linkedHost code 0 := by decide +kernel
+
+theorem linked_addresses :
+    @Host.addrOf linkedHost 0 = Int64.ofNat linkedBase ∧
+    @Host.addrOf linkedHost 38 = Int64.ofNat (linkedBase + 146) ∧
+    @Host.addrOf linkedHost 40 = Int64.ofNat (linkedBase + 147) := by decide +kernel
+
+/-- Concrete nonvacuity witness: mapped, nonwrapping stack containing the
+return address 0x8000, for any input register value. -/
+def witnessMem : DataMem :=
+  ([(0x7000 : BitVec 64), 0x7001, 0x7002, 0x7003, 0x7004, 0x7005, 0x7006, 0x7007].zip
+    ([0,128,0,0,0,0,0,0] : List UInt8)).foldl (fun m p => m.insert p.1 p.2) {}
+
+def witnessState (x : Int64) : MachineData :=
+  { regs := { rsp := 0x7000, rdi := x }, dmem := witnessMem }
+
+theorem witness_stack (x : Int64) : StackOk (witnessState x) 0 := by
+  refine ⟨by decide, by decide, ?_⟩
+  intro i hi
+  have h : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
+  rcases h with h | h | h | h | h | h | h | h <;> subst i <;> decide +kernel
+
+theorem witness_return (x : Int64) : retOf (witnessState x) = 0x8000 := by decide +kernel
+
+theorem concrete_flag_spec :
+    @Spec linkedHost (@Host.addrOf linkedHost 0) (fun m => StackOk m 0)
+      (fun m m' => m'.regs.get64 .rax =
+        (if acceptedWord (m.regs.get64 .rdi) then 1#64 else 0#64) ∧
+        m'.dmem = m.dmem ∧ Saved m m') :=
+  @flag_spec linkedHost 0 linked_placed
+
+/-- Check the actual linked ELF symbol, segment permissions, relocation
+exclusion, byte identity and the instruction matcher. File IO remains
+outside the kernel; linked_match certifies the literal byte sequence. -/
+def checkLinked (bs : ByteArray) : Except String Unit := do
+  let f ← parse bs
+  if f.ehdr.eMachine != EM_X86_64 || f.ehdr.eType != ET_DYN then throw "wrong ELF type"
+  let some sym := f.findSym "research_flag" | throw "missing symbol"
+  if sym.value != linkedBase || sym.size != linkedBytes.size then throw "wrong symbol extent"
+  if !f.isExecNonWritable sym.value sym.size then throw "not RX"
+  if !f.noRelasInRange sym.value sym.size then throw "relocations in code"
+  let some raw := f.vaddrToSlice sym.value sym.size | throw "missing file bytes"
+  if raw.data != linkedBytes.data then throw "artifact bytes mismatch"
+  let sizes ← matchFlagProgram raw
+  if sizes != linkedSizes then throw "layout mismatch"
+
+end NativeRustcX64.Sym.FlagResearch
+
+open NativeRustcX64.Sym.FlagResearch
+
+def main (args : List String) : IO Unit := do
+  let [file] := args | throw (IO.userError "expected linked ELF path")
+  let bs ← IO.FS.readBinFile file
+  match checkLinked bs with
+  | .error e => throw (IO.userError e)
+  | .ok _ => IO.println "PASS: actual linked ELF symbol, RX, relocation exclusion, 147 exact bytes, all 39 instructions"
+
+#print axioms NativeRustcX64.Sym.FlagResearch.linked_match
+#print axioms NativeRustcX64.Sym.FlagResearch.original_bt_unsupported
+#print axioms NativeRustcX64.Sym.FlagResearch.linked_placed
+#print axioms NativeRustcX64.Sym.FlagResearch.linked_addresses
+#print axioms NativeRustcX64.Sym.FlagResearch.witness_stack
+#print axioms NativeRustcX64.Sym.FlagResearch.witness_return
+#print axioms NativeRustcX64.Sym.FlagResearch.concrete_flag_spec
