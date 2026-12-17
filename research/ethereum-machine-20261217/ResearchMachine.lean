@@ -442,7 +442,7 @@ theorem body_machine [Host] {k : Nat} (hp : Placed code k) (m : MachineData) :
     rw [ite_eq_right h0] at hv
     refine exec_at (List.IsInfixAt.trans b1_in hp.1 (by decide))
       (by have h := r1_checked; unfold r1 at h; rw [r0_checked] at h; exact h) hwf
-      (fun _ h => nomatch h) pc0 hm0 ?_
+      (by intro _ h; cases h) pc0 hm0 ?_
     intro st1 hm1 pc1
     simp only [PcOk] at pc1
     split at pc1
@@ -454,7 +454,7 @@ theorem body_machine [Host] {k : Nat} (hp : Placed code k) (m : MachineData) :
       rw [ite_eq_right h1] at hv
       refine exec_at (List.IsInfixAt.trans b2_in hp.1 (by decide))
         (by have h := r2_checked; unfold r2 at h; rw [r1_checked] at h; exact h) hwf
-        (fun _ h => nomatch h) pc1 hm1 ?_
+        (by intro _ h; cases h) pc1 hm1 ?_
       intro st2 hm2 pc2
       simp only [PcOk] at pc2
       split at pc2
@@ -466,7 +466,7 @@ theorem body_machine [Host] {k : Nat} (hp : Placed code k) (m : MachineData) :
         rw [ite_eq_right h2] at hv
         refine exec_at (List.IsInfixAt.trans b3_in hp.1 (by decide))
           (by have h := r3_checked; unfold r3 at h; rw [r2_checked] at h; exact h) hwf
-          (fun _ h => nomatch h) pc2 hm2 ?_
+          (by intro _ h; cases h) pc2 hm2 ?_
         intro st3 hm3 pc3
         refine done_of_match hm3 pc3 rfl ?_ rfl rfl (by decide)
         exact hv
