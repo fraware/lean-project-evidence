@@ -458,7 +458,7 @@ theorem flagImage_eq_decoder (w : K) :
       simp [K.ofBits]
     have hx : BitVec.ofNat 64 w.lane.toNat = w.lane.toBitVec := by
       apply BitVec.eq_of_toNat_eq
-      simp [Nat.mod_eq_of_lt w.lane.toNat_lt]
+      simp
     simpa only [hn, hw, hx] using flagImage_small lo hi
   · have hd := flag_decoder_rejects_high_bits w (by omega)
     have hx : 8192#64 ≤ w.lane.toBitVec := by
