@@ -1,0 +1,99 @@
+name: Lean Ethereum raw bytecode research gate
+on:
+  push:
+    branches: [research/ethereum-reset-20261217]
+    paths:
+      - 'research/ethereum-20261217/**'
+      - '.github/workflows/ethereum-bytecode-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  UPSTREAM_SHA: 1dc254984ed1ec6e8256bced8fe210871df777e2
+  LEAN_ABORT_ON_PANIC: "1"
+  RUSTFLAGS: "-C target-cpu=haswell"
+jobs:
+  native-admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
+      - name: Validate source and execute unchanged native admission predicate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM_SHA"
+          test "$(git -C upstream hash-object crates/verifier/src/bytecode.rs)" = 84a278e9df32406edc245c03f501deac7130851b
+          test "$(git -C upstream hash-object crates/verifier/src/layout.rs)" = f0d0618ae4ed034f66bb175d4184b73cc758d59b
+          rustup update stable --no-self-update
+          rustc +stable --version --verbose
+          cargo +stable --version
+          printf '\n' >> upstream/crates/verifier/src/bytecode.rs
+          cat research/ethereum-20261217/native_bytecode_tests.rs >> upstream/crates/verifier/src/bytecode.rs
+          git -C upstream diff --stat
+          (cd upstream && cargo +stable test --locked -p verifier --lib research_bytecode -- --nocapture) 2>&1 | tee "$RUNNER_TEMP/rust-research.log"
+          python3 research/ethereum-20261217/check_research_logs.py flags "$RUNNER_TEMP/rust-research.log"
+          grep -Fx 'RESEARCH_ROW_CHECKS=12072' "$RUNNER_TEMP/rust-research.log"
+          grep -Fx 'RESEARCH_PROGRAM_CHECKS=1027' "$RUNNER_TEMP/rust-research.log"
+
+  lean-correspondence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
+      - name: Verify the exact Lean statement and decoder
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM_SHA"
+          test "$(git -C upstream hash-object formal/Spec/LeanIsa.lean)" = d275eded3c7658ea4dd18d67a144401a87493b0b
+          test "$(git -C upstream hash-object formal/Proofs/lean_vm/LeanVM/Arithmetization/Bytecode.lean)" = 42ccf5d06b241d63d9dd12117e7d55b68aff3181
+          test "$(cat upstream/formal/Proofs/lean_vm/lean-toolchain)" = leanprover/lean4:v4.36.0
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Build only the upstream decoder dependency cone
+        working-directory: upstream/formal/Proofs/lean_vm
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lake --version
+          lake build +LeanVM.Arithmetization.Bytecode
+          git diff --exit-code -- lake-manifest.json lakefile.toml lean-toolchain
+      - name: Evaluate actual Lean decoder flags
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp research/ethereum-20261217/ResearchFlags.lean upstream/formal/Proofs/lean_vm/
+          (cd upstream/formal/Proofs/lean_vm && lake env lean -DautoImplicit=false -DwarningAsError=true ResearchFlags.lean) 2>&1 | tee "$RUNNER_TEMP/lean-flags.log"
+          python3 research/ethereum-20261217/check_research_logs.py flags "$RUNNER_TEMP/lean-flags.log"
+      - name: Kernel check candidate declarations and enforce axiom closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp research/ethereum-20261217/ResearchBytecode.lean upstream/formal/Proofs/lean_vm/
+          (cd upstream/formal/Proofs/lean_vm && lake env lean -DautoImplicit=false -DwarningAsError=true ResearchBytecode.lean) 2>&1 | tee "$RUNNER_TEMP/lean-proof.log"
+          python3 research/ethereum-20261217/check_research_logs.py axioms "$RUNNER_TEMP/lean-proof.log"
