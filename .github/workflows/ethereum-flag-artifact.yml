@@ -34,6 +34,7 @@ jobs:
           objdump --version | head -n 1
           git -C upstream worktree add --detach "$RUNNER_TEMP/second-source" "$UPSTREAM_SHA"
           mkdir -p "$RUNNER_TEMP/flag-artifacts"
+          set -x
           for cpu in x86-64 haswell; do
             for replica in 1 2; do
               src="$GITHUB_WORKSPACE/upstream"
@@ -42,9 +43,11 @@ jobs:
               mkdir -p "$out"
               (cd "$src" && rustc +"$RUST_VERSION" --edition=2024 --crate-name verifier --crate-type=rlib \
                 --target x86_64-unknown-linux-gnu -C target-cpu="$cpu" -C opt-level=3 -C codegen-units=1 \
-                -C debuginfo=0 -C panic=abort -C overflow-checks=no -C metadata=research_flag \
+                -C debuginfo=0 -C panic=abort -C overflow-checks=no -C link-dead-code=yes -C metadata=research_flag \
                 --remap-path-prefix="$src=/source" --emit=obj="$out/verifier.o" crates/verifier/src/lib.rs)
               mapfile -t symbols < <(nm --defined-only "$out/verifier.o" | awk '$3 ~ /keccak_flags_are_valid/ && $2 ~ /^[Tt]$/ {print $3}')
+              printf "candidate symbol count: %s\n" "${#symbols[@]}"
+              nm --defined-only "$out/verifier.o" | grep -i keccak_flags_are_valid || true
               test "${#symbols[@]}" -eq 1
               symbol="${symbols[0]}"
               printf '%s\n' "$symbol" > "$out/symbol.txt"
@@ -55,7 +58,7 @@ jobs:
               objdump -r --section="$section" "$out/verifier.o" > "$out/flag.relocs"
               if grep -q 'R_X86_64_' "$out/flag.relocs"; then echo "function contains relocations"; exit 1; fi
               git -C "$src" diff --exit-code
-              git -C "$src" status --porcelain --untracked-files=no | grep -q . && exit 1 || true
+              test -z "$(git -C "$src" status --porcelain --untracked-files=no)"
             done
             cmp "$RUNNER_TEMP/flag-artifacts/$cpu-1/flag.bin" "$RUNNER_TEMP/flag-artifacts/$cpu-2/flag.bin"
             cmp "$RUNNER_TEMP/flag-artifacts/$cpu-1/symbol.txt" "$RUNNER_TEMP/flag-artifacts/$cpu-2/symbol.txt"
