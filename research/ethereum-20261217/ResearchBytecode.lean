@@ -3,6 +3,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.OfFn
 import Mathlib.Tactic.Positivity
+import Std.Tactic.BVDecide
 
 /-!
 Experimental proof candidate against leanEthereum/leanVM
@@ -360,6 +361,76 @@ theorem rawProgramGuard_iff (words : List K) :
     intro pc
     exact (rowGuard_eq_true_iff _).mpr ⟨p.instructions pc, rfl⟩
 
+/-- The finite 64-bit flag image used as the machine/specification interface. -/
+def acceptedWordImage (x : BitVec 64) : Bool :=
+  (x == 8#64) ||
+  (x == 9#64) ||
+  (x == 10#64) ||
+  (x == 11#64) ||
+  (x == 12#64) ||
+  (x == 14#64) ||
+  (x == 16#64) ||
+  (x == 17#64) ||
+  (x == 20#64) ||
+  (x == 32#64) ||
+  (x == 33#64) ||
+  (x == 36#64) ||
+  (x == 64#64) ||
+  (x == 65#64) ||
+  (x == 68#64) ||
+  (x == 128#64) ||
+  (x == 129#64) ||
+  (x == 132#64) ||
+  (x == 256#64) ||
+  (x == 257#64) ||
+  (x == 260#64) ||
+  (x == 512#64) ||
+  (x == 513#64) ||
+  (x == 516#64) ||
+  (x == 1024#64) ||
+  (x == 1025#64) ||
+  (x == 1028#64) ||
+  (x == 2048#64) ||
+  (x == 2049#64) ||
+  (x == 2052#64) ||
+  (x == 4096#64) ||
+  (x == 4097#64) ||
+  (x == 4100#64)
+
+private theorem flagImage_small (lo : Fin 32) :
+    ∀ hi : Fin 256,
+      acceptedWordImage (BitVec.ofNat 64 (lo.val + 32 * hi.val)) =
+        (keccakFlags? (K.ofBits (lo.val + 32 * hi.val))).isSome := by
+  fin_cases lo <;> decide +kernel
+
+private theorem flagImage_high (x : BitVec 64) (h : 8192#64 ≤ x) :
+    acceptedWordImage x = false := by
+  unfold acceptedWordImage
+  bv_decide
+
+/-- A common exact finite interface over every 64-bit word. -/
+theorem flagImage_eq_decoder (w : K) :
+    acceptedWordImage w.lane.toBitVec = (keccakFlags? w).isSome := by
+  by_cases h : w.lane.toNat < 8192
+  · let lo : Fin 32 := ⟨w.lane.toNat % 32, Nat.mod_lt _ (by decide)⟩
+    let hi : Fin 256 := ⟨w.lane.toNat / 32, by omega⟩
+    have hn : lo.val + 32 * hi.val = w.lane.toNat := by
+      dsimp [lo, hi]
+      omega
+    have hw : K.ofBits w.lane.toNat = w := by
+      cases w
+      simp [K.ofBits]
+    have hx : BitVec.ofNat 64 w.lane.toNat = w.lane.toBitVec := by
+      apply BitVec.eq_of_toNat_eq
+      simp [Nat.mod_eq_of_lt w.lane.toNat_lt]
+    simpa only [hn, hw, hx] using flagImage_small lo hi
+  · have hd := flag_decoder_rejects_high_bits w (by omega)
+    have hx : 8192#64 ≤ w.lane.toBitVec := by
+      change 8192 ≤ w.lane.toNat
+      omega
+    rw [flagImage_high _ hx, hd]
+    rfl
+
 end LeanVM.Arithmetization.Research
 
 #print axioms LeanVM.Arithmetization.Research.entryOfSlots_instructionSlots
@@ -380,3 +451,4 @@ end LeanVM.Arithmetization.Research
 #print axioms LeanVM.Arithmetization.Research.stackRows_rawRows
 #print axioms LeanVM.Arithmetization.Research.rawRows_stackRows
 #print axioms LeanVM.Arithmetization.Research.rawProgramGuard_iff
+#print axioms LeanVM.Arithmetization.Research.flagImage_eq_decoder

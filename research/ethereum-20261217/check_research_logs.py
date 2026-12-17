@@ -12,6 +12,7 @@ THEOREMS = (
     "rowGuard_eq_decode", "rowGuard_eq_true_iff", "opcode_word_codes",
     "shapeModel_iff", "stackRows_eq_ofFn", "stackRows_length",
     "stackRows_rawRows", "rawRows_stackRows", "rawProgramGuard_iff",
+    "flagImage_eq_decoder",
 )
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
