@@ -381,6 +381,126 @@ theorem bodyVerdict_correct [Labels] (env : Env) :
     bodyVerdict env = some (if acceptedWord (env.regs .rdi) then 1#64 else 0#64) := by
   rw [bodyVerdict_eq_arithmetic, baselineArithmetic_correct]
 
+/-- The placed code, including its single return instruction. -/
+def code : List Directive := b0 ++ b1 ++ b2 ++ b3 ++ retBlock
+
+private theorem b0_in : b0.IsInfixAt code 0 := by decide +kernel
+private theorem b1_in : b1.IsInfixAt code 31 := by decide +kernel
+private theorem b2_in : b2.IsInfixAt code 33 := by decide +kernel
+private theorem b3_in : b3.IsInfixAt code 35 := by decide +kernel
+private theorem ret_in : retBlock.IsInfixAt code 38 := by decide +kernel
+private theorem ret_label : code[38]? = some (.label ".Ldone") := by decide +kernel
+
+/-- State at the common return block, after the branch-selected verdict. -/
+def AtDone [Host] (k : Nat) (m : MachineData) (st : MachineState) : Prop :=
+  st.pc = Host.addrOf (k + 38) ∧
+  st.data.regs.get64 .rax = (if acceptedWord (m.regs.get64 .rdi) then 1#64 else 0#64) ∧
+  rspOf st.data = rspOf m ∧ st.data.dmem = m.dmem ∧ Saved m st.data
+
+private theorem done_of_match [Host] {k : Nat} {m : MachineData} {S : SState}
+    {st : MachineState} {v : Sym}
+    (hm : Match (Env.ofMachine m []) S st.data)
+    (hpc : st.pc = Host.addrOf (k + 38))
+    (hrax : S.reg .rax = some v)
+    (hv : v.eval (Env.ofMachine m []) =
+      (if acceptedWord (m.regs.get64 .rdi) then 1#64 else 0#64))
+    (hrsp : S.reg .rsp = some (.reg .rsp)) (hmem : S.mem = [])
+    (hkeep : keeps initial S = true) :
+    Eventually (step1 Host.exe) (AtDone k m) st := by
+  refine .done _ ⟨hpc, (hm.regs .rax _ hrax).trans hv, hm.regs .rsp _ hrsp,
+    hm.dmem_eq (Env.wf_nil m) hmem, ?_⟩
+  exact Match.saved (match_nil m) hm (Env.wf_nil m) rfl hkeep
+
+/-- All four control paths, using Kraken's transition relation and the
+upstream executor soundness theorem, reach the common return block. -/
+theorem body_machine [Host] {k : Nat} (hp : Placed code k) (m : MachineData) :
+    Eventually (step1 Host.exe) (AtDone k m) ⟨m, Host.addrOf k⟩ := by
+  let env := Env.ofMachine m []
+  have hwf : env.WF := Env.wf_nil m
+  have hm : Match env initial m := match_nil m
+  have hlabel := hp.label ret_label
+  have hv := bodyVerdict_correct env
+  unfold bodyVerdict at hv
+  rw [r0_checked, r1_checked, r2_checked, r3_checked] at hv
+  simp [SState.reg, Reg64.idx] at hv
+  refine exec_then (b0_in.trans hp.1 (by decide)) r0_checked hwf
+    (fun _ h => nomatch h) hm ?_
+  intro st0 hm0 pc0
+  simp only [PcOk] at pc0
+  split at pc0
+  · rename_i h0
+    refine done_of_match hm0 (pc0.trans hlabel) rfl ?_ rfl rfl (by decide)
+    simpa [h0, env] using hv
+  · rename_i h0
+    refine exec_at (b1_in.trans hp.1 (by decide)) r1_checked hwf
+      (fun _ h => nomatch h) pc0 hm0 ?_
+    intro st1 hm1 pc1
+    simp only [PcOk] at pc1
+    split at pc1
+    · rename_i h1
+      refine done_of_match hm1 (pc1.trans hlabel) rfl ?_ rfl rfl (by decide)
+      simpa [h0, h1, env] using hv
+    · rename_i h1
+      refine exec_at (b2_in.trans hp.1 (by decide)) r2_checked hwf
+        (fun _ h => nomatch h) pc1 hm1 ?_
+      intro st2 hm2 pc2
+      simp only [PcOk] at pc2
+      split at pc2
+      · rename_i h2
+        refine done_of_match hm2 (pc2.trans hlabel) rfl ?_ rfl rfl (by decide)
+        simpa [h0, h1, h2, env] using hv
+      · rename_i h2
+        refine exec_at (b3_in.trans hp.1 (by decide)) r3_checked hwf
+          (fun _ h => nomatch h) pc2 hm2 ?_
+        intro st3 hm3 pc3
+        refine done_of_match hm3 pc3 rfl ?_ rfl rfl (by decide)
+        simpa [h0, h1, h2, env] using hv
+
+/-- The return block reads exactly the eight bytes at entry RSP. -/
+def returnInitial : SState := init [8] [(.rsp, .ptr 0 0)]
+sym_block ret_checked := exec retBlock returnInitial
+
+/-- Function contract over Kraken's x86-64 semantics: actual return address,
+stack pointer, full RAX, unchanged data memory, and saved registers.
+The RET proof follows upstream NativeRustcX64.Mem.ret_then. -/
+theorem flag_spec [Host] {k : Nat} (hp : Placed code k) :
+    Spec (Host.addrOf k) (fun m => StackOk m 0)
+      (fun m m' => m'.regs.get64 .rax =
+        (if acceptedWord (m.regs.get64 .rdi) then 1#64 else 0#64) ∧
+        m'.dmem = m.dmem ∧ Saved m m') := by
+  intro m hstk
+  refine Eventually.bind (body_machine hp m) ?_
+  intro st h
+  obtain ⟨hpc, hrax, hsp, hmem, hsaved⟩ := h
+  obtain ⟨-, hnw, hmap⟩ := hstk
+  rw [show rspOf m - BitVec.ofNat 64 0 = rspOf m from BitVec.sub_zero _] at hmap
+  let env := Env.ofMachine st.data [(rspOf m, 8)]
+  have hwf : env.WF := Env.wf_of
+    ⟨⟨fun i hi => by
+        show (st.data.dmem.get? (rspOf m + _)).isSome = true
+        rw [hmem]
+        exact hmap i (by omega), by unfold NoWrap; exact hnw⟩,
+      trivial⟩ (List.pairwise_singleton _ _)
+  have hm : Match env returnInitial st.data := match_ofMachine ⟨rfl, trivial⟩
+    ⟨show st.data.regs.get64 .rsp = (Sym.ptr 0 0).eval env by
+      simp [Sym.eval, env, hsp], trivial⟩ trivial trivial trivial
+  have hread := hm.read hwf (r := 0) (o := 0) (n := 8) rfl (by decide) (by decide)
+  refine exec_at (ret_in.trans hp.1 (by decide)) ret_checked hwf
+    (fun _ h => nomatch h) hpc hm fun st' hm' hpc' =>
+    .done _ ⟨?_, ?_, ?_, ?_, ?_⟩
+  · simp only [PcOk] at hpc'
+    rw [hpc']
+    have hb : env.base 0 + BitVec.ofNat 64 0 = rspOf m := by simp [env]
+    rw [hb, hmem] at hread
+    exact (retOf_of_loadInt hread).symm
+  · have h := hm'.regs .rsp _ rfl
+    simp only [Sym.eval, env, Env.base_ofMachine_eq, List.getElem?_cons_zero,
+      Option.map_some, Option.getD_some] at h
+    exact h
+  · exact (Match.reg_eq hm hm' rfl rfl).trans hrax
+  · exact (hm'.dmem_eq hwf rfl).trans hmem
+  · exact hsaved.trans (Match.saved hm hm' hwf rfl (by decide))
+
 end NativeRustcX64.Sym.FlagResearch
 
 #print axioms NativeRustcX64.Sym.FlagResearch.body_supported
@@ -388,3 +508,5 @@ end NativeRustcX64.Sym.FlagResearch
 #print axioms NativeRustcX64.Sym.FlagResearch.baselineArithmetic_correct
 #print axioms NativeRustcX64.Sym.FlagResearch.bodyVerdict_correct
 #print axioms NativeRustcX64.Sym.exec_sound
+#print axioms NativeRustcX64.Sym.FlagResearch.body_machine
+#print axioms NativeRustcX64.Sym.FlagResearch.flag_spec
