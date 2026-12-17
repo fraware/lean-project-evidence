@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           lean --version
-          lake build +Elf.X64.Sym +Kraken.X64.Parser
+          lake build +Elf.X64.Sym +Kraken.X64.Parser +Bridge.Elf.Infix
           test "$(git -C .lake/packages/Kraken rev-parse HEAD)" = 6930e39c710ac5e5307612e985f97520858023ab
           git diff --exit-code -- lake-manifest.json lakefile.toml lean-toolchain
       - name: Check symbolic execution and verdict theorem
