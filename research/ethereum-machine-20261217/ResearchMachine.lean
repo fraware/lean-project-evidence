@@ -95,13 +95,17 @@ theorem body_supported :
 verdict is supplied if an instruction, exit or result register is absent. -/
 def bodyVerdict [Labels] (env : Env) : Option (BitVec 64) := do
   let (s0, .cond c0 _) ← r0 | none
-  if c0.eval env then return (← s0.reg .rax).eval env
   let (s1, .cond c1 _) ← r1 | none
-  if c1.eval env then return (← s1.reg .rax).eval env
   let (s2, .cond c2 _) ← r2 | none
-  if c2.eval env then return (← s2.reg .rax).eval env
   let (s3, .fall) ← r3 | none
-  return (← s3.reg .rax).eval env
+  let a0 ← s0.reg .rax
+  let a1 ← s1.reg .rax
+  let a2 ← s2.reg .rax
+  let a3 ← s3.reg .rax
+  return if c0.eval env then a0.eval env
+    else if c1.eval env then a1.eval env
+    else if c2.eval env then a2.eval env
+    else a3.eval env
 
 /-- Independent finite image from the existing Rust/Lean flag campaign. -/
 def acceptedWord (x : BitVec 64) : Bool :=
@@ -147,6 +151,7 @@ theorem bodyVerdict_correct [Labels] (env : Env) :
   rw [r0_checked, r1_checked, r2_checked, r3_checked]
   simp [SState.reg, Reg64.idx, SBool.eval, Sym.eval, BinOp.apply, UnOp.apply,
     CmpOp.apply, low, ext, shiftCount, shiftMask, Width.bits, acceptedWord]
+  trace_state
   bv_decide
 
 end NativeRustcX64.Sym.FlagResearch
