@@ -10,6 +10,8 @@ THEOREMS = (
     "canonical_flag_lt", "flag_decoder_rejects_high_bits",
     "flagModel_eq_decoder", "derefGuard_eq_decoder", "entryGuard_eq_decode",
     "rowGuard_eq_decode", "rowGuard_eq_true_iff", "opcode_word_codes",
+    "shapeModel_iff", "stackRows_eq_ofFn", "stackRows_length",
+    "stackRows_rawRows", "rawRows_stackRows", "rawProgramGuard_iff",
 )
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

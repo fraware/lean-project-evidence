@@ -1,6 +1,8 @@
 import LeanVM.Arithmetization.Bytecode
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.List.OfFn
+import Mathlib.Tactic.Positivity
 
 /-!
 Experimental proof candidate against leanEthereum/leanVM
@@ -247,6 +249,116 @@ theorem opcode_word_codes :
     [K.ofBits 1, K.ofBits 2, K.ofBits 4, K.ofBits 8, K.ofBits 16, K.ofBits 32] := by
   decide +kernel
 
+/-- The arithmetic length guard on a mathematical slice length. Machine-word
+shift and slice validity are intentionally outside this transcription. -/
+def shapeModel (len : Nat) : Prop :=
+  Nat.isPowerOfTwo (len / 16) ∧ len = 16 * (len / 16) ∧
+    len / 16 ≤ 2 ^ maxLogBytecode
+
+theorem shapeModel_iff (len : Nat) :
+    shapeModel len ↔ ∃ k : Nat, k ≤ maxLogBytecode ∧ len = 16 * 2 ^ k := by
+  constructor
+  · rintro ⟨⟨k, hk⟩, hlen, hcap⟩
+    refine ⟨k, ?_, ?_⟩
+    · rw [hk] at hcap
+      exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp hcap
+    · rw [hlen, hk]
+  · rintro ⟨k, hk, hlen⟩
+    have hn : len / 16 = 2 ^ k := by omega
+    exact ⟨⟨k, hn⟩, by rw [hn, ← hlen],
+      by rw [hn]; exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mpr hk⟩
+
+private theorem slotIndex_lt {n : Nat} (s : Fin 16) (pc : Fin n) :
+    s.val * n + pc.val < 16 * n := by
+  calc
+    s.val * n + pc.val < s.val * n + n := Nat.add_lt_add_left pc.isLt _
+    _ = (s.val + 1) * n := by rw [Nat.add_mul, Nat.one_mul]
+    _ ≤ 16 * n := Nat.mul_le_mul_right _ (by omega)
+
+private theorem slotIndex_div_mod {n : Nat} (hn : 0 < n) (s : Fin 16) (pc : Fin n) :
+    (s.val * n + pc.val) / n = s.val ∧
+      (s.val * n + pc.val) % n = pc.val :=
+  (Nat.div_mod_unique hn).2 ⟨by ac_rfl, pc.isLt⟩
+
+/-- Slot-major stacking is precisely enumeration by the quotient and remainder
+of the linear index. This is the indexing rule of the Rust slice guard. -/
+theorem stackRows_eq_ofFn (k : Nat) (rows : Fin (2 ^ k) → Vector K 16) :
+    stackRows k rows =
+      List.ofFn (fun j : Fin (16 * 2 ^ k) ↦
+        (rows ⟨j.val % 2 ^ k, Nat.mod_lt _ (by positivity)⟩)[j.val / 2 ^ k]'(
+          (Nat.div_lt_iff_lt_mul (by positivity)).2 j.isLt)) := by
+  rw [List.ofFn_mul]
+  simp only [stackRows, List.flatMap_def, List.finRange, List.map_ofFn, Function.comp_def]
+  apply congrArg List.flatten
+  apply congrArg List.ofFn
+  funext s
+  apply congrArg List.ofFn
+  funext pc
+  have hh := slotIndex_div_mod (by positivity : 0 < 2 ^ k) s pc
+  simp only [Fin.val_mk, hh.1, hh.2]
+
+theorem stackRows_length (k : Nat) (rows : Fin (2 ^ k) → Vector K 16) :
+    (stackRows k rows).length = 16 * 2 ^ k := by
+  rw [stackRows_eq_ofFn, List.length_ofFn]
+
+/-- Row reconstruction from an arbitrary input sequence. The fallback is
+unreachable under the length guard, as the following inverse proves. -/
+def rawRows (n : Nat) (words : List K) (pc : Fin n) : Vector K 16 :=
+  Vector.ofFn fun s ↦ words[s.val * n + pc.val]?.getD 0
+
+/-- Extraction and restacking reconstruct every input of the correct length. -/
+theorem stackRows_rawRows (k : Nat) (words : List K)
+    (hlen : words.length = 16 * 2 ^ k) :
+    stackRows k (rawRows (2 ^ k) words) = words := by
+  rw [stackRows_eq_ofFn]
+  apply List.ext_getElem
+  · simp [hlen]
+  · intro j hj₁ hj₂
+    have hindex : j / 2 ^ k * 2 ^ k + j % 2 ^ k = j := by
+      simpa [Nat.mul_comm, Nat.add_comm] using Nat.mod_add_div j (2 ^ k)
+    simp only [List.getElem_ofFn, rawRows, Vector.getElem_ofFn, Fin.val_mk,
+      hindex, List.getElem?_eq_getElem hj₂, Option.getD_some]
+
+/-- Conversely, reading a stack gives exactly the rows that were encoded. -/
+theorem rawRows_stackRows (k : Nat) (rows : Fin (2 ^ k) → Vector K 16) :
+    rawRows (2 ^ k) (stackRows k rows) = rows := by
+  funext pc
+  refine Vector.ext fun j hj ↦ ?_
+  have hi := slotIndex_lt ⟨j, hj⟩ pc
+  have hh := slotIndex_div_mod (by positivity : 0 < 2 ^ k) ⟨j, hj⟩ pc
+  simp only [rawRows, Vector.getElem_ofFn, Fin.val_mk, stackRows_eq_ofFn,
+    List.getElem?_ofFn, hi, dif_pos, Option.getD_some, hh.1, hh.2]
+
+/-- Arithmetic source-level model of the raw slice admission guard. The
+Nat operations and K representation are not a formal Rust operational semantics. -/
+def rawProgramGuard (words : List K) : Prop :=
+  shapeModel words.length ∧
+    ∀ pc : Fin (words.length / 16), rowGuard (rawRows (words.length / 16) words pc) = true
+
+/-- Exact image theorem for the modeled guard over arbitrary finite raw input. -/
+theorem rawProgramGuard_iff (words : List K) :
+    rawProgramGuard words ↔ ∃ p : LeanIsaProgram, LeanVM.bytecodeWords p = words := by
+  constructor
+  · rintro ⟨hs, hr⟩
+    obtain ⟨k, hk, hlen⟩ := (shapeModel_iff _).mp hs
+    have hn : words.length / 16 = 2 ^ k := by omega
+    rw [hn] at hr
+    have hd : ∀ pc, ∃ i, decodeSlots (rawRows (2 ^ k) words pc) = some i := by
+      intro pc
+      obtain ⟨i, hi⟩ := (rowGuard_eq_true_iff _).mp (hr pc)
+      exact ⟨i, decodeSlots_eq_some_iff.mpr hi⟩
+    obtain ⟨ins, he⟩ := stackRows_of_decodable k hk (rawRows (2 ^ k) words) hd
+    exact ⟨⟨k, hk, ins⟩, he.symm.trans (stackRows_rawRows k words hlen)⟩
+  · rintro ⟨p, rfl⟩
+    change rawProgramGuard (stackRows p.logSize (fun pc ↦ instructionSlots (p.instructions pc)))
+    have hlen := stackRows_length p.logSize (fun pc ↦ instructionSlots (p.instructions pc))
+    have hn : (stackRows p.logSize (fun pc ↦ instructionSlots (p.instructions pc))).length / 16 =
+        2 ^ p.logSize := by omega
+    refine ⟨(shapeModel_iff _).mpr ⟨p.logSize, p.logSize_le, hlen⟩, ?_⟩
+    rw [hn, rawRows_stackRows]
+    intro pc
+    exact (rowGuard_eq_true_iff _).mpr ⟨p.instructions pc, rfl⟩
+
 end LeanVM.Arithmetization.Research
 
 #print axioms LeanVM.Arithmetization.Research.entryOfSlots_instructionSlots
@@ -261,3 +373,9 @@ end LeanVM.Arithmetization.Research
 #print axioms LeanVM.Arithmetization.Research.rowGuard_eq_decode
 #print axioms LeanVM.Arithmetization.Research.rowGuard_eq_true_iff
 #print axioms LeanVM.Arithmetization.Research.opcode_word_codes
+#print axioms LeanVM.Arithmetization.Research.shapeModel_iff
+#print axioms LeanVM.Arithmetization.Research.stackRows_eq_ofFn
+#print axioms LeanVM.Arithmetization.Research.stackRows_length
+#print axioms LeanVM.Arithmetization.Research.stackRows_rawRows
+#print axioms LeanVM.Arithmetization.Research.rawRows_stackRows
+#print axioms LeanVM.Arithmetization.Research.rawProgramGuard_iff
