@@ -1,0 +1,60 @@
+name: Lean Ethereum original admission object linkage
+on:
+  push:
+    branches: [research/ethereum-reset-20261217]
+    paths:
+      - 'research/ethereum-admission-link-20261217/**'
+      - '.github/workflows/ethereum-admission-link.yml'
+permissions:
+  contents: read
+jobs:
+  linked-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
+      - name: Extract original dependency cone and call actual linked object
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 1dc254984ed1ec6e8256bced8fe210871df777e2
+          test "$(git -C upstream hash-object crates/verifier/src/bytecode.rs)" = 84a278e9df32406edc245c03f501deac7130851b
+          rustup toolchain install 1.100.1 --profile minimal
+          for cpu in x86-64 haswell; do
+            out="$RUNNER_TEMP/linked-admission/$cpu"
+            mkdir -p "$out"
+            (cd upstream && rustc +1.100.1 --edition=2024 --crate-name verifier --crate-type=rlib --target x86_64-unknown-linux-gnu -C target-cpu="$cpu" -C opt-level=3 -C codegen-units=1 -C debuginfo=0 -C panic=abort -C overflow-checks=no -C link-dead-code=yes -C metadata=research_admission --remap-path-prefix="$GITHUB_WORKSPACE/upstream=/source" --emit=obj="$out/verifier.o" crates/verifier/src/lib.rs)
+            python3 research/ethereum-admission-link-20261217/extract_cone.py "$out/verifier.o" "$out"
+            symbol=$(cat "$out/symbol.txt")
+            objcopy --globalize-symbol="$symbol" "$out/verifier.o" "$out/exposed.o"
+            # Same pinned Rust compiler and target for caller/callee; this
+            # research-only unsafe boundary invokes a private Rust-ABI symbol
+            # with a valid shared slice. The verifier source stays unchanged.
+            python3 - "$symbol" "$out/probe.rs" <<'PY'
+          import sys
+          from pathlib import Path
+          sym,dst=sys.argv[1:]
+          s=Path("research/ethereum-admission-artifact-20261217/consumer.rs").read_text()
+          s=s.replace("use verifier::research_raw_admission;",f'unsafe extern "Rust" {{ #[link_name = "{sym}"] fn original(words: &[u64]) -> bool; }}\nfn research_raw_admission(words: &[u64]) -> bool {{ unsafe {{ original(words) }} }}')
+          Path(dst).write_text(s)
+          PY
+            rustc +1.100.1 --edition=2024 -C opt-level=2 -C panic=abort -C target-cpu="$cpu" -C link-arg="$out/exposed.o" -C link-arg=-Wl,--gc-sections "$out/probe.rs" -o "$out/probe"
+            python3 research/ethereum-admission-link-20261217/check_link.py "$out/probe" "$out/graph.json"
+            "$out/probe" | tee "$out/calls.log"
+            grep -Fx "PASS: raw admission calls 33810, accepted 8845" "$out/calls.log"
+            rm "$out/verifier.o" "$out/exposed.o" "$out/probe"
+          done
+          git -C upstream diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-linked-admission
+          path: ${{ runner.temp }}/linked-admission
+          retention-days: 30
+          if-no-files-found: error
