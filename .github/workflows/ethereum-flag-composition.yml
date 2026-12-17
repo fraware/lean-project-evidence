@@ -44,8 +44,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/research-olean"
           git show fd4c136ff1a8168ec5f48fd660607a60962c99e0:research/ethereum-machine-20261217/ResearchMachine.lean > upstream/formal/Proofs/elf/ResearchMachine.lean
           git show fbd4e5557390b513736869294612c93d52340a15:research/ethereum-20261217/ResearchBytecode.lean > upstream/formal/Proofs/lean_vm/ResearchBytecode.lean
-          (cd upstream/formal/Proofs/elf && lake build +Elf.X64.Sym +Kraken.X64.Parser +Bridge.Elf.Infix && test "$(git -C .lake/packages/Kraken rev-parse HEAD)" = 6930e39c710ac5e5307612e985f97520858023ab && lake env lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/research-olean/ResearchMachine.olean" ResearchMachine.lean)
+          git show b890f9ee1e094359c2373e4e665a0217b908e8f2:research/ethereum-linkage-20261217/ResearchLinkage.lean > upstream/formal/Proofs/elf/ResearchLinkage.lean
+          (cd upstream/formal/Proofs/elf && lake build +Elf.X64.Sym +Kraken.X64.Parser +Bridge.Elf.Infix +Bridge.Elf.Binary.DecodeX64 +Bridge.Elf.ElfWitness && test "$(git -C .lake/packages/Kraken rev-parse HEAD)" = 6930e39c710ac5e5307612e985f97520858023ab && lake env lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/research-olean/ResearchMachine.olean" ResearchMachine.lean)
           (cd upstream/formal/Proofs/lean_vm && lake build +LeanVM.Arithmetization.Bytecode && lake env lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/research-olean/ResearchBytecode.olean" ResearchBytecode.lean)
+          (cd upstream/formal/Proofs/elf && export LEAN_PATH="$RUNNER_TEMP/research-olean:$(lake env printenv LEAN_PATH)" && lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/research-olean/ResearchLinkage.olean" ResearchLinkage.lean)
           git -C upstream diff --exit-code
       - name: Kernel check cross-package theorem and strict axiom closure
         shell: bash
@@ -54,11 +56,12 @@ jobs:
           ELF_PATH=$(cd upstream/formal/Proofs/elf && lake env printenv LEAN_PATH)
           VM_PATH=$(cd upstream/formal/Proofs/lean_vm && lake env printenv LEAN_PATH)
           export LEAN_PATH="$RUNNER_TEMP/research-olean:$ELF_PATH:$VM_PATH"
-          lean +leanprover/lean4:v4.36.0 -DautoImplicit=false -DwarningAsError=true research/ethereum-composition-20261217/ResearchComposition.lean 2>&1 | tee "$RUNNER_TEMP/composition.log"
+          lean +leanprover/lean4:v4.36.0 -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/research-olean/ResearchComposition.olean" research/ethereum-composition-20261217/ResearchComposition.lean 2>&1 | tee "$RUNNER_TEMP/composition.log"
+          lean +leanprover/lean4:v4.36.0 -DautoImplicit=false -DwarningAsError=true research/ethereum-composition-20261217/ResearchCertificate.lean 2>&1 | tee -a "$RUNNER_TEMP/composition.log"
           python3 - "$RUNNER_TEMP/composition.log" <<'PY'
           import re, sys
           log = open(sys.argv[1], encoding="utf-8").read()
-          for name in ("acceptedWord_eq_decoder", "body_decoder", "flag_decoder_spec"):
+          for name in ("acceptedWord_eq_decoder", "body_decoder", "flag_decoder_spec", "linked_decoder_certificate"):
               full = "NativeRustcX64.Sym.FlagResearch." + name
               hits = re.findall(re.escape("'" + full + "'") + r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", log)
               assert len(hits) == 1, (full, hits)
