@@ -1,0 +1,26 @@
+name: Lean Ethereum POPCNT hardware semantics probe
+on:
+  push:
+    branches: [research/ethereum-reset-20261217]
+    paths:
+      - 'research/ethereum-popcnt-probe-20261217/**'
+      - '.github/workflows/ethereum-popcnt-probe.yml'
+permissions:
+  contents: read
+jobs:
+  hardware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check width, aliasing, result and all six arithmetic flags
+        run: |
+          set -euo pipefail
+          grep -qw popcnt /proc/cpuinfo
+          gcc --version | head -n 1
+          gcc -std=gnu11 -Wall -Wextra -Werror -O2 -mno-red-zone -o "$RUNNER_TEMP/probe" research/ethereum-popcnt-probe-20261217/popcnt_probe.c
+          "$RUNNER_TEMP/probe" | tee "$RUNNER_TEMP/probe.log"
+          grep -Fx "PASS: 18321 inputs, 73284 POPCNT instructions; result and six arithmetic flags" "$RUNNER_TEMP/probe.log"
+          objdump -d "$RUNNER_TEMP/probe" | grep -E '[[:space:]]popcnt[[:space:]]'
