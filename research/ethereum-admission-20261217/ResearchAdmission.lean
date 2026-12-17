@@ -110,7 +110,9 @@ theorem slot_read {read : BitVec 64 → Option K} {base len : BitVec 64} {words 
     exact he.symm
   rw [← hx, hm.2.2 i]
   change some words[i.val] = some (rawRows (len >>> (4 : Nat)).toNat words pc)[s.val]
-  simp [rawRows, List.getElem?_eq_getElem hib, i]
+  simp only [rawRows, Vector.getElem_ofFn]
+  rw [List.getElem?_eq_getElem hib, Option.getD_some]
+  rfl
 
 /-- A short-circuit forward scan. The invariant is independent of the order
 in which the compiler chooses to check the individual row fields. -/
@@ -135,10 +137,9 @@ theorem scanRows_iff (check : Nat → Bool) (start count : Nat) :
       exact ⟨by simpa using h 0 (by omega), fun i hi => by
         simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h (i+1) (by omega)⟩
 
-def memoryRow (read : BitVec 64 → Option K) (base n : BitVec 64) (pc : Nat) :
-    Option (Vector K 16) :=
-  (List.finRange 16).mapM (fun s => read (byteAddress base (slotWord n s.val pc))) |>.bind
-    (fun xs => if h : xs.length = 16 then some ⟨xs.toArray, by simpa using h⟩ else none)
+def memoryRow (read : BitVec 64 → Option K) (base n : BitVec 64) (pc : Nat)
+    (row : Vector K 16) : Prop :=
+  ∀ s : Fin 16, read (byteAddress base (slotWord n s.val pc)) = some row[s]
 
 /-- Abstract machine-word admission model. It does not claim that any
 particular native instruction sequence implements this model. -/
@@ -179,7 +180,7 @@ theorem wordAdmission_iff {read : BitVec 64 → Option K} {base len : BitVec 64}
     refine ⟨hshape, ?_⟩
     have hn : (len >>> (4 : Nat)).toNat = words.length / 16 := (wordCount len).trans (congrArg (· / 16) hlen)
     intro pc
-    refine ⟨_, (memoryRow_iff hshape hlen hm pc _).mpr rfl, ?_⟩
+    refine ⟨rawRows (len >>> (4 : Nat)).toNat words pc, (memoryRow_iff hshape hlen hm pc _).mpr rfl, ?_⟩
     let j : Fin (words.length / 16) := ⟨pc.val, by rw [← hn]; exact pc.isLt⟩
     simpa [rawRows, j, hn] using hr j
 
