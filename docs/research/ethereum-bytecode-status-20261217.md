@@ -1,0 +1,35 @@
+# Raw bytecode research gate — 2026-12-17
+
+Source: leanEthereum/leanVM@1dc254984ed1ec6e8256bced8fe210871df777e2. Research workflow revision: e7356af1b2f52acc6e6ccea9f1ba51697fc17674.
+
+[Workflow run 50062095961](https://github.com/fraware/lean-project-evidence/actions/runs/50062095961).
+
+## Recorded native evidence
+
+The [native-admission job](https://github.com/fraware/lean-project-evidence/actions/runs/50062095961/job/154335245379) completed successfully. Its downloaded job log confirms the two test functions passed (0 failed, 20 unrelated tests filtered out), rustc 1.100.1 (20ddd0171 2026-11-25), cargo 1.100.1 (3acc79c0c 2026-11-05), and the following exact output:
+
+```
+RESEARCH_FLAGS=8,9,10,11,12,14,16,17,20,32,33,36,64,65,68,128,129,132,256,257,260,512,513,516,1024,1025,1028,2048,2049,2052,4096,4097,4100
+RESEARCH_HIGH_REJECTED=1683
+RESEARCH_ROW_CHECKS=12072
+RESEARCH_PROGRAM_CHECKS=1027
+```
+
+The upstream source blobs are checked before a test-only module is appended to the verifier bytecode source. The original production functions are executed. Program checks also call Bytecode::new. The Rust oracle constructs expected canonical row encodings, using an independently enumerated set of valid flag words. It is not a Lean specification interpreter. Native and Lean checks have distinct jobs and compare against a common expected flag image. The test corpus is finite; malformed lengths, selected word mutations, exhaustive low thirteen bits and high-bit perturbations are covered. Native flags are 8192 + 1683 cases, native rows and programs are separate counts, and some inputs overlap. Do not represent these as distinct exhaustive program inputs or a proof. No bug or security vulnerability was identified by these checks.
+
+## Lean candidates, pending verification
+
+At this observation, the Lean job was in progress in toolchain/cache setup; the exact upstream source identity step passed. No proof results or Lean executable comparison results have been observed.
+
+The six named candidate declarations in ResearchBytecode.lean extend the existing canonical entry decoder to sixteen slots, characterize rejection, construct a typed program from an already sized family of decodable rows, and establish a flag-word range bound and high-bit rejection in the model. The program lemma is one direction on a pre-sized row family: it is not raw-slice loading, a full inverse of stacking, or an arithmetic shape theorem. The candidate must elaborate against the actual upstream definitions. The workflow checks the exact named axiom footprints against {propext, Classical.choice, Quot.sound}; no other axiom is acceptable. The log checker requires exactly one footprint per target theorem and rejects missing or duplicate results.
+
+## Next critical proof obligations
+
+1. Read the actual Lean gate results and fix every elaboration, dependency, execution, or axiom-audit failure. No upstream submission on the basis of pending CI.
+2. Prove the low-bit Rust-style predicate equivalent to the model's flag decoder for n < 8192, then combine with the high-bit argument over the full word domain. A bounded kernel decision proof is acceptable for the finite subproblem only if the kernel actually checks it and cost is measured.
+3. Prove exact Rust-style row admission against the sixteen-slot decoder; use the existing opcode and DEREF decoding lemmas, and the flag characterization. Preserve all unrestricted field operands.
+4. Prove the length check equivalent to 16 * 2^k, 0 <= k <= 30, on representable 64-bit slice lengths. Prove slot-major indexing, extraction and reconstruction in both directions. Reuse typed instruction family lemma.
+5. Establish source-to-semantics binding or explicitly restrict the result to a named transcription. Native agreement on a corpus cannot discharge this link.
+6. Re-run a clean pinned verification and check build cost and upstream contribution requirements. Maintainer coordination and scope acceptance are still open. A search for public PRs with bytecode correspondence keywords returned no exact overlapping PR; that search is not exhaustive.
+
+No production upstream files, main branch, or historical delivery package were changed. The new research files and workflow reside exclusively on the research branch. The current workflow is a scoped research gate, not the complete leanVM formal or Rust test suite.
