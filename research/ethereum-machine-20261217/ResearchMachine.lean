@@ -436,37 +436,40 @@ theorem body_machine [Host] {k : Nat} (hp : Placed code k) (m : MachineData) :
   split at pc0
   · rename_i h0
     refine done_of_match hm0 (pc0.trans hlabel) rfl ?_ rfl rfl (by decide)
-    rw [if_pos h0] at hv
+    rw [ite_eq_left h0] at hv
     exact hv
   · rename_i h0
-    rw [if_neg h0] at hv
-    refine exec_at (List.IsInfixAt.trans b1_in hp.1 (by decide)) r1_checked hwf
+    rw [ite_eq_right h0] at hv
+    refine exec_at (List.IsInfixAt.trans b1_in hp.1 (by decide))
+      (by have h := r1_checked; unfold r1 at h; rw [r0_checked] at h; exact h) hwf
       (fun _ h => nomatch h) pc0 hm0 ?_
     intro st1 hm1 pc1
     simp only [PcOk] at pc1
     split at pc1
     · rename_i h1
       refine done_of_match hm1 (pc1.trans hlabel) rfl ?_ rfl rfl (by decide)
-      rw [if_pos h1] at hv
+      rw [ite_eq_left h1] at hv
       exact hv
     · rename_i h1
-      rw [if_neg h1] at hv
-      refine exec_at (List.IsInfixAt.trans b2_in hp.1 (by decide)) r2_checked hwf
+      rw [ite_eq_right h1] at hv
+      refine exec_at (List.IsInfixAt.trans b2_in hp.1 (by decide))
+        (by have h := r2_checked; unfold r2 at h; rw [r1_checked] at h; exact h) hwf
         (fun _ h => nomatch h) pc1 hm1 ?_
       intro st2 hm2 pc2
       simp only [PcOk] at pc2
       split at pc2
       · rename_i h2
         refine done_of_match hm2 (pc2.trans hlabel) rfl ?_ rfl rfl (by decide)
-        rw [if_pos h2] at hv
+        rw [ite_eq_left h2] at hv
         exact hv
       · rename_i h2
-        rw [if_neg h2] at hv
-        refine exec_at (List.IsInfixAt.trans b3_in hp.1 (by decide)) r3_checked hwf
+        rw [ite_eq_right h2] at hv
+        refine exec_at (List.IsInfixAt.trans b3_in hp.1 (by decide))
+          (by have h := r3_checked; unfold r3 at h; rw [r2_checked] at h; exact h) hwf
           (fun _ h => nomatch h) pc2 hm2 ?_
         intro st3 hm3 pc3
         refine done_of_match hm3 pc3 rfl ?_ rfl rfl (by decide)
-        simpa [h0, h1, h2, env] using hv
+        exact hv
 
 /-- The return block reads exactly the eight bytes at entry RSP. -/
 def returnInitial : SState := init [8] [(.rsp, .ptr 0 0)]
