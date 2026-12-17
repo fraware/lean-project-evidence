@@ -1,6 +1,6 @@
 import Elf.X64.Sym
 import Kraken.X64.Parser
-import Std.Tactic.BVDecide
+import Lean.Elab.Tactic.Omega
 
 /-! Exact baseline function body, split at its three conditional branches.
 The text of every instruction is checked against the assembly source by CI;
@@ -143,20 +143,248 @@ def acceptedWord (x : BitVec 64) : Bool :=
   (x == 4097#64) ||
   (x == 4100#64)
 
-/-- Candidate: the symbolically executed body produces the canonical verdict
-in full RAX, for arbitrary initial register values and all 64-bit inputs. -/
-theorem bodyVerdict_correct [Labels] (env : Env) :
-    bodyVerdict env = some (if acceptedWord (env.regs .rdi) then 1#64 else 0#64) := by
+
+/-- The arithmetic expression extracted from the four symbolic blocks.
+This is checked against the actual symbolic evaluation below. -/
+def baselineArithmetic (x : BitVec 64) : BitVec 64 :=
+  let a := (x >>> 5) - (96076792050570581#64 &&& (x >>> 6))
+  let b := (a &&& 3689348814741910323#64) + ((a >>> 2) &&& 3689348814741910323#64)
+  let c := (72340172838076673#64 * (1085102592571150095#64 &&& (b + (b >>> 4)))) >>> 56
+  let modes := c.setWidth 32 +
+    (((x.setWidth 32).setWidth 64 >>> 3).setWidth 32 &&& 1#32) +
+    (if x[4] = true then 1#64 else 0#64).setWidth 32
+  if x.setWidth 32 &&& 10#32 = 2#32 then 0#64
+  else if x.ult 8191#64 = false ∧ x ≠ 8191#64 then 0#64
+  else if modes = 1#32 then
+    (0#64).replaceLow ((if ~~~x.setWidth 8 &&& 5#8 = 0#8 then 0#64 else 1#64).setWidth 8)
+  else 0#64
+
+theorem bodyVerdict_eq_arithmetic [Labels] (env : Env) :
+    bodyVerdict env = some (baselineArithmetic (env.regs .rdi)) := by
   unfold bodyVerdict
   rw [r0_checked, r1_checked, r2_checked, r3_checked]
   simp [SState.reg, Reg64.idx, SBool.eval, Sym.eval, BinOp.apply, UnOp.apply,
-    CmpOp.apply, low, ext, shiftCount, shiftMask, Width.bits, acceptedWord]
-  simp only [BitVec.replaceLow, BitVec.drop]
-  generalize env.regs .rdi = x
-  bv_decide
+    CmpOp.apply, low, ext, shiftCount, shiftMask, Width.bits, baselineArithmetic]
+
+private theorem acceptedWord_high (x : BitVec 64) (h : 8192 ≤ x.toNat) :
+    acceptedWord x = false := by
+  have hne (n : Nat) (hn : n < 8192) : x ≠ BitVec.ofNat 64 n := by
+    intro he
+    have he' := congrArg BitVec.toNat he
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : n < 2 ^ 64)] at he'
+    omega
+  simp [acceptedWord, show x ≠ 8#64 from hne 8 (by decide),
+    show x ≠ 9#64 from hne 9 (by decide),
+    show x ≠ 10#64 from hne 10 (by decide),
+    show x ≠ 11#64 from hne 11 (by decide),
+    show x ≠ 12#64 from hne 12 (by decide),
+    show x ≠ 14#64 from hne 14 (by decide),
+    show x ≠ 16#64 from hne 16 (by decide),
+    show x ≠ 17#64 from hne 17 (by decide),
+    show x ≠ 20#64 from hne 20 (by decide),
+    show x ≠ 32#64 from hne 32 (by decide),
+    show x ≠ 33#64 from hne 33 (by decide),
+    show x ≠ 36#64 from hne 36 (by decide),
+    show x ≠ 64#64 from hne 64 (by decide),
+    show x ≠ 65#64 from hne 65 (by decide),
+    show x ≠ 68#64 from hne 68 (by decide),
+    show x ≠ 128#64 from hne 128 (by decide),
+    show x ≠ 129#64 from hne 129 (by decide),
+    show x ≠ 132#64 from hne 132 (by decide),
+    show x ≠ 256#64 from hne 256 (by decide),
+    show x ≠ 257#64 from hne 257 (by decide),
+    show x ≠ 260#64 from hne 260 (by decide),
+    show x ≠ 512#64 from hne 512 (by decide),
+    show x ≠ 513#64 from hne 513 (by decide),
+    show x ≠ 516#64 from hne 516 (by decide),
+    show x ≠ 1024#64 from hne 1024 (by decide),
+    show x ≠ 1025#64 from hne 1025 (by decide),
+    show x ≠ 1028#64 from hne 1028 (by decide),
+    show x ≠ 2048#64 from hne 2048 (by decide),
+    show x ≠ 2049#64 from hne 2049 (by decide),
+    show x ≠ 2052#64 from hne 2052 (by decide),
+    show x ≠ 4096#64 from hne 4096 (by decide),
+    show x ≠ 4097#64 from hne 4097 (by decide),
+    show x ≠ 4100#64 from hne 4100 (by decide)]
+
+private theorem baselineArithmetic_high (x : BitVec 64) (h : 8192 ≤ x.toNat) :
+    baselineArithmetic x = 0#64 := by
+  have hu : x.ult 8191#64 = false := by
+    simp [BitVec.ult] <;> omega
+  have hn : x ≠ 8191#64 := by
+    intro he
+    rw [he] at h
+    change 8192 ≤ 8191 at h
+    omega
+  simp [baselineArithmetic, hu, hn]
+
+private abbrev lowCase (lo hi : Nat) : Prop :=
+  let x := BitVec.ofNat 64 (lo + 32 * hi)
+  baselineArithmetic x = (if acceptedWord x then 1#64 else 0#64)
+
+private theorem lowCase_0 : ∀ hi : Fin 256, lowCase 0 hi.val := by
+  decide +kernel
+
+private theorem lowCase_1 : ∀ hi : Fin 256, lowCase 1 hi.val := by
+  decide +kernel
+
+private theorem lowCase_2 : ∀ hi : Fin 256, lowCase 2 hi.val := by
+  decide +kernel
+
+private theorem lowCase_3 : ∀ hi : Fin 256, lowCase 3 hi.val := by
+  decide +kernel
+
+private theorem lowCase_4 : ∀ hi : Fin 256, lowCase 4 hi.val := by
+  decide +kernel
+
+private theorem lowCase_5 : ∀ hi : Fin 256, lowCase 5 hi.val := by
+  decide +kernel
+
+private theorem lowCase_6 : ∀ hi : Fin 256, lowCase 6 hi.val := by
+  decide +kernel
+
+private theorem lowCase_7 : ∀ hi : Fin 256, lowCase 7 hi.val := by
+  decide +kernel
+
+private theorem lowCase_8 : ∀ hi : Fin 256, lowCase 8 hi.val := by
+  decide +kernel
+
+private theorem lowCase_9 : ∀ hi : Fin 256, lowCase 9 hi.val := by
+  decide +kernel
+
+private theorem lowCase_10 : ∀ hi : Fin 256, lowCase 10 hi.val := by
+  decide +kernel
+
+private theorem lowCase_11 : ∀ hi : Fin 256, lowCase 11 hi.val := by
+  decide +kernel
+
+private theorem lowCase_12 : ∀ hi : Fin 256, lowCase 12 hi.val := by
+  decide +kernel
+
+private theorem lowCase_13 : ∀ hi : Fin 256, lowCase 13 hi.val := by
+  decide +kernel
+
+private theorem lowCase_14 : ∀ hi : Fin 256, lowCase 14 hi.val := by
+  decide +kernel
+
+private theorem lowCase_15 : ∀ hi : Fin 256, lowCase 15 hi.val := by
+  decide +kernel
+
+private theorem lowCase_16 : ∀ hi : Fin 256, lowCase 16 hi.val := by
+  decide +kernel
+
+private theorem lowCase_17 : ∀ hi : Fin 256, lowCase 17 hi.val := by
+  decide +kernel
+
+private theorem lowCase_18 : ∀ hi : Fin 256, lowCase 18 hi.val := by
+  decide +kernel
+
+private theorem lowCase_19 : ∀ hi : Fin 256, lowCase 19 hi.val := by
+  decide +kernel
+
+private theorem lowCase_20 : ∀ hi : Fin 256, lowCase 20 hi.val := by
+  decide +kernel
+
+private theorem lowCase_21 : ∀ hi : Fin 256, lowCase 21 hi.val := by
+  decide +kernel
+
+private theorem lowCase_22 : ∀ hi : Fin 256, lowCase 22 hi.val := by
+  decide +kernel
+
+private theorem lowCase_23 : ∀ hi : Fin 256, lowCase 23 hi.val := by
+  decide +kernel
+
+private theorem lowCase_24 : ∀ hi : Fin 256, lowCase 24 hi.val := by
+  decide +kernel
+
+private theorem lowCase_25 : ∀ hi : Fin 256, lowCase 25 hi.val := by
+  decide +kernel
+
+private theorem lowCase_26 : ∀ hi : Fin 256, lowCase 26 hi.val := by
+  decide +kernel
+
+private theorem lowCase_27 : ∀ hi : Fin 256, lowCase 27 hi.val := by
+  decide +kernel
+
+private theorem lowCase_28 : ∀ hi : Fin 256, lowCase 28 hi.val := by
+  decide +kernel
+
+private theorem lowCase_29 : ∀ hi : Fin 256, lowCase 29 hi.val := by
+  decide +kernel
+
+private theorem lowCase_30 : ∀ hi : Fin 256, lowCase 30 hi.val := by
+  decide +kernel
+
+private theorem lowCase_31 : ∀ hi : Fin 256, lowCase 31 hi.val := by
+  decide +kernel
+
+private theorem lowCase_all (lo : Fin 32) (hi : Fin 256) :
+    lowCase lo.val hi.val := by
+  have h : lo.val = 0 ∨ lo.val = 1 ∨ lo.val = 2 ∨ lo.val = 3 ∨ lo.val = 4 ∨ lo.val = 5 ∨ lo.val = 6 ∨ lo.val = 7 ∨ lo.val = 8 ∨ lo.val = 9 ∨ lo.val = 10 ∨ lo.val = 11 ∨ lo.val = 12 ∨ lo.val = 13 ∨ lo.val = 14 ∨ lo.val = 15 ∨ lo.val = 16 ∨ lo.val = 17 ∨ lo.val = 18 ∨ lo.val = 19 ∨ lo.val = 20 ∨ lo.val = 21 ∨ lo.val = 22 ∨ lo.val = 23 ∨ lo.val = 24 ∨ lo.val = 25 ∨ lo.val = 26 ∨ lo.val = 27 ∨ lo.val = 28 ∨ lo.val = 29 ∨ lo.val = 30 ∨ lo.val = 31 := by omega
+  rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+  · rw [h]; exact lowCase_0 hi
+  · rw [h]; exact lowCase_1 hi
+  · rw [h]; exact lowCase_2 hi
+  · rw [h]; exact lowCase_3 hi
+  · rw [h]; exact lowCase_4 hi
+  · rw [h]; exact lowCase_5 hi
+  · rw [h]; exact lowCase_6 hi
+  · rw [h]; exact lowCase_7 hi
+  · rw [h]; exact lowCase_8 hi
+  · rw [h]; exact lowCase_9 hi
+  · rw [h]; exact lowCase_10 hi
+  · rw [h]; exact lowCase_11 hi
+  · rw [h]; exact lowCase_12 hi
+  · rw [h]; exact lowCase_13 hi
+  · rw [h]; exact lowCase_14 hi
+  · rw [h]; exact lowCase_15 hi
+  · rw [h]; exact lowCase_16 hi
+  · rw [h]; exact lowCase_17 hi
+  · rw [h]; exact lowCase_18 hi
+  · rw [h]; exact lowCase_19 hi
+  · rw [h]; exact lowCase_20 hi
+  · rw [h]; exact lowCase_21 hi
+  · rw [h]; exact lowCase_22 hi
+  · rw [h]; exact lowCase_23 hi
+  · rw [h]; exact lowCase_24 hi
+  · rw [h]; exact lowCase_25 hi
+  · rw [h]; exact lowCase_26 hi
+  · rw [h]; exact lowCase_27 hi
+  · rw [h]; exact lowCase_28 hi
+  · rw [h]; exact lowCase_29 hi
+  · rw [h]; exact lowCase_30 hi
+  · rw [h]; exact lowCase_31 hi
+
+/-- Kernel-only full-domain proof: 8192 closed low-bit cases, plus a
+symbolic high-bit rejection argument. No native SAT-checker axiom. -/
+theorem baselineArithmetic_correct (x : BitVec 64) :
+    baselineArithmetic x = (if acceptedWord x then 1#64 else 0#64) := by
+  by_cases h : x.toNat < 8192
+  · let lo : Fin 32 := ⟨x.toNat % 32, Nat.mod_lt _ (by decide)⟩
+    let hi : Fin 256 := ⟨x.toNat / 32, by omega⟩
+    have hn : lo.val + 32 * hi.val = x.toNat := by
+      dsimp [lo, hi]
+      omega
+    have hx : BitVec.ofNat 64 x.toNat = x := by
+      apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt x.isLt]
+    have hl := lowCase_all lo hi
+    unfold lowCase at hl
+    simpa only [hn, hx] using hl
+  · have hh : 8192 ≤ x.toNat := by omega
+    rw [baselineArithmetic_high x hh, acceptedWord_high x hh]
+    rfl
+
+/-- All input words, all initial register assignments, over the symbolic
+semantics of the exact parsed function body. -/
+theorem bodyVerdict_correct [Labels] (env : Env) :
+    bodyVerdict env = some (if acceptedWord (env.regs .rdi) then 1#64 else 0#64) := by
+  rw [bodyVerdict_eq_arithmetic, baselineArithmetic_correct]
 
 end NativeRustcX64.Sym.FlagResearch
 
 #print axioms NativeRustcX64.Sym.FlagResearch.body_supported
+#print axioms NativeRustcX64.Sym.FlagResearch.bodyVerdict_eq_arithmetic
+#print axioms NativeRustcX64.Sym.FlagResearch.baselineArithmetic_correct
 #print axioms NativeRustcX64.Sym.FlagResearch.bodyVerdict_correct
 #print axioms NativeRustcX64.Sym.exec_sound
