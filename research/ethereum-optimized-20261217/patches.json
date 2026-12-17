@@ -33,7 +33,7 @@
     "elf",
     "Elf/X64/Sym/Exec.lean",
     "/-- One instruction's symbolic step (64-bit addresses). -/",
-    "def Step.popcnt (dst src : Reg w) (S : SState) : Option (SState × Exit) := do\n  if !(w == .W32 || w == .W64) then none else\n    let a ← S.getR src\n    let S' ← S.setR dst (mkUn .popcnt w a)\n    fall (S'.setFlags ⟨some (.lit false), some (mkCmp .eq w a (.lit 0)), some (.lit false), some (.lit false)⟩)\n\n/-- One instruction's symbolic step (64-bit addresses). -/"
+    "def Step.popcnt {w : Width} (dst src : Reg w) (S : SState) : Option (SState × Exit) := do\n  if !(w == .W32 || w == .W64) then none else\n    let a ← S.getR src\n    let S' ← S.setR dst (mkUn .popcnt w a)\n    fall (S'.setFlags ⟨some (.lit false), some (mkCmp .eq w a (.lit 0)), some (.lit false), some (.lit false)⟩)\n\n/-- One instruction's symbolic step (64-bit addresses). -/"
   ],
   [
     "elf",
