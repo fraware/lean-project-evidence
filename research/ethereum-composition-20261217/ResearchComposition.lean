@@ -1,6 +1,8 @@
 import ResearchMachine
 import ResearchBytecode
 
+set_option linter.concreteInstances false
+
 namespace NativeRustcX64.Sym.FlagResearch
 
 open LeanVM.Parameters LeanVM.Arithmetization LeanVM.Arithmetization.Research
@@ -36,8 +38,7 @@ theorem flag_decoder_spec [Host] {k : Nat} (hp : Placed code k) :
     apply BitVec.eq_of_toNat_eq
     simp [K.ofBits]
   rw [he] at h
-  rw [← h]
-  exact flag_spec hp m hm
+  simpa only [h] using flag_spec hp m hm
 
 end NativeRustcX64.Sym.FlagResearch
 
