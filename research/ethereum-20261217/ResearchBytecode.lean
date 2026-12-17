@@ -295,7 +295,8 @@ theorem stackRows_eq_ofFn (k : Nat) (rows : Fin (2 ^ k) → Vector K 16) :
   apply congrArg List.ofFn
   funext pc
   have hh := slotIndex_div_mod (by positivity : 0 < 2 ^ k) s pc
-  simp only [Fin.val_mk, hh.1, hh.2]
+  simp only [hh.1, hh.2]
+  rfl
 
 theorem stackRows_length (k : Nat) (rows : Fin (2 ^ k) → Vector K 16) :
     (stackRows k rows).length = 16 * 2 ^ k := by
@@ -316,7 +317,7 @@ theorem stackRows_rawRows (k : Nat) (words : List K)
   · intro j hj₁ hj₂
     have hindex : j / 2 ^ k * 2 ^ k + j % 2 ^ k = j := by
       simpa [Nat.mul_comm, Nat.add_comm] using Nat.mod_add_div j (2 ^ k)
-    simp only [List.getElem_ofFn, rawRows, Vector.getElem_ofFn, Fin.val_mk,
+    simp only [List.getElem_ofFn, rawRows, Vector.getElem_ofFn,
       hindex, List.getElem?_eq_getElem hj₂, Option.getD_some]
 
 /-- Conversely, reading a stack gives exactly the rows that were encoded. -/
@@ -326,8 +327,8 @@ theorem rawRows_stackRows (k : Nat) (rows : Fin (2 ^ k) → Vector K 16) :
   refine Vector.ext fun j hj ↦ ?_
   have hi := slotIndex_lt ⟨j, hj⟩ pc
   have hh := slotIndex_div_mod (by positivity : 0 < 2 ^ k) ⟨j, hj⟩ pc
-  simp only [rawRows, Vector.getElem_ofFn, Fin.val_mk, stackRows_eq_ofFn,
-    List.getElem?_ofFn, hi, dif_pos, Option.getD_some, hh.1, hh.2]
+  simp only [rawRows, Vector.getElem_ofFn, stackRows_eq_ofFn,
+    List.getElem?_ofFn, hi, dite_eq_left, Option.getD_some, hh.1, hh.2]
 
 /-- Arithmetic source-level model of the raw slice admission guard. The
 Nat operations and K representation are not a formal Rust operational semantics. -/
