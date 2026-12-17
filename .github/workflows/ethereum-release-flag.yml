@@ -1,0 +1,46 @@
+name: Lean Ethereum Cargo release boundary audit
+on:
+  push:
+    branches: [research/ethereum-reset-20261217]
+    paths:
+      - 'research/ethereum-release-20261217/**'
+      - '.github/workflows/ethereum-release-flag.yml'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
+      - name: Build research consumer using original release configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 1dc254984ed1ec6e8256bced8fe210871df777e2
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc +1.100.1 --version --verbose
+          mkdir -p upstream/crates/verifier/examples "$RUNNER_TEMP/release-evidence"
+          cp research/ethereum-release-20261217/research_flag.rs upstream/crates/verifier/examples/research_flag.rs
+          for cpu in x86-64 haswell native; do
+            export RUSTFLAGS="-C target-cpu=$cpu"
+            export CARGO_TARGET_DIR="$RUNNER_TEMP/target-$cpu"
+            (cd upstream && cargo +1.100.1 build --release --locked -p verifier --example research_flag)
+            "$CARGO_TARGET_DIR/release/examples/research_flag"
+            python3 research/ethereum-release-20261217/inspect_release.py "$CARGO_TARGET_DIR/release/examples/research_flag" "$cpu" docs/research/ethereum-flag-artifacts-20261217.json "$RUNNER_TEMP/release-evidence/$cpu.json"
+          done
+          git -C upstream diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cargo-release-evidence
+          path: ${{ runner.temp }}/release-evidence/*.json
+          if-no-files-found: error
+          retention-days: 30
