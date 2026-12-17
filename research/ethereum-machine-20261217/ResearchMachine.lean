@@ -151,7 +151,8 @@ theorem bodyVerdict_correct [Labels] (env : Env) :
   rw [r0_checked, r1_checked, r2_checked, r3_checked]
   simp [SState.reg, Reg64.idx, SBool.eval, Sym.eval, BinOp.apply, UnOp.apply,
     CmpOp.apply, low, ext, shiftCount, shiftMask, Width.bits, acceptedWord]
-  trace_state
+  simp only [BitVec.replaceLow, BitVec.drop]
+  generalize env.regs .rdi = x
   bv_decide
 
 end NativeRustcX64.Sym.FlagResearch
