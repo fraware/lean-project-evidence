@@ -47,7 +47,7 @@ theorem linked_match :
 theorem original_bt_unsupported :
     (decodeX64Instr linkedBytes 105 (linkedBase+105)).toOption = none := by decide +kernel
 
-def linkedLayout : Layout where
+@[instance_reducible] def linkedLayout : Layout where
   start := Int64.ofNat linkedBase
   instrSize i := max 1 ((instrSizeList code linkedSizes)[i]?.getD 1)
   instrSize_pos i := by omega
@@ -55,7 +55,7 @@ def linkedLayout : Layout where
 def linkedSections : List (FlatSec Instr ConstExpr) :=
   [{vaddr := linkedBase, prog := code, dirSizes := instrSizeList code linkedSizes, byteLen := 147}]
 
-def linkedHost : Host where
+@[instance_reducible] def linkedHost : Host where
   prog := code
   layout := linkedLayout
   gotSlot := fun _ => 0
@@ -76,16 +76,21 @@ def witnessMem : DataMem :=
   ([(0x7000 : BitVec 64), 0x7001, 0x7002, 0x7003, 0x7004, 0x7005, 0x7006, 0x7007].zip
     ([0,128,0,0,0,0,0,0] : List UInt8)).foldl (fun m p => m.insert p.1 p.2) {}
 
-def witnessState (x : Int64) : MachineData :=
+def witnessState (x : UInt64) : MachineData :=
   { regs := { rsp := 0x7000, rdi := x }, dmem := witnessMem }
 
-theorem witness_stack (x : Int64) : StackOk (witnessState x) 0 := by
-  refine ⟨by decide, by decide, ?_⟩
-  intro i hi
-  have h : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> subst i <;> decide +kernel
+theorem witness_stack (x : UInt64) : StackOk (witnessState x) 0 := by
+  refine ⟨Nat.zero_le _, ?_, ?_⟩
+  · change (0x7000 : Nat) + 8 ≤ 2 ^ 64
+    decide
+  · intro i hi
+    change (witnessMem.get? ((0x7000 : BitVec 64) - 0#64 + BitVec.ofNat 64 i)).isSome = true
+    have h : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
+    rcases h with h | h | h | h | h | h | h | h <;> subst i <;> decide +kernel
 
-theorem witness_return (x : Int64) : retOf (witnessState x) = 0x8000 := by decide +kernel
+theorem witness_return (x : UInt64) : retOf (witnessState x) = 0x8000 := by
+  change retOf (witnessState 0) = 0x8000
+  decide +kernel
 
 theorem concrete_flag_spec :
     @Spec linkedHost (@Host.addrOf linkedHost 0) (fun m => StackOk m 0)
