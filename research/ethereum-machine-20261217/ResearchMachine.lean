@@ -1,4 +1,5 @@
 import Elf.X64.Sym
+import Bridge.Elf.Infix
 import Kraken.X64.Parser
 import Lean.Elab.Tactic.Omega
 
@@ -382,13 +383,18 @@ theorem bodyVerdict_correct [Labels] (env : Env) :
   rw [bodyVerdict_eq_arithmetic, baselineArithmetic_correct]
 
 /-- The placed code, including its single return instruction. -/
-def code : List Directive := b0 ++ b1 ++ b2 ++ b3 ++ retBlock
+def code : List Directive := [b0, b1, b2, b3, retBlock].flatten
 
-private theorem b0_in : b0.IsInfixAt code 0 := by decide +kernel
-private theorem b1_in : b1.IsInfixAt code 31 := by decide +kernel
-private theorem b2_in : b2.IsInfixAt code 33 := by decide +kernel
-private theorem b3_in : b3.IsInfixAt code 35 := by decide +kernel
-private theorem ret_in : retBlock.IsInfixAt code 38 := by decide +kernel
+private theorem b0_in : b0.IsInfixAt code 0 :=
+  List.isInfixAt_flatten_of (ls := [b0, b1, b2, b3, retBlock]) (i := 0) rfl rfl
+private theorem b1_in : b1.IsInfixAt code 31 :=
+  List.isInfixAt_flatten_of (ls := [b0, b1, b2, b3, retBlock]) (i := 1) rfl rfl
+private theorem b2_in : b2.IsInfixAt code 33 :=
+  List.isInfixAt_flatten_of (ls := [b0, b1, b2, b3, retBlock]) (i := 2) rfl rfl
+private theorem b3_in : b3.IsInfixAt code 35 :=
+  List.isInfixAt_flatten_of (ls := [b0, b1, b2, b3, retBlock]) (i := 3) rfl rfl
+private theorem ret_in : retBlock.IsInfixAt code 38 :=
+  List.isInfixAt_flatten_of (ls := [b0, b1, b2, b3, retBlock]) (i := 4) rfl rfl
 private theorem ret_label : code[38]? = some (.label ".Ldone") := by decide +kernel
 
 /-- State at the common return block, after the branch-selected verdict. -/
@@ -423,34 +429,40 @@ theorem body_machine [Host] {k : Nat} (hp : Placed code k) (m : MachineData) :
   unfold bodyVerdict at hv
   rw [r0_checked, r1_checked, r2_checked, r3_checked] at hv
   simp [SState.reg, Reg64.idx] at hv
-  refine exec_then (b0_in.trans hp.1 (by decide)) r0_checked hwf
+  refine exec_then (List.IsInfixAt.trans b0_in hp.1 (by decide)) r0_checked hwf
     (fun _ h => nomatch h) hm ?_
   intro st0 hm0 pc0
   simp only [PcOk] at pc0
   split at pc0
   · rename_i h0
     refine done_of_match hm0 (pc0.trans hlabel) rfl ?_ rfl rfl (by decide)
-    simpa [h0, env] using hv
+    rw [if_pos h0] at hv
+    exact hv
   · rename_i h0
-    refine exec_at (b1_in.trans hp.1 (by decide)) r1_checked hwf
+    rw [if_neg h0] at hv
+    refine exec_at (List.IsInfixAt.trans b1_in hp.1 (by decide)) r1_checked hwf
       (fun _ h => nomatch h) pc0 hm0 ?_
     intro st1 hm1 pc1
     simp only [PcOk] at pc1
     split at pc1
     · rename_i h1
       refine done_of_match hm1 (pc1.trans hlabel) rfl ?_ rfl rfl (by decide)
-      simpa [h0, h1, env] using hv
+      rw [if_pos h1] at hv
+      exact hv
     · rename_i h1
-      refine exec_at (b2_in.trans hp.1 (by decide)) r2_checked hwf
+      rw [if_neg h1] at hv
+      refine exec_at (List.IsInfixAt.trans b2_in hp.1 (by decide)) r2_checked hwf
         (fun _ h => nomatch h) pc1 hm1 ?_
       intro st2 hm2 pc2
       simp only [PcOk] at pc2
       split at pc2
       · rename_i h2
         refine done_of_match hm2 (pc2.trans hlabel) rfl ?_ rfl rfl (by decide)
-        simpa [h0, h1, h2, env] using hv
+        rw [if_pos h2] at hv
+        exact hv
       · rename_i h2
-        refine exec_at (b3_in.trans hp.1 (by decide)) r3_checked hwf
+        rw [if_neg h2] at hv
+        refine exec_at (List.IsInfixAt.trans b3_in hp.1 (by decide)) r3_checked hwf
           (fun _ h => nomatch h) pc2 hm2 ?_
         intro st3 hm3 pc3
         refine done_of_match hm3 pc3 rfl ?_ rfl rfl (by decide)
@@ -483,9 +495,10 @@ theorem flag_spec [Host] {k : Nat} (hp : Placed code k) :
       trivial⟩ (List.pairwise_singleton _ _)
   have hm : Match env returnInitial st.data := match_ofMachine ⟨rfl, trivial⟩
     ⟨show st.data.regs.get64 .rsp = (Sym.ptr 0 0).eval env by
-      simp [Sym.eval, env, hsp], trivial⟩ trivial trivial trivial
+      simp [Sym.eval, env]
+      exact hsp, trivial⟩ trivial trivial trivial
   have hread := hm.read hwf (r := 0) (o := 0) (n := 8) rfl (by decide) (by decide)
-  refine exec_at (ret_in.trans hp.1 (by decide)) ret_checked hwf
+  refine exec_at (List.IsInfixAt.trans ret_in hp.1 (by decide)) ret_checked hwf
     (fun _ h => nomatch h) hpc hm fun st' hm' hpc' =>
     .done _ ⟨?_, ?_, ?_, ?_, ?_⟩
   · simp only [PcOk] at hpc'
