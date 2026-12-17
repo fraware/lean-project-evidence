@@ -62,7 +62,7 @@ jobs:
           python3 - "$RUNNER_TEMP/machine-proof.log" <<'PY'
           import re, sys
           log = open(sys.argv[1], encoding="utf-8").read()
-          for name in ("FlagResearch.body_supported", "FlagResearch.bodyVerdict_correct", "exec_sound"):
+          for name in ("FlagResearch.body_supported", "FlagResearch.bodyVerdict_eq_arithmetic", "FlagResearch.baselineArithmetic_correct", "FlagResearch.bodyVerdict_correct", "exec_sound"):
               full = "NativeRustcX64.Sym." + name
               hits = re.findall(re.escape("'" + full + "'") + r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", log)
               assert len(hits) == 1, (full, hits)

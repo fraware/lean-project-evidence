@@ -3,7 +3,6 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.OfFn
 import Mathlib.Tactic.Positivity
-import Std.Tactic.BVDecide
 
 /-!
 Experimental proof candidate against leanEthereum/leanVM
@@ -405,8 +404,45 @@ private theorem flagImage_small (lo : Fin 32) :
 
 private theorem flagImage_high (x : BitVec 64) (h : 8192#64 ≤ x) :
     acceptedWordImage x = false := by
-  unfold acceptedWordImage
-  bv_decide
+  have hh : 8192 ≤ x.toNat := h
+  have hne (n : Nat) (hn : n < 8192) : x ≠ BitVec.ofNat 64 n := by
+    intro he
+    have he' := congrArg BitVec.toNat he
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : n < 2 ^ 64)] at he'
+    omega
+  simp [acceptedWordImage, show x ≠ 8#64 from hne 8 (by decide),
+    show x ≠ 9#64 from hne 9 (by decide),
+    show x ≠ 10#64 from hne 10 (by decide),
+    show x ≠ 11#64 from hne 11 (by decide),
+    show x ≠ 12#64 from hne 12 (by decide),
+    show x ≠ 14#64 from hne 14 (by decide),
+    show x ≠ 16#64 from hne 16 (by decide),
+    show x ≠ 17#64 from hne 17 (by decide),
+    show x ≠ 20#64 from hne 20 (by decide),
+    show x ≠ 32#64 from hne 32 (by decide),
+    show x ≠ 33#64 from hne 33 (by decide),
+    show x ≠ 36#64 from hne 36 (by decide),
+    show x ≠ 64#64 from hne 64 (by decide),
+    show x ≠ 65#64 from hne 65 (by decide),
+    show x ≠ 68#64 from hne 68 (by decide),
+    show x ≠ 128#64 from hne 128 (by decide),
+    show x ≠ 129#64 from hne 129 (by decide),
+    show x ≠ 132#64 from hne 132 (by decide),
+    show x ≠ 256#64 from hne 256 (by decide),
+    show x ≠ 257#64 from hne 257 (by decide),
+    show x ≠ 260#64 from hne 260 (by decide),
+    show x ≠ 512#64 from hne 512 (by decide),
+    show x ≠ 513#64 from hne 513 (by decide),
+    show x ≠ 516#64 from hne 516 (by decide),
+    show x ≠ 1024#64 from hne 1024 (by decide),
+    show x ≠ 1025#64 from hne 1025 (by decide),
+    show x ≠ 1028#64 from hne 1028 (by decide),
+    show x ≠ 2048#64 from hne 2048 (by decide),
+    show x ≠ 2049#64 from hne 2049 (by decide),
+    show x ≠ 2052#64 from hne 2052 (by decide),
+    show x ≠ 4096#64 from hne 4096 (by decide),
+    show x ≠ 4097#64 from hne 4097 (by decide),
+    show x ≠ 4100#64 from hne 4100 (by decide)]
 
 /-- A common exact finite interface over every 64-bit word. -/
 theorem flagImage_eq_decoder (w : K) :
