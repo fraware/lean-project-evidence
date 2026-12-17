@@ -1,0 +1,56 @@
+[
+  [
+    "kraken",
+    "Kraken/X64/Syntax.lean",
+    "  | bswap  (dst : Reg w)",
+    "  | popcnt (dst src : Reg w) -- research: 32/64-bit register forms only\n  | bswap  (dst : Reg w)"
+  ],
+  [
+    "kraken",
+    "Kraken/X64/Syntax.lean",
+    "| .movs _ | .stos _ | .bswap _",
+    "| .movs _ | .stos _ | .popcnt _ _ | .bswap _"
+  ],
+  [
+    "kraken",
+    "Kraken/X64/Semantics.lean",
+    "  | .bt base offset =>",
+    "  | .popcnt dst src =>\n    if w == .W32 || w == .W64 then\n      let a := s.regs.get src\n      let s' := s.setReg dst a.cpop_\n      next { s' with status := ⟨false, false, false, a == 0, false, false⟩ }\n    else .unimplemented \"unsupported popcnt width\"\n  | .bt base offset =>"
+  ],
+  [
+    "elf",
+    "Elf/X64/Sym/Types.lean",
+    "  | not | neg | bswap",
+    "  | not | neg | bswap | popcnt"
+  ],
+  [
+    "elf",
+    "Elf/X64/Sym/Basic.lean",
+    "  | .bswap, w, x => bswapW w x",
+    "  | .bswap, w, x => bswapW w x\n  | .popcnt, w, x => ext w (low w x).cpop_"
+  ],
+  [
+    "elf",
+    "Elf/X64/Sym/Exec.lean",
+    "/-- One instruction's symbolic step (64-bit addresses). -/",
+    "def Step.popcnt (dst src : Reg w) (S : SState) : Option (SState × Exit) := do\n  if !(w == .W32 || w == .W64) then none else\n    let a ← S.getR src\n    let S' ← S.setR dst (mkUn .popcnt w a)\n    fall (S'.setFlags ⟨some (.lit false), some (mkCmp .eq w a (.lit 0)), some (.lit false), some (.lit false)⟩)\n\n/-- One instruction's symbolic step (64-bit addresses). -/"
+  ],
+  [
+    "elf",
+    "Elf/X64/Sym/Exec.lean",
+    "  | _, .bswap dst, S => Step.bswap dst S",
+    "  | _, .bswap dst, S => Step.bswap dst S\n  | _, .popcnt dst src, S => Step.popcnt dst src S"
+  ],
+  [
+    "elf",
+    "Elf/X64/Sym/Sound/Data.lean",
+    "theorem ok_bswap (dst : Reg w)",
+    "theorem ok_popcnt (dst src : Reg w) : OpOk env (.popcnt dst src) := by\n  intro S S' x m p _ hm h _\n  change Step.popcnt dst src S = some (S', x) at h\n  by_cases hw : (w == .W32 || w == .W64) = true\n  · simp only [Step.popcnt, hw, Bool.not_true, Bool.false_eq_true, if_false,\n      Option.bind_eq_bind, Option.bind_eq_some_iff] at h\n    obtain ⟨a, ha, S₁, hS, h⟩ := h\n    cases h\n    dsimp only [Operation.interp]\n    rw [if_pos hw]\n    have hv := hm.setR hS (x := (m.regs.get src).cpop_) (by rw [eval_mkUn, hm.getR ha]; rfl)\n    refine done_fall (hv.setFlags _ ?_)\n    refine ⟨?_, ?_, ?_, ?_⟩ <;> intro c hc <;> cases hc\n    · rfl\n    · rw [eval_mkCmp, hm.getR ha]\n      rfl\n    · rfl\n    · rfl\n  · simp [Step.popcnt, hw] at h\n\ntheorem ok_bswap (dst : Reg w)"
+  ],
+  [
+    "elf",
+    "Elf/X64/Sym/Sound.lean",
+    "  | bswap dst => exact ok_bswap dst",
+    "  | bswap dst => exact ok_bswap dst\n  | popcnt dst src => exact ok_popcnt dst src"
+  ]
+]
