@@ -211,8 +211,9 @@ theorem entryGuard_eq_decode (v : Vector K 13) :
       by_cases hz : v[4] = 0 ∧ Spare5 v <;> simp [entryGuard, decode, h, hz]
     | deref =>
       cases hd : derefMode? v[4] v[5] <;>
-        by_cases hz : DerefSpare v <;>
-        simp [entryGuard, decode, h, derefGuard_eq_decoder, hd, DerefSpare] at hz ⊢
+        by_cases hz : v[6] = 0 ∧ v[7] = 0 ∧ v[8] = 0 ∧ v[9] = 0 ∧
+          v[10] = 0 ∧ v[11] = 0 ∧ v[12] = 0 <;>
+        simp [entryGuard, decode, h, derefGuard_eq_decoder, hd, DerefSpare, hz]
     | keccak =>
       cases hf : keccakFlags? v[11] <;>
         by_cases hz : v[12] = 0 <;>
