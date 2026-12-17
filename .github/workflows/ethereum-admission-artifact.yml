@@ -1,0 +1,81 @@
+name: Lean Ethereum original native admission artifact
+on:
+  push:
+    branches: [research/ethereum-reset-20261217]
+    paths:
+      - 'research/ethereum-admission-artifact-20261217/**'
+      - '.github/workflows/ethereum-admission-artifact.yml'
+permissions:
+  contents: read
+jobs:
+  original-artifact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
+      - name: Reproduce actual private predicate in two unchanged source worktrees
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 1dc254984ed1ec6e8256bced8fe210871df777e2
+          test "$(git -C upstream hash-object crates/verifier/src/bytecode.rs)" = 84a278e9df32406edc245c03f501deac7130851b
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc +1.100.1 --version --verbose
+          git -C upstream worktree add --detach "$RUNNER_TEMP/second-source" HEAD
+          for cpu in x86-64 haswell; do
+            for replica in 1 2; do
+              src="$GITHUB_WORKSPACE/upstream"
+              if [ "$replica" = 2 ]; then src="$RUNNER_TEMP/second-source"; fi
+              out="$RUNNER_TEMP/admission/$cpu-$replica"
+              mkdir -p "$out"
+              (cd "$src" && rustc +1.100.1 --edition=2024 --crate-name verifier --crate-type=rlib --target x86_64-unknown-linux-gnu -C target-cpu="$cpu" -C opt-level=3 -C codegen-units=1 -C debuginfo=0 -C panic=abort -C overflow-checks=no -C link-dead-code=yes -C metadata=research_admission --remap-path-prefix="$src=/source" --emit=obj="$out/verifier.o" crates/verifier/src/lib.rs)
+              python3 research/ethereum-admission-artifact-20261217/extract_guard.py "$out/verifier.o" "$out"
+              git -C "$src" diff --exit-code
+              rm "$out/verifier.o"
+            done
+            cmp "$RUNNER_TEMP/admission/$cpu-1/guard.bin" "$RUNNER_TEMP/admission/$cpu-2/guard.bin"
+            echo "PASS: exact guard bytes reproduced $cpu"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-admission-artifacts
+          path: ${{ runner.temp }}/admission
+          if-no-files-found: error
+          retention-days: 30
+  release-calls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
+      - name: Call original guard through a safe research-only wrapper
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cd upstream
+          cp crates/verifier/src/bytecode.rs "$RUNNER_TEMP/original.rs"
+          printf '\n' >> crates/verifier/src/bytecode.rs
+          cat ../research/ethereum-admission-artifact-20261217/wrapper.rs >> crates/verifier/src/bytecode.rs
+          cmp -n "$(wc -c < "$RUNNER_TEMP/original.rs")" "$RUNNER_TEMP/original.rs" crates/verifier/src/bytecode.rs
+          printf '\npub use bytecode::research_raw_admission;\n' >> crates/verifier/src/lib.rs
+          mkdir -p crates/verifier/examples
+          cp ../research/ethereum-admission-artifact-20261217/consumer.rs crates/verifier/examples/research_admission.rs
+          for cpu in x86-64 haswell; do
+            export RUSTFLAGS="-C target-cpu=$cpu"
+            export CARGO_TARGET_DIR="$RUNNER_TEMP/target-$cpu"
+            cargo +1.100.1 run --release --locked -p verifier --example research_admission
+          done
