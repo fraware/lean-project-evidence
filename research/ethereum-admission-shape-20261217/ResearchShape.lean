@@ -13,7 +13,7 @@ private theorem power_even (m : Nat) :
   constructor
   · rintro ⟨k,h⟩
     cases k with
-    | zero => simp at h; omega
+    | zero => simp at h <;> omega
     | succ k =>
       rw [Nat.pow_succ] at h
       exact ⟨k,by omega⟩
@@ -25,7 +25,7 @@ private theorem power_odd (m : Nat) :
   constructor
   · rintro ⟨k,h⟩
     cases k with
-    | zero => simp at h; omega
+    | zero => simp at h <;> omega
     | succ k => rw [Nat.pow_succ] at h; omega
   · rintro rfl
     exact ⟨0,rfl⟩
@@ -61,13 +61,17 @@ theorem xor_nat_power (n : Nat) (hn : 0<n) :
         conv_lhs => rw [h]
       _ ↔ n/2-1 < ((n/2) ^^^ (n/2-1)) := xor_even _ hm
       _ ↔ Nat.isPowerOfTwo (n/2) := xor_nat_power (n/2) hm
-      _ ↔ Nat.isPowerOfTwo n := by conv_rhs => rw [h]; exact (power_even _).symm
+      _ ↔ Nat.isPowerOfTwo n := by
+        conv_rhs => rw [h]
+        exact (power_even _).symm
   · have h : n = 2*(n/2)+1 := by omega
     calc
       n-1 < (n ^^^ (n-1)) ↔ 2*(n/2) < ((2*(n/2)+1) ^^^ (2*(n/2))) := by
         conv_lhs => rw [h]; simp
       _ ↔ n/2=0 := xor_odd _
-      _ ↔ Nat.isPowerOfTwo n := by conv_rhs => rw [h]; exact (power_odd _).symm
+      _ ↔ Nat.isPowerOfTwo n := by
+        conv_rhs => rw [h]
+        exact (power_odd _).symm
 termination_by n
 decreasing_by omega
 
@@ -83,7 +87,7 @@ theorem baselinePower_iff (n : BitVec 64) :
       rintro ⟨k,h⟩
       have hp : 0 < (2:Nat)^k := by positivity
       omega
-    have hb : ¬ baselinePower 0#64 := by decide +kernel
+    have hb : ¬ baselinePower 0#64 := by unfold baselinePower; decide +kernel
     simp [hf,hb]
   · have hle : (1#64) ≤ n := by change 1 ≤ n.toNat; omega
     have hsub : (n-1).toNat=n.toNat-1 := BitVec.toNat_sub_of_le hle
@@ -95,13 +99,12 @@ private theorem cpop_zero_iff {w : Nat} (x : BitVec w) :
     x.cpop.toNat=0 ↔ x.toNat=0 := by
   induction x with
   | nil => decide +kernel
-  | cons w b x ih =>
+  | @cons w b x ih =>
     rw [BitVec.toNat_cpop_cons,BitVec.toNat_cons',Nat.shiftLeft_eq]
     cases b
     · simpa using ih
-    · simp
-      have hp : 0 < (2:Nat)^w := by positivity
-      omega
+    · have hp : 0 < (2:Nat)^w := by positivity
+      simp <;> omega
 
 /-- The population-count power-of-two identity, for arbitrary word widths. -/
 theorem cpop_one_iff {w : Nat} (x : BitVec w) :
@@ -113,7 +116,7 @@ theorem cpop_one_iff {w : Nat} (x : BitVec w) :
       have hp : 0 < (2:Nat)^k := by positivity
       omega
     simp [hf]
-  | cons w b x ih =>
+  | @cons w b x ih =>
     rw [BitVec.toNat_cpop_cons,BitVec.toNat_cons',Nat.shiftLeft_eq]
     cases b
     · simpa using ih
@@ -144,7 +147,7 @@ theorem haswellPower_iff (n : BitVec 64) :
     haswellPower n ↔ Nat.isPowerOfTwo n.toNat := by
   have h := BitVec.toNat_cpop_le n
   have he : (n.cpop.setWidth 32).toNat = n.cpop.toNat := by
-    simp [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by omega : n.cpop.toNat < 2^32)]
+    simp [BitVec.toNat_setWidth] <;> omega
   rw [← cpop_one_iff]
   constructor
   · intro h
