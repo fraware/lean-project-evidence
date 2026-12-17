@@ -73,8 +73,39 @@ theorem linked_addresses :
 /-- Concrete nonvacuity witness: mapped, nonwrapping stack containing the
 return address 0x8000, for any input register value. -/
 def witnessMem : DataMem :=
-  ([(0x7000 : BitVec 64), 0x7001, 0x7002, 0x7003, 0x7004, 0x7005, 0x7006, 0x7007].zip
-    ([0,128,0,0,0,0,0,0] : List UInt8)).foldl (fun m p => m.insert p.1 p.2) {}
+  ((((((((({} : DataMem).insert 0x7000 0).insert 0x7001 128).insert 0x7002 0).insert 0x7003 0).insert 0x7004 0).insert 0x7005 0).insert 0x7006 0).insert 0x7007 0)
+
+private theorem witnessByte0 : witnessMem.get? 0x7000 = some 0 := by
+  simp only [witnessMem, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert]
+  decide +kernel
+
+private theorem witnessByte1 : witnessMem.get? 0x7001 = some 128 := by
+  simp only [witnessMem, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert]
+  decide +kernel
+
+private theorem witnessByte2 : witnessMem.get? 0x7002 = some 0 := by
+  simp only [witnessMem, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert]
+  decide +kernel
+
+private theorem witnessByte3 : witnessMem.get? 0x7003 = some 0 := by
+  simp only [witnessMem, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert]
+  decide +kernel
+
+private theorem witnessByte4 : witnessMem.get? 0x7004 = some 0 := by
+  simp only [witnessMem, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert]
+  decide +kernel
+
+private theorem witnessByte5 : witnessMem.get? 0x7005 = some 0 := by
+  simp only [witnessMem, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert]
+  decide +kernel
+
+private theorem witnessByte6 : witnessMem.get? 0x7006 = some 0 := by
+  simp only [witnessMem, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert]
+  decide +kernel
+
+private theorem witnessByte7 : witnessMem.get? 0x7007 = some 0 := by
+  simp only [witnessMem, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert]
+  decide +kernel
 
 def witnessState (x : UInt64) : MachineData :=
   { regs := { rsp := 0x7000, rdi := x }, dmem := witnessMem }
@@ -86,10 +117,44 @@ theorem witness_stack (x : UInt64) : StackOk (witnessState x) 0 := by
   · intro i hi
     change (witnessMem.get? ((0x7000 : BitVec 64) - 0#64 + BitVec.ofNat 64 i)).isSome = true
     have h : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
-    rcases h with h | h | h | h | h | h | h | h <;> subst i <;> decide +kernel
+    rcases h with h | h | h | h | h | h | h | h
+    · subst i
+      change (witnessMem.get? 0x7000).isSome = true
+      rw [witnessByte0]
+      rfl
+    · subst i
+      change (witnessMem.get? 0x7001).isSome = true
+      rw [witnessByte1]
+      rfl
+    · subst i
+      change (witnessMem.get? 0x7002).isSome = true
+      rw [witnessByte2]
+      rfl
+    · subst i
+      change (witnessMem.get? 0x7003).isSome = true
+      rw [witnessByte3]
+      rfl
+    · subst i
+      change (witnessMem.get? 0x7004).isSome = true
+      rw [witnessByte4]
+      rfl
+    · subst i
+      change (witnessMem.get? 0x7005).isSome = true
+      rw [witnessByte5]
+      rfl
+    · subst i
+      change (witnessMem.get? 0x7006).isSome = true
+      rw [witnessByte6]
+      rfl
+    · subst i
+      change (witnessMem.get? 0x7007).isSome = true
+      rw [witnessByte7]
+      rfl
 
 theorem witness_return (x : UInt64) : retOf (witnessState x) = 0x8000 := by
-  change retOf (witnessState 0) = 0x8000
+  apply retOf_of_loadInt (x := 0x8000#64)
+  change (List.mapM id [witnessMem.get? 0x7000, witnessMem.get? 0x7001, witnessMem.get? 0x7002, witnessMem.get? 0x7003, witnessMem.get? 0x7004, witnessMem.get? 0x7005, witnessMem.get? 0x7006, witnessMem.get? 0x7007]).map Int.ofBytes = some (32768 : Int)
+  rw [witnessByte0, witnessByte1, witnessByte2, witnessByte3, witnessByte4, witnessByte5, witnessByte6, witnessByte7]
   decide +kernel
 
 theorem concrete_flag_spec :
