@@ -45,7 +45,8 @@ jobs:
                 --target x86_64-unknown-linux-gnu -C target-cpu="$cpu" -C opt-level=3 -C codegen-units=1 \
                 -C debuginfo=0 -C panic=abort -C overflow-checks=no -C link-dead-code=yes -C metadata=research_flag \
                 --remap-path-prefix="$src=/source" --emit=obj="$out/verifier.o" crates/verifier/src/lib.rs)
-              mapfile -t symbols < <(nm --defined-only "$out/verifier.o" | awk '$3 ~ /keccak_flags_are_valid/ && $2 ~ /^[Tt]$/ {print $3}')
+              mapfile -t symbols < <(nm --defined-only "$out/verifier.o" | awk '$3 ~ /^_RNv.*22keccak_flags_are_validB/ && $2 ~ /^[Tt]$/ {print $3}')
+              # Rust v0 mangling distinguishes the function (_RNv) from its closure (_RNCNv).
               printf "candidate symbol count: %s\n" "${#symbols[@]}"
               nm --defined-only "$out/verifier.o" | grep -i keccak_flags_are_valid || true
               test "${#symbols[@]}" -eq 1
