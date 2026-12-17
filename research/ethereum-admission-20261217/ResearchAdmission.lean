@@ -112,7 +112,6 @@ theorem slot_read {read : BitVec 64 → Option K} {base len : BitVec 64} {words 
   change some words[i.val] = some (rawRows (len >>> (4 : Nat)).toNat words pc)[s.val]
   simp only [rawRows, Vector.getElem_ofFn]
   rw [List.getElem?_eq_getElem hib, Option.getD_some]
-  rfl
 
 /-- A short-circuit forward scan. The invariant is independent of the order
 in which the compiler chooses to check the individual row fields. -/
