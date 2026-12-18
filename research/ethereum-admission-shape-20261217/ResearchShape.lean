@@ -13,7 +13,7 @@ private theorem power_even (m : Nat) :
   constructor
   · rintro ⟨k,h⟩
     cases k with
-    | zero => simp at h <;> omega
+    | zero => simp at h
     | succ k =>
       rw [Nat.pow_succ] at h
       exact ⟨k,by omega⟩
@@ -25,7 +25,7 @@ private theorem power_odd (m : Nat) :
   constructor
   · rintro ⟨k,h⟩
     cases k with
-    | zero => simp at h <;> omega
+    | zero => simp at h; omega
     | succ k => rw [Nat.pow_succ] at h; omega
   · rintro rfl
     exact ⟨0,rfl⟩
@@ -104,7 +104,7 @@ private theorem cpop_zero_iff {w : Nat} (x : BitVec w) :
     cases b
     · simpa using ih
     · have hp : 0 < (2:Nat)^w := by positivity
-      simp <;> omega
+      simp
 
 /-- The population-count power-of-two identity, for arbitrary word widths. -/
 theorem cpop_one_iff {w : Nat} (x : BitVec w) :
@@ -147,7 +147,7 @@ theorem haswellPower_iff (n : BitVec 64) :
     haswellPower n ↔ Nat.isPowerOfTwo n.toNat := by
   have h := BitVec.toNat_cpop_le n
   have he : (n.cpop.setWidth 32).toNat = n.cpop.toNat := by
-    simp [BitVec.toNat_setWidth] <;> omega
+    simp [BitVec.toNat_setWidth]; omega
   rw [← cpop_one_iff]
   constructor
   · intro h
