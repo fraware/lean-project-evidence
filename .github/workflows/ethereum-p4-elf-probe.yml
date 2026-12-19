@@ -104,6 +104,41 @@ jobs:
             upstream/bindings/target/release/liblean_pq_native.so
           echo "PASS: patched exact linked ELF accepts genuine aggregate proof"
 
+      - name: Download independently prepared canonical aggregation guest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-guest-p1
+          run-id: 50495168217
+          github-token: ${{ github.token }}
+          path: fixtures
+
+      - name: Install GDB to capture the actual patched entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v gdb >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends gdb
+          fi
+
+      - name: Check full prepared-program identity and acceptance at patched linked entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LEANVM_TIER=base RAYON_NUM_THREADS=2
+          export LPE_EXPECTED_PREPARED="$GITHUB_WORKSPACE/fixtures/actual-guest.prepared.u64le"
+          export LPE_CAPTURE="$GITHUB_WORKSPACE/p4-patched-positive-entry.json"
+          export LPE_LINKED_LIBRARY="$GITHUB_WORKSPACE/upstream/bindings/target/release/liblean_pq_native.so"
+          gdb --batch --quiet --nx \
+            -x "$GITHUB_WORKSPACE/research/ethereum-p4-bound-program-caller-20261219/gdb_positive_entry.py" \
+            --args python3 "$GITHUB_WORKSPACE/upstream/bindings/native/scripts/aggregate-smoke.py" \
+              "$LPE_LINKED_LIBRARY"
+          python3 research/ethereum-p4-bound-program-caller-20261219/verify_positive_capture.py \
+            --capture p4-patched-positive-entry.json \
+            --prepared fixtures/actual-guest.prepared.u64le \
+            --binary "$LPE_LINKED_LIBRARY"
+          echo "PASS: exact canonical program at real patched ELF entry and accepting execution"
+
       - name: Archive original/mutated ELF checks and patch provenance
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -114,6 +149,7 @@ jobs:
             p4-elf-sha256.txt
             p4-elf-original-check.log
             p4-elf-mutation-check.log
+            p4-patched-positive-entry.json
           if-no-files-found: warn
           retention-days: 30
 
