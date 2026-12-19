@@ -51,7 +51,7 @@ PROFILES={
     "short_branches":[(0x32c,0x366),(0x339,0x366),
                        (0x342,0x366),(0x348,0x366)],
     "short_opcodes":["74","74","77","75"],
-    "bound_branch":(0x355,0x3e3),
+    "bound_branch":(0x358,0x3e3),
     "slot15":0x35e,
     "return_sete":0x363,
     "mutations":[
@@ -90,7 +90,7 @@ PROFILES={
     "short_branches":[(0x2d3,0x30d),(0x2e0,0x30d),
                        (0x2e9,0x30d),(0x2ef,0x30d)],
     "short_opcodes":["74","74","77","75"],
-    "bound_branch":(0x2fc,0x38a),
+    "bound_branch":(0x2ff,0x38a),
     "slot15":0x305,
     "return_sete":0x30a,
     "mutations":[
