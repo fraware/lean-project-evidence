@@ -64,15 +64,21 @@ def entrySlot (v : Vector K 13) : Nat → K
   | 15 => v[12]
   | _ => 0
 
-/-- The shared native branch checks precisely the formal spare coordinates. -/
-theorem sharedUnrolled_entry (v : Vector K 13) :
-    sharedUnrolled (entrySlot v) = decide (v[4] = 0 ∧ Spare5 v) := by
-  simp [sharedUnrolled, entrySlot, Spare5, Bool.and_assoc]
-
 /-- SET preserves slot 7 as an operand; only slots 8 through 15 are spare. -/
 theorem setUnrolled_entry (v : Vector K 13) :
     setUnrolled (entrySlot v) = decide (Spare5 v) := by
   simp [setUnrolled, entrySlot, Spare5, Bool.and_assoc]
+
+
+/-- The shared native branch checks precisely the formal spare coordinates. -/
+theorem sharedUnrolled_entry (v : Vector K 13) :
+    sharedUnrolled (entrySlot v) = decide (v[4] = 0 ∧ Spare5 v) := by
+  calc
+    sharedUnrolled (entrySlot v) =
+        decide (v[4] = 0) && setUnrolled (entrySlot v) := by rfl
+    _ = decide (v[4] = 0 ∧ Spare5 v) := by
+      rw [setUnrolled_entry]
+      by_cases h : v[4] = 0 <;> simp [h]
 
 /-- The three original opcodes that share the same target have identical
 opcode-specific admission conditions, regardless of operand contents. -/
