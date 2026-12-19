@@ -35,10 +35,8 @@ private theorem foldr_reverse_foldl {α β : Type}
   induction xs with
   | nil => rfl
   | cons x tail ih =>
-      change f x (tail.foldr f initial) =
-        (tail.reverse ++ [x]).foldl (fun acc y => f y acc) initial
-      rw [List.foldl_append]
-      simpa only [List.foldl_cons, List.foldl_nil] using congrArg (f x) ih
+      simpa only [List.foldr_cons, List.reverse_cons, List.foldl_append,
+        List.foldl_cons, List.foldl_nil] using congrArg (f x) ih
 
 /--
 Universal correspondence of the two packing loops. No assumption on position
@@ -63,15 +61,13 @@ theorem block_words_nonempty (block : List UInt64) :
 
 /--
 Typed certificate for exact serialized preparation.
-An independent producer must establish both digest_eq and body_eq,
+An independent producer must establish the digest and body equalities,
 with layout identifying its actual emitted buffer.
 -/
-structure PreparedParts (raw prepared : List UInt64) : Prop where
-  digest : List UInt64
-  body : List UInt64
-  layout : prepared = digest ++ raw.length.toUInt64 :: body
-  digest_eq : digest = (fiatShamirIv raw.toArray).toList
-  body_eq :
+def PreparedParts (raw prepared : List UInt64) : Prop :=
+  ∃ (digest body : List UInt64),
+    prepared = digest ++ raw.length.toUInt64 :: body ∧
+    digest = (fiatShamirIv raw.toArray).toList ∧
     body = (chunksOf (2 ^ blockLog) raw).flatMap blockWords
 
 /-- A complete checked certificate justifies the P2 caller identity premise. -/
