@@ -96,6 +96,23 @@ jobs:
           cp "$RUNNER_TEMP/p2-cache.log" "$GITHUB_WORKSPACE/p2-cache-axioms.log"
           cp "$RUNNER_TEMP/p2-transport.log" "$GITHUB_WORKSPACE/p2-transport-axioms.log"
 
+      - name: Negative control - caller identity is indispensable
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-caller-composition-p2-20261219/mutate_statement.py \
+            research/ethereum-caller-composition-p2-20261219/StatementTransport.lean \
+            upstream/formal/Proofs/lean_vm_asm/P2MissingIdentity.lean
+          cd upstream/formal/Proofs/lean_vm_asm
+          if lake env lean -DautoImplicit=false -DwarningAsError=true P2MissingIdentity.lean \
+              > "$RUNNER_TEMP/p2-negative.log" 2>&1; then
+            echo "::error::Removing the caller identity premise was incorrectly accepted"
+            exit 1
+          fi
+          grep -Eq 'error:|error\(' "$RUNNER_TEMP/p2-negative.log"
+          echo "PASS: missing-identity theorem is rejected by Lean"
+          cp "$RUNNER_TEMP/p2-negative.log" "$GITHUB_WORKSPACE/p2-negative-control.log"
+
       - name: Cache pinned upstream statement build for reproductions
         if: always()
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -114,6 +131,8 @@ jobs:
           path: |
             p2-cache-axioms.log
             p2-transport-axioms.log
+            p2-negative-control.log
+            research/ethereum-caller-composition-p2-20261219/mutate_statement.py
             research/ethereum-caller-composition-p2-20261219/StatementTransport.lean
             research/ethereum-caller-composition-p2-20261219/CanonicalCache.lean
           if-no-files-found: warn
