@@ -5,6 +5,9 @@ namespace LeanVM.Arithmetization.Research
 
 open LeanVM.Parameters LeanVM.Semantics
 
+-- Bounded proof search: all resulting declarations are still kernel checked.
+set_option maxHeartbeats 800000
+
 /-!
 A *conditional* complete abstract admission theorem: word-address arithmetic,
 little-endian byte memory, all slot reads, the outer short-circuit loop, and the
@@ -25,7 +28,6 @@ def checkedRow (read : BitVec 64 → Option K)
 
 /-- On a completely mapped well-shaped input the fail-closed read guard
 is extensionally equal to canonical decoding of the corresponding row. -/
-set_option maxHeartbeats 800000 in
 theorem checkedRow_exact {read : BitVec 64 → Option K}
     {base len : BitVec 64} {words : List K}
     (hs : wordShape len) (hlen : len.toNat = words.length)
@@ -55,9 +57,10 @@ theorem checkedRow_exact {read : BitVec 64 → Option K}
 counter increment, and row predicate. A failed shape rejects immediately;
 a completed successful scan returns some true. A fuel-shortage is distinct
 from rejection, and the fuel is exactly the admitted row count. -/
-def abstractNativeAdmission (read : BitVec 64 → Option K)
-    (base len : BitVec 64) : Option Bool :=
-  if baselinePower (len >>> (4 : Nat)) ∧ commonShapeTail len then
+noncomputable def abstractNativeAdmission (read : BitVec 64 → Option K)
+    (base len : BitVec 64) : Option Bool := by
+  classical
+  exact if baselinePower (len >>> (4 : Nat)) ∧ commonShapeTail len then
     rootTail
       (fun pc => checkedRow read base (len >>> (4 : Nat)) pc)
       (len >>> (4 : Nat)).toNat 0
@@ -66,7 +69,6 @@ def abstractNativeAdmission (read : BitVec 64 → Option K)
 
 /-- Composition of ALL abstract arithmetic, read, and root-scan obligations,
 conditional on an aligned immutable little-endian byte slice. -/
-set_option maxHeartbeats 800000 in
 theorem abstractNativeAdmission_iff
     {read : BitVec 64 → Option (BitVec 8)}
     {base len : BitVec 64} {words : List K}
