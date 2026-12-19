@@ -85,8 +85,9 @@ theorem abstractNativeAdmission_iff
       · intro s
         exact slot_read hs hlen hwords s pc
       · have h := hall pc.val pc.isLt
-        exact (checkedRow_exact hs hlen hwords pc).mp h
-    · rintro ⟨hshape, hrows⟩ i hi
+        rw [checkedRow_exact hs hlen hwords pc] at h
+        exact h
+    · rintro ⟨_, hrows⟩ i hi
       let pc : Fin (len >>> (4 : Nat)).toNat := ⟨i,hi⟩
       obtain ⟨row,hmem,hvalid⟩ := hrows pc
       have hrow : row = rawRows (len >>> (4 : Nat)).toNat words pc := by
@@ -95,7 +96,8 @@ theorem abstractNativeAdmission_iff
         have h2 := slot_read hs hlen hwords ⟨j,hj⟩ pc
         exact Option.some.inj (h1.trans h2)
       subst row
-      exact (checkedRow_exact hs hlen hwords pc).mpr hvalid
+      rw [checkedRow_exact hs hlen hwords pc]
+      exact hvalid
   · have hnot : ¬ ∃ p : LeanIsaProgram, LeanVM.bytecodeWords p = words := by
       intro hp
       have hwa := (wordAdmission_iff hlen hwords).mpr hp
