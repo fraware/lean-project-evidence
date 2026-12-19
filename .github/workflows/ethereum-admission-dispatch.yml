@@ -62,7 +62,6 @@ jobs:
               "zeroIterator_iff",
               "helperIndex_bounds",
               "helperIndex_step",
-              "zeroIterator_succ",
               "zeroIterator_empty",
           )
           for name in names:
