@@ -77,7 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           cd upstream/bindings
-          cargo +1.100.1 clippy --release --locked -p lean-pq --lib \
+          cargo +1.100.1 clippy --release --locked -p lean-pq --lib -- -D warnings \
             2>&1 | tee "$RUNNER_TEMP/p4-clippy.log"
           cp "$RUNNER_TEMP/p4-clippy.log" "$GITHUB_WORKSPACE/p4-clippy.log"
           echo "PASS: patched bindings compiled under Clippy"
