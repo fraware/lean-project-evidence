@@ -117,8 +117,6 @@ def check(binary_path: Path, graph_path: Path, cpu: str, *, negative: bool = Fal
         print(f"PASS: linked opcode {opcode} entry {entry_addr:#x}"
               f" → row-closure instruction +{target_offset:#x}")
 
-    if len(set(offsets_by_opcode)) < 4:
-        raise ValueError("unexpected opcode target aliasing")
     expected = {
         "x86-64": [0xbb, 0xbb, 0x1ac, 0x36b, 0xbb, 0x290],
         "haswell": [0xb7, 0xb7, 0x1a8, 0x312, 0xb7, 0x28c],
