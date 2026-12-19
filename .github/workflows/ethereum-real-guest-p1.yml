@@ -245,13 +245,15 @@ jobs:
           import re, sys
           log = open(sys.argv[1], encoding="utf-8").read()
           name = "P1Observed.numeric_preconditions"
-          pat = re.escape("'" + name + "'") + r"\s+depends on axioms:\s*\[([^\]]*)\]"
+          pat = re.escape("'" + name + "'") + (r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|"
+                   r"does not depend on any axioms)")
           matches = re.findall(pat, log)
           assert len(matches) == 1, (name, matches)
-          axioms = {x.strip() for x in matches[0].split(",")}
+          axioms = {x.strip() for x in matches[0].split(",") if x.strip()}
           assert axioms <= {"propext", "Classical.choice", "Quot.sound"}, axioms
           print("PASS KERNEL: captured numeric EntryPre premises; standard axioms only", sorted(axioms))
           PY
+          cp "$RUNNER_TEMP/p1-entry-axioms.log" "$GITHUB_WORKSPACE/fixtures/p1-entry-axioms.log"
 
       - name: Archive Lean evidence and exact axiom report
         if: always()
@@ -260,5 +262,6 @@ jobs:
           name: lean-ethereum-numeric-entry-lean-p1
           path: |
             upstream/formal/Proofs/lean_vm_asm/P1Observed.lean
+            fixtures/p1-entry-axioms.log
           if-no-files-found: warn
           retention-days: 30
