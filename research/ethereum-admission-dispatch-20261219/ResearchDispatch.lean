@@ -45,6 +45,7 @@ theorem scanResult_nonzero {x : BitVec 64} {index : Nat}
   intro hx
   have hx0 : x.toNat = 0 := by rw [hx]; rfl
   have hp : 0 < (2 : Nat) ^ index := by positivity
+  have hz : 0 = (2 : Nat) ^ index := hx0.symm.trans h.2
   omega
 
 /-- The successful scan result is unique. -/
