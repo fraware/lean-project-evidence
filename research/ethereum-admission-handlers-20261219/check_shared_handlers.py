@@ -19,6 +19,12 @@ import struct
 import subprocess
 import sys
 
+# Reuse the pinned ELF mapping and assertion utilities from the adjacent
+# dispatch audit when invoked directly from the repository root or elsewhere.
+_SHARED_TOOLS = Path(__file__).resolve().parents[1] / "ethereum-admission-dispatch-20261219"
+if not _SHARED_TOOLS.is_dir():
+    raise RuntimeError(f"missing sibling dispatch utilities: {_SHARED_TOOLS}")
+sys.path.insert(0, str(_SHARED_TOOLS))
 from check_dispatch_prefix import expect, linked_closure
 
 
