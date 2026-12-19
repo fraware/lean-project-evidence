@@ -30,6 +30,7 @@ All other premises are identical to the upstream verifier theorem.
 Stack, return address, read-only tables, GOT, memory separation and host
 placement are not inferred from a debugger trace.
 -/
+open Classical in
 theorem verifier_respects_intended_program
     [Host]
     (hPlaced : AllPlaced)
