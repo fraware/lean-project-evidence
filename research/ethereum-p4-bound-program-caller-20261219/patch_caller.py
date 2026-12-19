@@ -55,11 +55,11 @@ fn same_guest_storage(caller: &[u64], canonical: &[u64]) -> bool {
 /// the canonical `unified_guest` object, and subsequent calls perform only
 /// a constant-time allocation-identity check.
 fn prepared_guest(caller: &[u64]) -> Option<&'static proved_vm::Prepared> {
+    static PREPARED: OnceLock<proved_vm::Prepared> = OnceLock::new();
     let canonical = aggregation::unified_guest().stacked_bytecode();
     if !same_guest_storage(caller, canonical) {
         return None;
     }
-    static PREPARED: OnceLock<proved_vm::Prepared> = OnceLock::new();
     Some(PREPARED.get_or_init(|| proved_vm::prepare(canonical)))
 }
 '''
