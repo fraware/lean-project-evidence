@@ -1,0 +1,110 @@
+name: Lean Ethereum actual accepted execution proof P1
+
+on:
+  push:
+    branches:
+      - research/ethereum-p1-positive-entry-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ethereum-p1-accepted-entry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  accepting-aggregate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      RAYON_NUM_THREADS: "2"
+      LEANVM_TIER: base
+      RUST_BACKTRACE: "1"
+    steps:
+      - name: Checkout evidence tests and independent capture verifier
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout original upstream aggregate smoke test and ABI
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Download canonical prepared real guest from linked-entry source run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-guest-p1
+          run-id: 50495168217
+          github-token: ${{ github.token }}
+          path: fixtures
+
+      - name: Download exact prior GDB-observed original shared ELF
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-linked-entry-p1
+          run-id: 50495168217
+          github-token: ${{ github.token }}
+          path: .
+
+      - name: Assert frozen prepared program and linked ELF identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          test -s fixtures/actual-guest.prepared.u64le
+          test -s fixtures/linked-entry.json
+          test -s upstream/bindings/target/release/liblean_pq_native.so
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          capture=json.loads(Path("fixtures/linked-entry.json").read_text())
+          binary=Path("upstream/bindings/target/release/liblean_pq_native.so")
+          prepared=Path("fixtures/actual-guest.prepared.u64le")
+          with binary.open("rb") as f: elf_sha=hashlib.file_digest(f,"sha256").hexdigest()
+          with prepared.open("rb") as f: prepared_sha=hashlib.file_digest(f,"sha256").hexdigest()
+          assert elf_sha == capture["linked_library_sha256"]
+          assert prepared_sha == capture["entry_program_sha256"] == "d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203"
+          print("PASS: original linked ELF",elf_sha)
+          print("PASS: canonical real guest prepared bytes",prepared_sha)
+          PY
+
+      - name: Install GDB if needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v gdb >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends gdb
+          fi
+
+      - name: Prove actual signature aggregate and verify through the pinned linked assembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LPE_EXPECTED_PREPARED="$GITHUB_WORKSPACE/fixtures/actual-guest.prepared.u64le"
+          export LPE_CAPTURE="$GITHUB_WORKSPACE/fixtures/positive-linked-entry.json"
+          export LPE_LINKED_LIBRARY="$GITHUB_WORKSPACE/upstream/bindings/target/release/liblean_pq_native.so"
+          gdb --batch --quiet --nx \
+            -x "$GITHUB_WORKSPACE/research/ethereum-real-guest-p1-20261219/gdb_positive_entry.py" \
+            --args python3 "$GITHUB_WORKSPACE/upstream/bindings/native/scripts/aggregate-smoke.py" \
+              "$LPE_LINKED_LIBRARY"
+          python3 research/ethereum-real-guest-p1-20261219/verify_positive_capture.py \
+            --capture fixtures/positive-linked-entry.json \
+            --prepared fixtures/actual-guest.prepared.u64le \
+            --binary "$LPE_LINKED_LIBRARY"
+
+      - name: Archive positive machine-entry trace
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-actual-accepted-entry-p1
+          path: |
+            fixtures/positive-linked-entry.json
+          if-no-files-found: warn
+          retention-days: 30
