@@ -2,6 +2,8 @@ import ResearchShape
 
 namespace LeanVM.Arithmetization.Research
 
+open LeanVM.Parameters
+
 /-!
 An instruction-block contract for the opcode-dispatch prefix of the original
 Rust row closure.  This file proves the arithmetic part shared by the two
@@ -177,17 +179,21 @@ edge at the arithmetic model level. -/
 theorem helperIndex_bounds {n pc slot : Nat}
     (hn : n ≤ 2 ^ 30) (hslot : slot < 16) (hpc : pc < n) :
     slot * n + pc < 16 * n ∧ slot * n + pc < 2 ^ 64 := by
-  constructor
-  · calc
+  have hlinear : slot * n + pc < 16 * n := by
+    calc
       slot * n + pc < slot * n + n := Nat.add_lt_add_left hpc _
       _ = (slot + 1) * n := by rw [Nat.add_mul, Nat.one_mul]
       _ ≤ 16 * n := Nat.mul_le_mul_right _ (by omega)
-  · omega
+  have hcap : 16 * n ≤ 16 * 2 ^ 30 := Nat.mul_le_mul_left 16 hn
+  have hwide : 16 * 2 ^ 30 < 2 ^ 64 := by norm_num
+  have hsmall : slot * n + pc < 16 * 2 ^ 30 := lt_of_lt_of_le hlinear hcap
+  exact ⟨hlinear, lt_trans hsmall hwide⟩
 
 /-- The native loop's `add rax,r10` advances the slot-major address by one
 column stride. -/
 theorem helperIndex_step (n pc slot : Nat) :
     (slot + 1) * n + pc = slot * n + pc + n := by
+  rw [Nat.add_mul, Nat.one_mul]
   omega
 
 /-- One nonempty iterator step matches the helper's compare, conditional
