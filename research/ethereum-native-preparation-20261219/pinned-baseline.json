@@ -1,0 +1,58 @@
+{
+  "schema": "lean-ethereum/p0-preparation-baseline/v1",
+  "date": "2026-12-19",
+  "research_base": {
+    "repo": "fraware/lean-project-evidence",
+    "commit": "a3187492fb91473ce38a88a1862783d8aee16679"
+  },
+  "admission_baseline": {
+    "repo": "leanEthereum/leanVM",
+    "commit": "1dc254984ed1ec6e8256bced8fe210871df777e2",
+    "profiles": [
+      "x86-64",
+      "haswell"
+    ],
+    "claim": "conditional source-model six-opcode admission image equivalence"
+  },
+  "machine_verifier_candidate": {
+    "pr": 1094,
+    "repo": "leanEthereum/leanVM",
+    "commit": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+    "toolchain": "Lean 4.36.0; Kraken 6930e39c710ac5e5307612e985f97520858023ab",
+    "native_program_block_words": 8192
+  },
+  "main_reference": {
+    "repo": "leanEthereum/leanVM",
+    "commit": "55333f2b797dd341f9714ff293c572016220a99a"
+  },
+  "stable_blobs_across_three_pins": {
+    "crates/verifier/src/bytecode.rs": "84a278e9df32406edc245c03f501deac7130851b",
+    "formal/Proofs/lean_vm/LeanVM/Arithmetization/Bytecode.lean": "42ccf5d06b241d63d9dd12117e7d55b68aff3181"
+  },
+  "machine_preparation_blobs": {
+    "formal/Bridge/NativeVm/Model/Program/Prepare.lean": "d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0",
+    "formal/Bridge/rustc_vm/vm/src/program.rs": "c4101770d0c1930c0c6951e3329aa26427d41157",
+    "formal/Bridge/NativeVm/Entry.lean": "5935997223f3938f8aae3e855cd1e6219c6f4551",
+    "formal/Bridge/VmAsm/Statement/X64.lean": "5a3defd8280172495f446a55fd71d2f5bd0382d6",
+    "bindings/proved_vm/src/lib.rs": "7d65e20d1d33cfd8b936eed2a56423cc87940a95",
+    "bindings/rust/src/aggregate.rs": "1d0946c4276be37c102eeffd86c9f6c518591252"
+  },
+  "competing_preparation": {
+    "pr": 1136,
+    "head": "31fc313a7906a41aa78c8bf76cda068f0500a495",
+    "block_words": 16384,
+    "note": "Different serialization and conditional trust contract; do not identify with PR #1094"
+  },
+  "trust_statement": {
+    "proved": "Source-model admission image under explicit ByteSlice and length premises; upstream #1094 end theorem under EntryPre and placement premises",
+    "empirically_checked": "Pinned native guard probes and structural/ABI campaigns; first-stage witness pending CI",
+    "open": [
+      "Universal native admission execution theorem",
+      "Rust-to-Lean preparation refinement",
+      "Actual intended guest identity at aggregation call site",
+      "Complete EntryPre and placement on a real invocation",
+      "Deployed binary binding",
+      "PR maintainer review"
+    ]
+  }
+}
