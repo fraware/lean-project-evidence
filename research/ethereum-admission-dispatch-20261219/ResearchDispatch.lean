@@ -134,7 +134,8 @@ helper section shared by both CPU profiles.
 /-- Pure recursive model of the helper's forward, short-circuit zero scan. -/
 def zeroScan (slot : Nat → K) (start : Nat) : Nat → Bool
   | 0 => true
-  | count + 1 => decide (slot start = 0) && zeroScan slot (start + 1) count
+  | Nat.succ count =>
+      decide (slot start = 0) && zeroScan slot (start + 1) count
 
 theorem zeroScan_iff (slot : Nat → K) (start count : Nat) :
     zeroScan slot start count = true ↔
