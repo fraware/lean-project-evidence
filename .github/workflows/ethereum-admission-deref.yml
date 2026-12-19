@@ -1,0 +1,136 @@
+name: Lean Ethereum DEREF native handler
+on:
+  push:
+    branches: [research/ethereum-reset-20261217]
+    paths:
+      - 'research/ethereum-admission-deref-20261219/**'
+      - 'research/ethereum-admission-handlers-20261219/**'
+      - 'research/ethereum-admission-dispatch-20261219/**'
+      - 'research/ethereum-admission-shape-20261217/**'
+      - '.github/workflows/ethereum-admission-deref.yml'
+permissions:
+  contents: read
+jobs:
+  lean-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Prove DEREF mode and iterator semantics
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 1dc254984ed1ec6e8256bced8fe210871df777e2
+          git show fbd4e5557390b513736869294612c93d52340a15:research/ethereum-20261217/ResearchBytecode.lean > upstream/formal/Proofs/lean_vm/ResearchBytecode.lean
+          cp research/ethereum-admission-shape-20261217/ResearchShape.lean upstream/formal/Proofs/lean_vm/
+          cp research/ethereum-admission-dispatch-20261219/ResearchDispatch.lean upstream/formal/Proofs/lean_vm/
+          cp research/ethereum-admission-handlers-20261219/ResearchHandler.lean upstream/formal/Proofs/lean_vm/
+          cp research/ethereum-admission-deref-20261219/ResearchDeref.lean upstream/formal/Proofs/lean_vm/
+          cd upstream/formal/Proofs/lean_vm
+          lake build +LeanVM.Arithmetization.Bytecode
+          mkdir -p "$RUNNER_TEMP/olean"
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/olean/ResearchBytecode.olean" ResearchBytecode.lean
+          export LEAN_PATH="$RUNNER_TEMP/olean:$(lake env printenv LEAN_PATH)"
+          lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/olean/ResearchShape.olean" ResearchShape.lean
+          lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/olean/ResearchDispatch.olean" ResearchDispatch.lean > "$RUNNER_TEMP/parent-dispatch.log"
+          lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/olean/ResearchHandler.olean" ResearchHandler.lean > "$RUNNER_TEMP/parent-handler.log"
+          lean -DautoImplicit=false -DwarningAsError=true ResearchDeref.lean 2>&1 | tee "$RUNNER_TEMP/deref-lean.log"
+          python3 - "$RUNNER_TEMP/deref-lean.log" <<'PY'
+          import re, sys
+
+          log = open(sys.argv[1]).read()
+          names = (
+              "lane_lt_two_iff",
+              "nativeDerefMode_eq_guard",
+              "derefNativeTail_eq_spare",
+              "derefCallReturn",
+              "nativeDerefEntry_eq_guard",
+              "nativeDerefEntry_eq_decoder",
+              "derefHelper_index_safe",
+              "derefRange_length",
+          )
+          for name in names:
+              full = "LeanVM.Arithmetization.Research." + name
+              pattern = re.escape("'" + full + "'") + r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              hits = re.findall(pattern, log)
+              assert len(hits) == 1, (full, hits)
+              axioms = {item.strip() for item in hits[0].split(",") if item.strip()}
+              assert axioms <= {"propext", "Classical.choice", "Quot.sound"}, (full, axioms)
+              print("PASS:", full, sorted(axioms))
+          PY
+  native-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
+      - name: Bind original DEREF machine branch, call, and differential tests
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream hash-object crates/verifier/src/bytecode.rs)" = 84a278e9df32406edc245c03f501deac7130851b
+          rustup toolchain install 1.100.1 --profile minimal
+          for cpu in x86-64 haswell; do
+            out="$RUNNER_TEMP/native-dispatch/$cpu"
+            mkdir -p "$out"
+            (cd upstream && rustc +1.100.1 --edition=2024 --crate-name verifier --crate-type=rlib --target x86_64-unknown-linux-gnu -C target-cpu="$cpu" -C opt-level=3 -C codegen-units=1 -C debuginfo=0 -C panic=abort -C overflow-checks=no -C link-dead-code=yes -C metadata=research_admission --remap-path-prefix="$GITHUB_WORKSPACE/upstream=/source" --emit=obj="$out/verifier.o" crates/verifier/src/lib.rs)
+            python3 research/ethereum-admission-link-20261217/extract_cone.py "$out/verifier.o" "$out"
+            symbol=$(cat "$out/symbol.txt")
+            objcopy --globalize-symbol="$symbol" "$out/verifier.o" "$out/exposed.o"
+            python3 - "$symbol" "$out/probe.rs" <<'PY'
+          import sys
+          from pathlib import Path
+
+          symbol, destination = sys.argv[1:]
+          source = Path("research/ethereum-admission-artifact-20261217/consumer.rs").read_text()
+          binding = f'unsafe extern "Rust" {{ #[link_name = "{symbol}"] fn original(words: &[u64]) -> bool; }}\nfn research_raw_admission(words: &[u64]) -> bool {{ unsafe {{ original(words) }} }}'
+          Path(destination).write_text(source.replace("use verifier::research_raw_admission;", binding))
+          deref_source = Path("research/ethereum-admission-deref-20261219/probe_deref.rs").read_text()
+          Path(destination).with_name("deref_probe.rs").write_text(
+              deref_source.replace("use verifier::research_raw_admission;", binding)
+          )
+          PY
+            rustc +1.100.1 --edition=2024 -C opt-level=2 -C panic=abort -C target-cpu="$cpu" -C link-arg="$out/exposed.o" -C link-arg=-Wl,--gc-sections "$out/probe.rs" -o "$out/probe"
+            python3 research/ethereum-admission-link-20261217/check_link.py "$out/probe" "$out/graph.json"
+            python3 research/ethereum-admission-dispatch-20261219/check_dispatch_prefix.py "$out/probe" "$out/graph.json" "$cpu" | tee "$out/dispatch.log"
+            python3 research/ethereum-admission-dispatch-20261219/check_iterator_helper.py "$out/probe" "$out/graph.json" "$cpu" | tee "$out/iterator.log"
+            python3 research/ethereum-admission-handlers-20261219/check_shared_handlers.py "$out/probe" "$out/graph.json" "$cpu" | tee "$out/handlers.log"
+            python3 research/ethereum-admission-deref-20261219/check_deref_handler.py "$out/probe" "$out/graph.json" "$cpu" | tee "$out/deref.log"
+            "$out/probe" | tee "$out/calls.log"
+            grep -Fx "PASS: raw admission calls 33810, accepted 8845" "$out/calls.log"
+            rustc +1.100.1 --edition=2024 -C opt-level=2 -C panic=abort -C target-cpu="$cpu" -C link-arg="$out/exposed.o" -C link-arg=-Wl,--gc-sections "$out/deref_probe.rs" -o "$out/deref_probe"
+            "$out/deref_probe" | tee "$out/deref-calls.log"
+            grep -Fx "PASS: DEREF targeted 35770 calls, 1533 accepted" "$out/deref-calls.log"
+            rm "$out/verifier.o" "$out/exposed.o" "$out/probe" "$out/deref_probe"
+          done
+          git -C upstream diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-deref-contract
+          path: ${{ runner.temp }}/native-dispatch
+          retention-days: 30
+          if-no-files-found: error
