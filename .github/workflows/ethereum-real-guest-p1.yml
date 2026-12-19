@@ -1,0 +1,111 @@
+name: Lean Ethereum actual guest identity P1
+
+on:
+  push:
+    branches:
+      - research/ethereum-real-guest-p1-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ethereum-real-guest-p1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actual-guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: "0"
+      RAYON_NUM_THREADS: "2"
+      LEANVM_TIER: base
+    steps:
+      - name: Checkout evidence branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact PR 1094 source revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Assert source identity at every guest and preparation link
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          cd upstream
+          while read -r sha path; do
+            actual=$(git hash-object "$path")
+            if [[ "$actual" != "$sha" ]]; then
+              echo "::error::$path has Git blob $actual, expected $sha"
+              exit 1
+            fi
+            printf 'PINNED %s %s\n' "$path" "$actual"
+          done <<'PINS'
+          337d5a34dd2dc57872f22a32f69b6cf5708e30d3 guests/lean_ethereum.py
+          376c81a74c6656059eee4e55d47db96dd5d6f7d4 crates/aggregation/src/guest.rs
+          398735870e18588b99668ccf7b6da36f6fc22ab3 crates/aggregation/src/proof.rs
+          f56a5a34074443430e3d4db52873bc3cc3392d61 crates/isa/src/program.rs
+          84a278e9df32406edc245c03f501deac7130851b crates/verifier/src/bytecode.rs
+          1d0946c4276be37c102eeffd86c9f6c518591252 bindings/rust/src/aggregate.rs
+          7d65e20d1d33cfd8b936eed2a56423cc87940a95 bindings/proved_vm/src/lib.rs
+          c4101770d0c1930c0c6951e3329aa26427d41157 formal/Bridge/rustc_vm/vm/src/program.rs
+          d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0 formal/Bridge/NativeVm/Model/Program/Prepare.lean
+          PINS
+          sha256sum Cargo.lock bindings/Cargo.lock
+
+      - name: Install exact Rust toolchain
+        shell: bash
+        run: rustup toolchain install 1.100.1 --profile minimal
+
+      - name: Build and dump canonical aggregation guest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upstream/crates/aggregation/examples
+          cp research/ethereum-real-guest-p1-20261219/actual_guest.rs \
+            upstream/crates/aggregation/examples/lpe_actual_guest.rs
+          mkdir -p "$GITHUB_WORKSPACE/fixtures"
+          cd upstream
+          cargo +1.100.1 run --release --locked -p aggregation --example lpe_actual_guest \
+            -- "$GITHUB_WORKSPACE/fixtures"
+
+      - name: Produce and verify actual prepared words from upstream native Rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upstream/formal/Bridge/rustc_vm/vm/examples
+          cp research/ethereum-real-guest-p1-20261219/actual_preparation.rs \
+            upstream/formal/Bridge/rustc_vm/vm/examples/lpe_actual_preparation.rs
+          cd upstream/formal/Bridge/rustc_vm/vm
+          cargo +1.100.1 run --release --locked --example lpe_actual_preparation \
+            -- "$GITHUB_WORKSPACE/fixtures"
+
+      - name: Independently audit output and mutation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-real-guest-p1-20261219/audit_real_guest.py \
+            --directory fixtures --report fixtures/real-guest-p1-report.json
+          python3 -m py_compile research/ethereum-real-guest-p1-20261219/audit_real_guest.py
+          git -C upstream diff --exit-code
+          sha256sum fixtures/*.u64le
+          cat fixtures/actual-guest.txt
+          cat fixtures/mutation.txt
+
+      - name: Archive concrete guest and preparation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-actual-guest-p1
+          path: |
+            fixtures/
+          if-no-files-found: warn
+          retention-days: 30
