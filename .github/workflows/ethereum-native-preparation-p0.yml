@@ -1,0 +1,75 @@
+name: Ethereum native preparation P0
+
+on:
+  push:
+    branches:
+      - research/ethereum-preparation-p0-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-preparation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout evidence branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout pinned machine-verifier candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Verify the exact source identities and independent oracle KATs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          test "$(git -C upstream hash-object crates/verifier/src/bytecode.rs)" = 84a278e9df32406edc245c03f501deac7130851b
+          test "$(git -C upstream hash-object formal/Bridge/NativeVm/Model/Program/Prepare.lean)" = d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0
+          test "$(git -C upstream hash-object formal/Bridge/rustc_vm/vm/src/program.rs)" = c4101770d0c1930c0c6951e3329aa26427d41157
+          test "$(git -C upstream hash-object formal/Bridge/NativeVm/Entry.lean)" = 5935997223f3938f8aae3e855cd1e6219c6f4551
+          python3 research/ethereum-native-preparation-20261219/check_prepared.py
+
+      - name: Install pinned Rust 1.100.1
+        shell: bash
+        run: rustup toolchain install 1.100.1 --profile minimal
+
+      - name: Build and execute unmodified native preparer and verifier entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upstream/formal/Bridge/rustc_vm/vm/examples
+          cp research/ethereum-native-preparation-20261219/witness.rs \
+            upstream/formal/Bridge/rustc_vm/vm/examples/lpe_preparation_witness.rs
+          mkdir -p fixtures
+          cd upstream/formal/Bridge/rustc_vm/vm
+          cargo +1.100.1 run --release --locked --example lpe_preparation_witness \
+            -- "$GITHUB_WORKSPACE/fixtures"
+
+      - name: Verify Rust output against independent reference and negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          python3 research/ethereum-native-preparation-20261219/check_prepared.py \
+            --fixtures fixtures --report reports/preparation-p0.json
+          python3 -m py_compile research/ethereum-native-preparation-20261219/check_prepared.py
+          git -C upstream diff --exit-code
+
+      - name: Archive raw inputs, prepared words, entry contexts and audit
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-preparation-p0
+          path: |
+            fixtures/
+            reports/preparation-p0.json
+          if-no-files-found: error
+          retention-days: 30
