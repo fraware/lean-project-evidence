@@ -1,0 +1,38 @@
+name: Lean Ethereum P4 linked ELF checker provenance probe
+
+on:
+  push:
+    branches:
+      - research/ethereum-p4-elf-recheck-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  checker-provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout evidence branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Fetch previously verified upstream linked ELF checkers
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          repository: leanEthereum/leanVM
+          run-id: 50411596561
+          name: check-linked-elf-vm-bins
+          github-token: ${{ github.token }}
+          path: checked-tools
+
+      - name: Confirm checker artifact contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          find checked-tools -maxdepth 7 -type f -print | sort
+          find checked-tools -type f -name 'check-linked-elf-vm-x64' -print | grep -q .
+          echo "PASS: pinned upstream linked-ELF checker binaries retrievable"
