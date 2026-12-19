@@ -85,12 +85,9 @@ def nativeCheckedRow (read : BitVec 64 → Option K)
 theorem nativeCheckedRow_eq_checkedRow (read : BitVec 64 → Option K)
     (base n : BitVec 64) (pc : Nat) :
     nativeCheckedRow read base n pc = checkedRow read base n pc := by
-  let row : Vector K 16 := Vector.ofFn fun s : Fin 16 =>
-    (read (byteAddress base (slotWord n s.val pc))).getD 0
-  let allLoaded : Bool := decide (∀ s : Fin 16,
-    (read (byteAddress base (slotWord n s.val pc))).isSome = true)
-  change allLoaded && nativeRow row = allLoaded && rowGuard row
-  exact congrArg (fun b : Bool => allLoaded && b) (nativeRow_eq_formal row)
+  unfold nativeCheckedRow
+  rw [nativeRow_eq_formal]
+  rfl
 
 /-- The modeled native admission combines the compiled baseline shape
 predicate, every native-handler family and the short-circuit root scan. -/
