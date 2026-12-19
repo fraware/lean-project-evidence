@@ -1,5 +1,7 @@
 # Native admission research evidence (2026-12-17)
 
+> **Current execution ledger (19 December 2026):** [ethereum-native-admission-status-20261219.md](ethereum-native-admission-status-20261219.md). The historical gate statuses below describe their original recording times; consult the newer ledger for completed follow-up CI results and remaining proof obligations.
+
 Scope: upstream leanEthereum/leanVM 1dc254984ed1ec6e8256bced8fe210871df777e2; Rust 1.100.1 (20ddd0171), Lean 4.36.0, Kraken 6930e39c710ac5e5307612e985f97520858023ab. No upstream submission or production deployment claim.
 
 ## Closed flag-level proof chain
