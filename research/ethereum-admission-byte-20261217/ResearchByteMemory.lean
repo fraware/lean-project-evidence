@@ -68,25 +68,18 @@ theorem byteSlice_wordSlice {read : BitVec 64 → Option (BitVec 8)}
   have h0' : read (byteAddress base (BitVec.ofNat 64 i.val)) = some (byteOf words[i] 0) := by simpa using h0
   unfold readLittleEndian
   rw [h0']
-  simp only [Option.bind_some]
   have h1' : read (byteAddress base (BitVec.ofNat 64 i.val) + 1) = some (byteOf words[i] 1) := by simpa using h1
   rw [h1']
-  simp only [Option.bind_some]
   have h2' : read (byteAddress base (BitVec.ofNat 64 i.val) + 2) = some (byteOf words[i] 2) := by simpa using h2
   rw [h2']
-  simp only [Option.bind_some]
   have h3' : read (byteAddress base (BitVec.ofNat 64 i.val) + 3) = some (byteOf words[i] 3) := by simpa using h3
   rw [h3']
-  simp only [Option.bind_some]
   have h4' : read (byteAddress base (BitVec.ofNat 64 i.val) + 4) = some (byteOf words[i] 4) := by simpa using h4
   rw [h4']
-  simp only [Option.bind_some]
   have h5' : read (byteAddress base (BitVec.ofNat 64 i.val) + 5) = some (byteOf words[i] 5) := by simpa using h5
   rw [h5']
-  simp only [Option.bind_some]
   have h6' : read (byteAddress base (BitVec.ofNat 64 i.val) + 6) = some (byteOf words[i] 6) := by simpa using h6
   rw [h6']
-  simp only [Option.bind_some]
   have h7' : read (byteAddress base (BitVec.ofNat 64 i.val) + 7) = some (byteOf words[i] 7) := by simpa using h7
   rw [h7']
   simp [littleEndian_reconstruct]
