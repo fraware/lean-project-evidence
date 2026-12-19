@@ -1,0 +1,64 @@
+name: Lean Ethereum P5 preparation size audit
+
+on:
+  push:
+    branches:
+      - research/ethereum-p5-preparation-refinement-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preparation-size-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout P5 research branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream verifier/preparation sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Enforce exact source and model pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = '398ed7f6921d3a17551df57e1c3ac2c22eee2903'
+          while read -r expected path; do
+            actual="$(git -C upstream hash-object "$path")"
+            if [ "$actual" != "$expected" ]; then
+              echo "::error file=$path::Unexpected upstream blob $actual"
+              exit 1
+            fi
+            printf 'PASS: %s %s\n' "$path" "$actual"
+          done <<'PINS'
+          c4101770d0c1930c0c6951e3329aa26427d41157 formal/Bridge/rustc_vm/vm/src/program.rs
+          d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0 formal/Bridge/NativeVm/Model/Program/Prepare.lean
+          5935997223f3938f8aae3e855cd1e6219c6f4551 formal/Bridge/NativeVm/Entry.lean
+          84a278e9df32406edc245c03f501deac7130851b6 crates/verifier/src/bytecode.rs
+          f0d0618ae4ed034f66bb175d4184b73cc758d59b crates/verifier/src/layout.rs
+          PINS
+
+      - name: Check P5 arithmetic and symbolic counterexample
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-p5-preparation-refinement-20261219/bounds.py \
+            2>&1 | tee p5-bounds.log
+
+      - name: Archive source-pinned arithmetic audit transcript
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-p5-size-audit
+          path: p5-bounds.log
+          if-no-files-found: warn
+          retention-days: 30
