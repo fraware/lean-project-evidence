@@ -1,0 +1,205 @@
+name: Lean Ethereum P4 bound-program verifier caller
+
+on:
+  push:
+    branches:
+      - research/ethereum-p4-bound-program-caller-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ethereum-p4-caller-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: "0"
+      RAYON_NUM_THREADS: "2"
+      LEANVM_TIER: base
+    steps:
+      - name: Checkout research-only patch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream PR head
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install original compiler, assembler and objective tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup component add llvm-tools --toolchain 1.100.1
+          rustc +1.100.1 --version
+
+      - name: Patch original caller, pinned and fail closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          python3 research/ethereum-p4-bound-program-caller-20261219/patch_caller.py \
+            --upstream upstream
+          git -C upstream diff --check
+          git -C upstream diff -- bindings/rust/src/aggregate.rs \
+            > p4-bound-program-caller.patch
+          test -s p4-bound-program-caller.patch
+          sha256sum p4-bound-program-caller.patch
+
+      - name: Run targeted real binding identity tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          cargo +1.100.1 test --locked --release -p lean-pq --lib \
+            prepared_guest_binding_tests -- --nocapture \
+            2>&1 | tee "$RUNNER_TEMP/p4-caller-tests.log"
+          grep -q '2 passed; 0 failed' "$RUNNER_TEMP/p4-caller-tests.log"
+          cp "$RUNNER_TEMP/p4-caller-tests.log" "$GITHUB_WORKSPACE/p4-caller-tests.log"
+
+      - name: Build original shared library with identity-binding patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          cargo +1.100.1 build --release --locked -p lean-pq-native
+          test -s target/release/liblean_pq_native.so
+          nm -an target/release/liblean_pq_native.so \
+            | grep -F '__leanvm_proved_vm_verify'
+          sha256sum target/release/liblean_pq_native.so \
+            | tee "$GITHUB_WORKSPACE/p4-patched-binary.sha256"
+
+      - name: Test real accepted aggregate and rejected invalid aggregate
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary=upstream/bindings/target/release/liblean_pq_native.so
+          python3 upstream/bindings/native/scripts/aggregate-smoke.py "$binary"
+          python3 - "$binary" <<'PY'
+          import ctypes as c, sys
+          lib=c.CDLL(sys.argv[1])
+          action=lib.lpq_aggregate_from_bytes
+          action.argtypes=[c.c_char_p,c.c_size_t,c.c_void_p,c.c_size_t,
+                          c.c_void_p,c.c_size_t,c.POINTER(c.c_void_p)]
+          action.restype=c.c_int
+          handle=c.c_void_p()
+          # Actual guest has 2^23 stacked words; 23 point coordinates,
+          # plus one 192-bit deferred evaluation (24 bytes/coordinate).
+          data=bytes((23+1)*24)
+          status=action(data,len(data),None,0,None,0,c.byref(handle))
+          assert status != 0 and handle.value is None, (status,handle.value)
+          print("PASS: original C ABI rejects empty execution-proof payload")
+          PY
+          echo "PASS: original aggregate smoke accepted by patched linked verifier"
+
+      - name: Negative control - removing binding guard must fail unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp upstream/bindings/rust/src/aggregate.rs \
+            "$RUNNER_TEMP/aggregate.verified.rs"
+          python3 research/ethereum-p4-bound-program-caller-20261219/mutate_caller.py \
+            --file upstream/bindings/rust/src/aggregate.rs
+          cd upstream/bindings
+          if cargo +1.100.1 test --locked --release -p lean-pq --lib \
+            prepared_guest_binding_tests::binds_actual_guest_and_rejects_copy_and_modified_program \
+            -- --nocapture > "$RUNNER_TEMP/p4-mutant.log" 2>&1; then
+            echo "::error::Removed caller binding guard was accepted"
+            exit 1
+          fi
+          grep -q 'binds_actual_guest_and_rejects_copy_and_modified_program ... FAILED' \
+            "$RUNNER_TEMP/p4-mutant.log"
+          grep -q 'assertion failed: prepared_guest(&copy).is_none()' \
+            "$RUNNER_TEMP/p4-mutant.log"
+          cp "$RUNNER_TEMP/p4-mutant.log" "$GITHUB_WORKSPACE/p4-mutant-rejection.log"
+          echo "PASS: bypassing pointer identity fails binding tests exactly as intended"
+
+      - name: Preserve precise patch, tests and linked library digest
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-p4-bound-caller-rust
+          path: |
+            p4-bound-program-caller.patch
+            p4-caller-tests.log
+            p4-patched-binary.sha256
+            p4-mutant-rejection.log
+          if-no-files-found: warn
+          retention-days: 30
+
+  lean-memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install pinned Lean dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - name: Kernel check same-memory uniqueness and prepared-entry binding
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream hash-object formal/Bridge/NativeVm/Entry.lean)" = \
+            5935997223f3938f8aae3e855cd1e6219c6f4551
+          cp research/ethereum-p4-bound-program-caller-20261219/CallerBinding.lean \
+             upstream/formal/Proofs/lean_vm_asm/P4CallerBinding.lean
+          cd upstream/formal/Proofs/lean_vm_asm
+          lake build +Bridge.NativeVm.Entry +Bridge.NativeVm.Model.Program.Prepare
+          lake env lean -DautoImplicit=false -DwarningAsError=true P4CallerBinding.lean \
+            2>&1 | tee "$RUNNER_TEMP/p4-lean.log"
+          python3 - "$RUNNER_TEMP/p4-lean.log" <<'PY'
+          import re,sys
+          log=open(sys.argv[1],encoding="utf-8").read()
+          for name in ("same_range_same_words","entry_program_is_canonical",
+                       "admitted_length_arithmetic_safe"):
+              key="P4CallerBinding."+name
+              matches=re.findall(re.escape("'"+key+"'")+
+                r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              assert len(matches)==1, (key,matches)
+              axioms={x.strip() for x in matches[0].split(",") if x.strip()}
+              assert axioms <= {"propext","Classical.choice","Quot.sound"},(key,axioms)
+              print("PASS KERNEL",key,sorted(axioms))
+          assert "sorryAx" not in log
+          PY
+          cp "$RUNNER_TEMP/p4-lean.log" "$GITHUB_WORKSPACE/p4-lean-axioms.log"
+
+      - name: Archive Lean proof and exact axiom transcript
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-p4-memory-binding-lean
+          path: |
+            p4-lean-axioms.log
+            research/ethereum-p4-bound-program-caller-20261219/CallerBinding.lean
+          if-no-files-found: warn
+          retention-days: 30
