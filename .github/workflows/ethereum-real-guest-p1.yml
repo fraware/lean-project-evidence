@@ -184,6 +184,7 @@ jobs:
           path: |
             fixtures/linked-entry.json
             fixtures/invalid-decode-result.txt
+            upstream/bindings/target/release/liblean_pq_native.so
           if-no-files-found: warn
           retention-days: 30
 
@@ -263,5 +264,90 @@ jobs:
           path: |
             upstream/formal/Proofs/lean_vm_asm/P1Observed.lean
             fixtures/p1-entry-axioms.log
+          if-no-files-found: warn
+          retention-days: 30
+
+  linked-elf-structure:
+    needs: linked-entry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout evidence branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout precise theorem and ELF checker source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Download the exact linked library observed by GDB
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-linked-entry-p1
+          path: .
+
+      - name: Install original Lean toolchain and proof dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - name: Verify that the observed ELF has the captured identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          capture=json.loads(Path("fixtures/linked-entry.json").read_text())
+          binary=Path("upstream/bindings/target/release/liblean_pq_native.so")
+          with binary.open("rb") as f:
+              actual=hashlib.file_digest(f,"sha256").hexdigest()
+          assert actual == capture["linked_library_sha256"], (actual,capture["linked_library_sha256"])
+          print("PASS: exact source-observed ELF SHA256 pinned", actual)
+          PY
+
+      - name: Build original upstream linked ELF structural checker
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/formal
+          python3 -I lake-build.py --jobs 2 Proofs/lean_vm_asm check-linked-elf-vm-x64
+          test -x Proofs/lean_vm_asm/.lake/build/bin/check-linked-elf-vm-x64
+
+      - name: Check linked ELF against native theorem machine image
+        shell: bash
+        run: |
+          set -euo pipefail
+          checker=upstream/formal/Proofs/lean_vm_asm/.lake/build/bin/check-linked-elf-vm-x64
+          binary=upstream/bindings/target/release/liblean_pq_native.so
+          "$checker" "$binary" 2>&1 | tee linked-elf-original.log
+          python3 research/ethereum-real-guest-p1-20261219/mutate_elf_instruction.py \
+            --original "$binary" --mutated "$RUNNER_TEMP/liblean_pq_mutated.so"
+          if "$checker" "$RUNNER_TEMP/liblean_pq_mutated.so" \
+              > linked-elf-mutation.log 2>&1; then
+            echo "::error::Linked checker accepted a corrupted verifier instruction"
+            exit 1
+          fi
+          echo "PASS: exact linked ELF structure accepted; one-byte instruction mutation rejected"
+
+      - name: Archive linked verifier original and adversarial checker transcript
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-linked-elf-structure-p1
+          path: |
+            linked-elf-original.log
+            linked-elf-mutation.log
           if-no-files-found: warn
           retention-days: 30
