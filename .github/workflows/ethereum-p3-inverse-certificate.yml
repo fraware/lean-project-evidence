@@ -160,6 +160,7 @@ jobs:
               print("PASS KERNEL",key,sorted(axioms))
           assert "sorryAx" not in log
           PY
+          cp "$RUNNER_TEMP/p3-formal.log" "$GITHUB_WORKSPACE/p3-formal-axioms.log"
 
       - name: Fail-closed mutation check on IV omission and packing direction
         shell: bash
@@ -178,6 +179,9 @@ jobs:
             grep -Eq 'error:|error\(' "$RUNNER_TEMP/$name.log"
             echo "PASS: Lean rejected $name"
           done
+          cp "$RUNNER_TEMP/P3NoDigest.log" "$GITHUB_WORKSPACE/P3NoDigest.rejection.log"
+          cp "$RUNNER_TEMP/P3BadPacking.log" "$GITHUB_WORKSPACE/P3BadPacking.rejection.log"
+          sha256sum "$GITHUB_WORKSPACE/research/ethereum-p3-inverse-certificate-20261219/PreparationFacts.lean"             > "$GITHUB_WORKSPACE/p3-formal-source.sha256"
 
       - name: Archive Lean proof and audit
         if: always()
@@ -185,6 +189,10 @@ jobs:
         with:
           name: lean-ethereum-p3-preparation-theorems
           path: |
+            p3-formal-axioms.log
+            p3-formal-source.sha256
+            P3NoDigest.rejection.log
+            P3BadPacking.rejection.log
             research/ethereum-p3-inverse-certificate-20261219/PreparationFacts.lean
             research/ethereum-p3-inverse-certificate-20261219/mutate_preparation_facts.py
           if-no-files-found: warn
