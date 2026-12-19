@@ -73,3 +73,65 @@ jobs:
             reports/preparation-p0.json
           if-no-files-found: error
           retention-days: 30
+
+  lean-model:
+    needs: native-preparation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout evidence branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream machine-verifier theorem baseline
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Download exact native fixture bytes
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-preparation-p0
+          path: .
+
+      - name: Set up Lean 4.36 and import pinned model
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Bridge
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - name: Check literal LeanISA encodings and prepared word correspondence
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          python3 research/ethereum-native-preparation-20261219/render_lean_witness.py \
+            --fixtures fixtures --out upstream/formal/Bridge/P0Evidence.lean
+          cd upstream/formal/Bridge
+          lake build Bridge.NativeVm.Model.Program.Prepare
+          lake env lean -DautoImplicit=false -DwarningAsError=true \
+            P0Evidence.lean 2>&1 | tee "$RUNNER_TEMP/p0-evidence-lean.log"
+          python3 - "$RUNNER_TEMP/p0-evidence-lean.log" <<'PY'
+          import re
+          import sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          names = ("guestA_encoding", "guestB_encoding", "fixtureA_matches_model",
+                   "fixtureB_matches_model", "cross_guest_mismatch")
+          for name in names:
+              key = "PreparationWitness." + name
+              hits = re.findall(re.escape("'" + key + "'")
+                  + r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", log)
+              assert len(hits) == 1, (key, hits)
+              axioms = {x.strip() for x in hits[0].split(",") if x.strip()}
+              assert axioms <= {"propext", "Classical.choice", "Quot.sound"}, (key, axioms)
+              print("PASS KERNEL:", key, sorted(axioms))
+          PY
