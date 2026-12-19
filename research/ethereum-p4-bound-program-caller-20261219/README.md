@@ -49,7 +49,7 @@ The exact proof and CI specifications are in:
 | Lean same-address word-memory uniqueness, EntryPre identity bridge, admitted-length arithmetic | Three kernel-checked theorems; standard axioms only, no sorryAx | [P4 Lean job](https://github.com/fraware/lean-project-evidence/actions/runs/50525123798), [proof artifact](https://github.com/fraware/lean-project-evidence/actions/runs/50525123798/artifacts/17324915679) |
 | Final rebuilt linked-ELF matcher | Accepted by exact upstream proved checker; one-byte instruction mutation rejected | [Final native ELF CI](https://github.com/fraware/lean-project-evidence/actions/runs/50526292365) |
 | Real positive aggregation after patch | Accepted; complete 8,171,680-byte program at machine entry equals independently pinned canonical preparation, tested ABI preserved | Same run, [GDB evidence](https://github.com/fraware/lean-project-evidence/actions/runs/50526292365/artifacts/17324757802) |
-| AArch64 | Separate cross-target/QEMU gate, status evaluated independently | [AArch64 branch](https://github.com/fraware/lean-project-evidence/tree/research/ethereum-p4-aarch64-20261219) |
+| AArch64 | Cross-compilation and Clippy with warnings denied passed; 3/3 identity tests passed in QEMU AArch64. No AArch64 full aggregate/ELF/GDB proof claimed | [CI 50526714595](https://github.com/fraware/lean-project-evidence/actions/runs/50526714595), [artifact 17324564239](https://github.com/fraware/lean-project-evidence/actions/runs/50526714595/artifacts/17324564239) |
 
 Final x86-64 linked ELF SHA-256: ec1441105ee06500752f763d88ffdcf642df3d6a1421f76fd43ce76fe00be2d5.
 
