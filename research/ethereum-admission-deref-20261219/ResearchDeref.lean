@@ -1,4 +1,5 @@
 import ResearchHandler
+import ResearchAdmission
 
 namespace LeanVM.Arithmetization.Research
 
@@ -43,9 +44,18 @@ def nativeDerefMode (fpc ffp : K) : Bool :=
 
 theorem nativeDerefMode_eq_guard (fpc ffp : K) :
     nativeDerefMode fpc ffp = derefGuard fpc ffp := by
-  by_cases h : fpc = 0
-  · simp [nativeDerefMode, derefGuard, h, lane_lt_two_iff]
-  · simp [nativeDerefMode, derefGuard, h]
+  by_cases ha : fpc = 0
+  · by_cases hb0 : ffp = 0
+    · simp [nativeDerefMode, derefGuard, ha, hb0]
+    · by_cases hb1 : ffp = 1
+      · simp [nativeDerefMode, derefGuard, ha, hb1]
+      · have hb2 : ¬ ffp.lane.toNat < 2 := by
+          intro ht
+          rcases (lane_lt_two_iff ffp).mp ht with h0 | h1
+          · exact hb0 h0
+          · exact hb1 h1
+        simp [nativeDerefMode, derefGuard, ha, hb0, hb1, hb2]
+  · simp [nativeDerefMode, derefGuard, ha]
 
 /-- LLVM's original helper is called on the half-open range [9,16).
 The return bit is inverted by the call site because the helper returns a
@@ -55,8 +65,7 @@ def derefNativeTail (v : Vector K 13) : Bool :=
 
 theorem derefNativeTail_eq_spare (v : Vector K 13) :
     derefNativeTail v = decide (DerefSpare v) := by
-  simp [derefNativeTail, zeroIterator, zeroScan, entrySlot, DerefSpare,
-    Bool.and_assoc]
+  simp [derefNativeTail, zeroIterator, zeroScan, entrySlot, DerefSpare]
 
 theorem derefCallReturn (v : Vector K 13) :
     !(!derefNativeTail v) = decide (DerefSpare v) := by
