@@ -58,8 +58,24 @@ theorem wrong_cache_is_unbound (guest wrong : List UInt64)
     ¬ Bound guest (.initialized wrong) := by
   simpa [Bound] using hWrong
 
+/--
+Two distinct prepared programs cannot both justify the same initialized cache.
+
+This theorem explicitly assumes different *full prepared representations*;
+no collision-resistance or injectivity of Keccak is asserted.
+-/
+theorem incompatible_guests_cannot_share
+    (guestA guestB stored : List UInt64)
+    (hDifferent :
+      NativeVm.Model.prepare guestA ≠ NativeVm.Model.prepare guestB) :
+    ¬ (Bound guestA (.initialized stored) ∧
+        Bound guestB (.initialized stored)) := by
+  intro ⟨hA, hB⟩
+  exact hDifferent (hA.symm.trans hB)
+
 end P2CanonicalCache
 
 #print axioms P2CanonicalCache.getOrInit_binding
 #print axioms P2CanonicalCache.initialized_is_stable
 #print axioms P2CanonicalCache.wrong_cache_is_unbound
+#print axioms P2CanonicalCache.incompatible_guests_cannot_share
