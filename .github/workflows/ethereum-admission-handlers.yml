@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 jobs:
-  dispatch-contract:
+  lean-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -74,6 +74,20 @@ jobs:
               assert axioms <= {"propext", "Classical.choice", "Quot.sound"}, (full, axioms)
               print("PASS:", full, sorted(axioms))
           PY
+  native-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 1dc254984ed1ec6e8256bced8fe210871df777e2
+          path: upstream
+          persist-credentials: false
       - name: Bind contracts to original linked handler bytes
         run: |
           set -euo pipefail
