@@ -62,6 +62,8 @@ jobs:
           python3 research/ethereum-native-preparation-20261219/check_prepared.py \
             --fixtures fixtures --report reports/preparation-p0.json
           python3 -m py_compile research/ethereum-native-preparation-20261219/check_prepared.py
+          python3 research/ethereum-native-preparation-20261219/test_mutations.py \
+            fixtures research/ethereum-native-preparation-20261219/check_prepared.py
           git -C upstream diff --exit-code
 
       - name: Archive raw inputs, prepared words, entry contexts and audit
