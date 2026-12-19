@@ -20,6 +20,7 @@ namespace P2CallerComposition
 
 open NativeRustc NativeRustcX64 VmAsm.Statement VmAsm.Statement.X64
 open LeanVM.Parameters LeanVM.Semantics LeanVM.Protocol.Verifier
+open Classical
 
 /--
 A complete *conditional* x86-64 contract for the intended program.
@@ -30,7 +31,6 @@ All other premises are identical to the upstream verifier theorem.
 Stack, return address, read-only tables, GOT, memory separation and host
 placement are not inferred from a debugger trace.
 -/
-open Classical in
 theorem transports_verifier_correctness
     [Host]
     (hMachine : VerifyCorrect)
