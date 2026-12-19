@@ -55,7 +55,7 @@ jobs:
           python3 - "$RUNNER_TEMP/p2-cache-axioms.log" <<'PY'
           import re,sys
           log=open(sys.argv[1], encoding="utf-8").read()
-          for name in ("getOrInit_binding","initialized_is_stable","wrong_cache_is_unbound"):
+          for name in ("getOrInit_binding","initialized_is_stable","wrong_cache_is_unbound","incompatible_guests_cannot_share"):
               key="P2CanonicalCache."+name
               matches=re.findall(re.escape("'"+key+"'")+
                   r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
