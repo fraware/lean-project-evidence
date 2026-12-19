@@ -5,6 +5,7 @@ on:
     paths:
       - 'research/ethereum-admission-composition-20261219/**'
       - 'research/ethereum-admission-byte-20261217/**'
+      - 'research/ethereum-admission-shape-20261217/**'
       - '.github/workflows/ethereum-admission-composition.yml'
 permissions:
   contents: read
@@ -39,6 +40,7 @@ jobs:
           git show fbd4e5557390b513736869294612c93d52340a15:research/ethereum-20261217/ResearchBytecode.lean > upstream/formal/Proofs/lean_vm/ResearchBytecode.lean
           cp research/ethereum-admission-20261217/ResearchAdmission.lean upstream/formal/Proofs/lean_vm/
           cp research/ethereum-admission-byte-20261217/ResearchByteMemory.lean upstream/formal/Proofs/lean_vm/
+          cp research/ethereum-admission-shape-20261217/ResearchShape.lean upstream/formal/Proofs/lean_vm/
           cp research/ethereum-admission-composition-20261219/ResearchComposition.lean upstream/formal/Proofs/lean_vm/
           cd upstream/formal/Proofs/lean_vm
           lake build +LeanVM.Arithmetization.Bytecode
@@ -47,6 +49,7 @@ jobs:
           export LEAN_PATH="$RUNNER_TEMP/olean:$(lake env printenv LEAN_PATH)"
           lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/olean/ResearchAdmission.olean" ResearchAdmission.lean
           lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/olean/ResearchByteMemory.olean" ResearchByteMemory.lean
+          lean -DautoImplicit=false -DwarningAsError=true -o "$RUNNER_TEMP/olean/ResearchShape.olean" ResearchShape.lean
           lean -DautoImplicit=false -DwarningAsError=true ResearchComposition.lean 2>&1 | tee "$RUNNER_TEMP/composition.log"
           python3 - "$RUNNER_TEMP/composition.log" <<'PY'
           import re, sys
