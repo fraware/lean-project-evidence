@@ -73,12 +73,12 @@ theorem setUnrolled_entry (v : Vector K 13) :
 /-- The shared native branch checks precisely the formal spare coordinates. -/
 theorem sharedUnrolled_entry (v : Vector K 13) :
     sharedUnrolled (entrySlot v) = decide (v[4] = 0 ∧ Spare5 v) := by
-  calc
-    sharedUnrolled (entrySlot v) =
-        decide (v[4] = 0) && setUnrolled (entrySlot v) := by rfl
-    _ = decide (v[4] = 0 ∧ Spare5 v) := by
-      rw [setUnrolled_entry]
-      by_cases h : v[4] = 0 <;> simp [h]
+  have hfactor :
+      sharedUnrolled (entrySlot v) =
+        (decide (v[4] = 0) && setUnrolled (entrySlot v)) := by
+    rfl
+  rw [hfactor, setUnrolled_entry]
+  by_cases h : v[4] = 0 <;> simp [h]
 
 /-- The three original opcodes that share the same target have identical
 opcode-specific admission conditions, regardless of operand contents. -/
