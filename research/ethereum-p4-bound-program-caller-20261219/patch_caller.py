@@ -28,7 +28,7 @@ import sys
 PINNED_GIT_BLOB = "1d0946c4276be37c102eeffd86c9f6c518591252"
 RELATIVE = Path("bindings/rust/src/aggregate.rs")
 
-OLD_PREPARER = '''/// The aggregation guest's program, prepared once for the proved verifier (\`proved_vm::prepare\`).
+OLD_PREPARER = '''/// The aggregation guest's program, prepared once for the proved verifier (`proved_vm::prepare`).
 fn prepared_guest() -> &'static proved_vm::Prepared {
     static PREPARED: OnceLock<proved_vm::Prepared> = OnceLock::new();
     PREPARED.get_or_init(|| proved_vm::prepare(aggregation::unified_guest().stacked_bytecode()))
@@ -37,7 +37,7 @@ fn prepared_guest() -> &'static proved_vm::Prepared {
 NEW_PREPARER = '''/// Whether two bytecode slices name the same allocation and range.
 ///
 /// This is a storage-identity check, not a value or digest comparison. The
-/// verifier callback must use the exact canonical guest held by \`unified_guest\`.
+/// verifier callback must use the exact canonical guest held by `unified_guest`.
 #[cfg(all(
     target_os = "linux",
     target_pointer_width = "64",
@@ -48,11 +48,17 @@ fn same_guest_storage(caller: &[u64], canonical: &[u64]) -> bool {
     std::ptr::eq(caller, canonical)
 }
 
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    target_endian = "little",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+))]
 /// The proved verifier's prepared guest, bound to the callback's actual program.
 ///
-/// The \`None\` path prevents verification under a cached program different from
+/// The `None` path prevents verification under a cached program different from
 /// the caller-supplied guest. The once-initialized buffer always derives from
-/// the canonical \`unified_guest\` object, and subsequent calls perform only
+/// the canonical `unified_guest` object, and subsequent calls perform only
 /// a constant-time allocation-identity check.
 fn prepared_guest(caller: &[u64]) -> Option<&'static proved_vm::Prepared> {
     let canonical = aggregation::unified_guest().stacked_bytecode();
