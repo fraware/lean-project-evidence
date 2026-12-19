@@ -70,6 +70,9 @@ theorem numeric_preconditions :
     NativeVm.Transcript.Disj areas.program n areas.work areas.workCount.toNat ∧
     ctx ≠ 0 ∧ ctx.toNat % 8 = 0 ∧ returnStack.toNat % 16 = 8 ∧
     areas.proof.toNat < 2 ^ 64 ∧ rawLength < 2 ^ 64 := by
+  dsimp [NativeVm.Entry.CountsOk, NativeVm.Entry.AreasOk,
+    NativeVm.Transcript.Fits, NativeVm.Transcript.Disj,
+    ctx, areas, n, rawLength, returnStack]
   decide +kernel
 
 #print axioms P1Observed.numeric_preconditions
