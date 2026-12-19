@@ -90,6 +90,28 @@ mod prepared_guest_binding_tests {
     use super::{prepared_guest, same_guest_storage};
 
     #[test]
+    fn a_concurrent_calls_share_one_canonical_preparation() {
+        let canonical = aggregation::unified_guest().stacked_bytecode();
+        let pointers = std::thread::scope(|scope| {
+            let workers: Vec<_> = (0..8)
+                .map(|_| {
+                    scope.spawn(|| {
+                        prepared_guest(canonical)
+                            .expect("canonical guest must prepare")
+                            as *const proved_vm::Prepared as usize
+                    })
+                })
+                .collect();
+            workers
+                .into_iter()
+                .map(|worker| worker.join().expect("preparation worker must succeed"))
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(pointers.len(), 8);
+        assert!(pointers.iter().all(|&ptr| ptr == pointers[0]));
+    }
+
+    #[test]
     fn rejects_different_storage_even_when_program_words_equal() {
         let canonical = [11_u64, 17, 0, 29];
         let exact = &canonical[..];
