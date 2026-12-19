@@ -1,4 +1,5 @@
 import ResearchHandler
+import ResearchAdmission
 
 namespace LeanVM.Arithmetization.Research
 
