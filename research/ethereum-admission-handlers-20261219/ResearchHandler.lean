@@ -76,7 +76,7 @@ theorem sharedUnrolled_entry (v : Vector K 13) :
   have hfactor :
       sharedUnrolled (entrySlot v) =
         (decide (v[4] = 0) && setUnrolled (entrySlot v)) := by
-    simp [sharedUnrolled, setUnrolled, Bool.and_assoc]
+    simp [sharedUnrolled, setUnrolled, entrySlot, Bool.and_assoc]
   rw [hfactor, setUnrolled_entry]
   by_cases h : v[4] = 0 <;> simp [h]
 
