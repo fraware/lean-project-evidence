@@ -62,6 +62,29 @@ jobs:
           print("PASS: all 1024 sparse blocks independently reconstructed and canonical")
           PY
 
+      - name: Independent Keccak-256 of exact canonical guest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc --version | head -1
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            research/ethereum-p3-inverse-certificate-20261219/keccak_guest.c \
+            -o "$RUNNER_TEMP/keccak_guest"
+          "$RUNNER_TEMP/keccak_guest" --selftest
+          actual=$("$RUNNER_TEMP/keccak_guest" fixtures/actual-guest.raw.u64le)
+          expected=80ac70ec3ba10d1e2d316ed259ab9ad4493fb94745826e9177b8c9764330f251
+          test "$actual" = "$expected"
+          python3 - "$actual" <<'PY'
+          import json,sys
+          from pathlib import Path
+          digest=sys.argv[1]
+          assert digest == json.loads(Path("p3-canonical-inverse.json").read_text())["verifier_iv"]
+          meta=dict(line.split("=",1) for line in Path("fixtures/actual-guest.txt").read_text().splitlines())
+          assert digest == meta["verifier_iv"]
+          print("PASS independent Keccak-256 IV:",digest)
+          PY
+          printf 'keccak256(leanvm-v1 || raw_le64)=%s\n' "$actual" > p3-independent-keccak.txt
+
       - name: Archive independent certificate and source
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -69,6 +92,8 @@ jobs:
           name: lean-ethereum-p3-canonical-inverse
           path: |
             p3-canonical-inverse.json
+            p3-independent-keccak.txt
+            research/ethereum-p3-inverse-certificate-20261219/keccak_guest.c
             research/ethereum-p3-inverse-certificate-20261219/canonical_inverse.py
             research/ethereum-p3-inverse-certificate-20261219/test_canonical_inverse.py
           if-no-files-found: warn
