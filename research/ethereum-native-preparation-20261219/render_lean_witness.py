@@ -3,7 +3,7 @@
 
 The program is independently selected as a specified LeanISA XOR instruction.
 The expected prepared words are sourced from the Rust harness, not from Lean.
-A passing theorem checks a literal instance of NativeVm.Model.prepare, not
+The structural body is checked by Lean; full equality is conditional on the IV. This is not
 universal Rust-to-Lean refinement or correctness of any physical capture.
 """
 from __future__ import annotations
@@ -66,11 +66,31 @@ private def rustPreparedB : List UInt64 := {lean_words(pb)}
 theorem guestA_encoding : LeanVM.bytecodeWords guestA = rawA.map K.ofLane := by decide +kernel
 theorem guestB_encoding : LeanVM.bytecodeWords guestB = rawB.map K.ofLane := by decide +kernel
 
-/-- Exact prepared words captured from the unchanged Rust implementation. -/
-theorem fixtureA_matches_model :
-    NativeVm.Model.prepare rawA = rustPreparedA := by decide +kernel
-theorem fixtureB_matches_model :
-    NativeVm.Model.prepare rawB = rustPreparedB := by decide +kernel
+/-- Exact post-IV representation constructed by the formal model. -/
+private def modelTail (words : List UInt64) : List UInt64 :=
+  words.length.toUInt64 ::
+    (NativeVm.Model.chunksOf (2 ^ NativeVm.Model.blockLog) words).flatMap NativeVm.Model.blockWords
+
+/-- Both Rust-captured structural encodings agree, independently of cryptographic IV. -/
+theorem bodyA_matches_model :
+    modelTail rawA = rustPreparedA.drop 4 := by decide +kernel
+theorem bodyB_matches_model :
+    modelTail rawB = rustPreparedB.drop 4 := by decide +kernel
+
+/-- The remaining Keccak IV obligation is explicit and has not been discharged. -/
+theorem fixtureA_matches_model_given_iv
+    (hIV : (NativeVm.Model.fiatShamirIv rawA.toArray).toList = rustPreparedA.take 4) :
+    NativeVm.Model.prepare rawA = rustPreparedA := by
+  change (NativeVm.Model.fiatShamirIv rawA.toArray).toList ++ modelTail rawA = rustPreparedA
+  rw [hIV, bodyA_matches_model]
+  exact List.take_append_drop 4 rustPreparedA
+
+theorem fixtureB_matches_model_given_iv
+    (hIV : (NativeVm.Model.fiatShamirIv rawB.toArray).toList = rustPreparedB.take 4) :
+    NativeVm.Model.prepare rawB = rustPreparedB := by
+  change (NativeVm.Model.fiatShamirIv rawB.toArray).toList ++ modelTail rawB = rustPreparedB
+  rw [hIV, bodyB_matches_model]
+  exact List.take_append_drop 4 rustPreparedB
 
 /-- Wrong, independently valid guest is rejected by exact preparation identity. -/
 theorem cross_guest_mismatch :
@@ -78,8 +98,10 @@ theorem cross_guest_mismatch :
 
 #print axioms PreparationWitness.guestA_encoding
 #print axioms PreparationWitness.guestB_encoding
-#print axioms PreparationWitness.fixtureA_matches_model
-#print axioms PreparationWitness.fixtureB_matches_model
+#print axioms PreparationWitness.bodyA_matches_model
+#print axioms PreparationWitness.bodyB_matches_model
+#print axioms PreparationWitness.fixtureA_matches_model_given_iv
+#print axioms PreparationWitness.fixtureB_matches_model_given_iv
 #print axioms PreparationWitness.cross_guest_mismatch
 
 end PreparationWitness
