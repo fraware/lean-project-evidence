@@ -109,3 +109,80 @@ jobs:
             fixtures/
           if-no-files-found: warn
           retention-days: 30
+
+  linked-entry:
+    needs: actual-guest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: "0"
+      RAYON_NUM_THREADS: "2"
+      LEANVM_TIER: base
+    steps:
+      - name: Checkout evidence branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact pinned linked assembly and bindings source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Download independently prepared actual guest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-guest-p1
+          path: fixtures
+
+      - name: Install pinned compiler and ELF instrumentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup component add llvm-tools --toolchain 1.100.1
+          if ! command -v gdb >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends gdb
+          fi
+
+      - name: Build original native bindings and pinned assembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          cargo +1.100.1 build --release --locked -p lean-pq-native
+          test -s target/release/liblean_pq_native.so
+          nm -an target/release/liblean_pq_native.so | grep -F '__leanvm_proved_vm_verify'
+
+      - name: Observe actual linked verifier entry and original cache bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LPE_EXPECTED_PREPARED="$GITHUB_WORKSPACE/fixtures/actual-guest.prepared.u64le"
+          export LPE_CAPTURE="$GITHUB_WORKSPACE/fixtures/linked-entry.json"
+          export LPE_LINKED_LIBRARY="$GITHUB_WORKSPACE/upstream/bindings/target/release/liblean_pq_native.so"
+          gdb --batch --quiet --nx \
+            -x "$GITHUB_WORKSPACE/research/ethereum-real-guest-p1-20261219/gdb_actual_entry.py" \
+            --args python3 "$GITHUB_WORKSPACE/research/ethereum-real-guest-p1-20261219/invalid_decode.py" \
+              "$LPE_LINKED_LIBRARY" \
+              "$GITHUB_WORKSPACE/fixtures/actual-guest.txt" \
+              "$GITHUB_WORKSPACE/fixtures/invalid-decode-result.txt"
+          python3 research/ethereum-real-guest-p1-20261219/verify_live_capture.py \
+            --capture fixtures/linked-entry.json \
+            --prepared fixtures/actual-guest.prepared.u64le \
+            --binary "$LPE_LINKED_LIBRARY"
+
+      - name: Archive actual linked ELF and entry capture hashes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-linked-entry-p1
+          path: |
+            fixtures/linked-entry.json
+            fixtures/invalid-decode-result.txt
+          if-no-files-found: warn
+          retention-days: 30
