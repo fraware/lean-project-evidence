@@ -1,0 +1,110 @@
+name: Lean Ethereum P4 AArch64 program identity gate
+
+on:
+  push:
+    branches:
+      - research/ethereum-p4-aarch64-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ethereum-p4-aarch64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aarch64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: "0"
+      RAYON_NUM_THREADS: "2"
+      LEANVM_TIER: base
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER: qemu-aarch64 -L /usr/aarch64-linux-gnu
+    steps:
+      - name: Checkout exact research caller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout pinned upstream PR source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install original compiler, AArch64 target, cross linker and QEMU
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add aarch64-unknown-linux-gnu --toolchain 1.100.1
+          rustup component add llvm-tools clippy --toolchain 1.100.1
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            gcc-aarch64-linux-gnu qemu-user
+          qemu-aarch64 --version | head -1
+          aarch64-linux-gnu-gcc --version | head -1
+
+      - name: Patch exact Linux AArch64 caller and assert change scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          python3 research/ethereum-p4-bound-program-caller-20261219/patch_caller.py \
+            --upstream upstream
+          git -C upstream diff --check
+          test "$(git -C upstream diff --name-only)" = bindings/rust/src/aggregate.rs
+          git -C upstream diff -- bindings/rust/src/aggregate.rs > p4-aarch64.patch
+          sha256sum p4-aarch64.patch
+
+      - name: Cross-check library and typed program binding for AArch64 Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          cargo +1.100.1 check --release --locked \
+            --target aarch64-unknown-linux-gnu -p lean-pq --lib \
+            2>&1 | tee "$RUNNER_TEMP/aarch64-check.log"
+          cp "$RUNNER_TEMP/aarch64-check.log" "$GITHUB_WORKSPACE/aarch64-check.log"
+
+      - name: Reject lint warnings in the AArch64-specific binding path
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          cargo +1.100.1 clippy --release --locked \
+            --target aarch64-unknown-linux-gnu -p lean-pq --lib -- -D warnings \
+            2>&1 | tee "$RUNNER_TEMP/aarch64-clippy.log"
+          cp "$RUNNER_TEMP/aarch64-clippy.log" "$GITHUB_WORKSPACE/aarch64-clippy.log"
+
+      - name: Execute actual AArch64 binding identity tests under QEMU user emulation
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          cargo +1.100.1 test --release --locked \
+            --target aarch64-unknown-linux-gnu \
+            -p lean-pq --lib prepared_guest_binding_tests \
+            -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/aarch64-tests.log"
+          grep -q '3 passed; 0 failed' "$RUNNER_TEMP/aarch64-tests.log"
+          cp "$RUNNER_TEMP/aarch64-tests.log" "$GITHUB_WORKSPACE/aarch64-tests.log"
+          echo "PASS: original proved-AArch64 binding path preserves canonical program identity"
+
+      - name: Archive cross-architecture source and independently executed tests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-p4-aarch64-identity
+          path: |
+            p4-aarch64.patch
+            aarch64-check.log
+            aarch64-clippy.log
+            aarch64-tests.log
+          if-no-files-found: warn
+          retention-days: 30
