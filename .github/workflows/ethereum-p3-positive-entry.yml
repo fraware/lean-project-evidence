@@ -1,0 +1,123 @@
+name: Lean Ethereum P3 accepted-entry full geometry
+
+on:
+  push:
+    branches:
+      - research/ethereum-p3-positive-entry-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ethereum-p3-positive-entry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  positive-entry-geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout evidence branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory semantics
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Download independently prepared canonical guest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-guest-p1
+          run-id: 50495168217
+          github-token: ${{ github.token }}
+          path: fixtures
+
+      - name: Download exact accepting GDB machine-entry capture
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-accepted-entry-p1
+          run-id: 50496816402
+          github-token: ${{ github.token }}
+          path: fixtures
+
+      - name: Assert frozen Lean source and input artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          test "$(git -C upstream hash-object formal/Bridge/NativeVm/Entry.lean)" = 5935997223f3938f8aae3e855cd1e6219c6f4551
+          test -s fixtures/positive-linked-entry.json
+          test -s fixtures/actual-guest.prepared.u64le
+
+      - name: Install original Lean toolchain and pinned dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - name: Generate and kernel-check all numeric positive EntryPre obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-p3-positive-entry-20261219/render_positive_geometry.py \
+            --capture fixtures/positive-linked-entry.json \
+            --prepared fixtures/actual-guest.prepared.u64le \
+            --out upstream/formal/Proofs/lean_vm_asm/P3PositiveEntry.lean
+          cd upstream/formal/Proofs/lean_vm_asm
+          lake build +Bridge.NativeVm.Entry +Bridge.VmAsm.Statement.Sizes
+          lake env lean -DautoImplicit=false -DwarningAsError=true P3PositiveEntry.lean \
+            2>&1 | tee "$RUNNER_TEMP/p3-positive-geometry.log"
+          python3 - "$RUNNER_TEMP/p3-positive-geometry.log" <<'PY'
+          import re,sys
+          log=open(sys.argv[1],encoding="utf-8").read()
+          key="P3PositiveEntry.numeric_entry_obligations"
+          matched=re.findall(re.escape("'"+key+"'")+
+             r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+          assert len(matched)==1,(key,matched)
+          axioms={x.strip() for x in matched[0].split(",") if x.strip()}
+          assert axioms <= {"propext","Classical.choice","Quot.sound"},axioms
+          print("PASS KERNEL all positive numeric EntryPre obligations",sorted(axioms))
+          assert "sorryAx" not in log
+          PY
+
+      - name: Prove overlap mutation is rejected by Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-p3-positive-entry-20261219/render_positive_geometry.py \
+            --capture fixtures/positive-linked-entry.json \
+            --prepared fixtures/actual-guest.prepared.u64le \
+            --mutate-overlap \
+            --out upstream/formal/Proofs/lean_vm_asm/P3PositiveOverlap.lean
+          cd upstream/formal/Proofs/lean_vm_asm
+          if lake env lean -DautoImplicit=false -DwarningAsError=true P3PositiveOverlap.lean \
+            > "$RUNNER_TEMP/p3-overlap-negative.log" 2>&1; then
+            echo "::error::overlapping context/program was admitted"
+            exit 1
+          fi
+          grep -Eq 'error:|error\(' "$RUNNER_TEMP/p3-overlap-negative.log"
+          echo "PASS: Lean rejected an overlapping prepared-program buffer"
+
+      - name: Archive generated checked positive witness
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-p3-positive-entry-geometry
+          path: |
+            upstream/formal/Proofs/lean_vm_asm/P3PositiveEntry.lean
+            research/ethereum-p3-positive-entry-20261219/render_positive_geometry.py
+          if-no-files-found: warn
+          retention-days: 30
