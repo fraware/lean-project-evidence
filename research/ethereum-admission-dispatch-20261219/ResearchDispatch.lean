@@ -202,10 +202,15 @@ theorem zeroIterator_succ (slot : Nat → K) {first : Nat}
     (hfirst : first < 16) :
     zeroIterator slot first =
       decide (slot first = 0) && zeroIterator slot (first + 1) := by
-  unfold zeroIterator
+  change zeroScan slot first (16 - first) =
+    decide (slot first = 0) && zeroScan slot (first + 1) (16 - (first + 1))
   have hcount : 16 - first = (16 - (first + 1)) + 1 := by omega
-  conv_lhs => rw [hcount]
-  rfl
+  calc
+    zeroScan slot first (16 - first) =
+        zeroScan slot first ((16 - (first + 1)) + 1) :=
+      congrArg (zeroScan slot first) hcount
+    _ = decide (slot first = 0) &&
+        zeroScan slot (first + 1) (16 - (first + 1)) := by rfl
 
 theorem zeroIterator_empty (slot : Nat → K) :
     zeroIterator slot 16 = true := by
