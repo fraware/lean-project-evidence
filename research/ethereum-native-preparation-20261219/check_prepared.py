@@ -112,9 +112,9 @@ def first_difference(expected: list[int], actual: list[int]) -> dict | None:
     return None
 
 
-def audit(directory: Path) -> dict:
+def audit(directory: Path, sizes: tuple[int, ...] = (1, 2, 512, 1024)) -> dict:
     entries = []
-    for n in (1, 2, 512, 1024):
+    for n in sizes:
         prepared = {}
         for v in ('A', 'B'):
             stem = f'{v}-n{n}'
@@ -157,12 +157,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fixtures', type=Path)
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--only-n', type=int, choices=(1, 2, 512, 1024))
     args = parser.parse_args()
+    if sys.flags.optimize:
+        raise RuntimeError('optimized Python would disable fail-closed assertions')
     assert keccak256(b'').hex() == 'c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470'
     assert keccak256(b'abc').hex() == '4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45'
     print('PASS: independent Keccak-256 known-answer tests')
     if args.fixtures:
-        result = audit(args.fixtures)
+        result = audit(args.fixtures, (args.only_n,) if args.only_n is not None else (1, 2, 512, 1024))
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
