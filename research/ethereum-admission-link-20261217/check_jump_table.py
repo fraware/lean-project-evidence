@@ -12,6 +12,7 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -39,7 +40,7 @@ def file_offset(segments: list[tuple[int, ...]], addr: int, size: int) -> int:
     return candidates[0]
 
 
-def check(binary_path: Path, graph_path: Path) -> None:
+def check(binary_path: Path, graph_path: Path, cpu: str, *, negative: bool = False) -> None:
     raw = binary_path.read_bytes()
     graph = json.loads(graph_path.read_text())
     segments = load_segments(raw)
@@ -118,10 +119,40 @@ def check(binary_path: Path, graph_path: Path) -> None:
 
     if len(set(offsets_by_opcode)) < 4:
         raise ValueError("unexpected opcode target aliasing")
-    print("PASS: six relocation-resolved jump-table entries target instructions")
+    expected = {
+        "x86-64": [0xbb, 0xbb, 0x1ac, 0x36b, 0xbb, 0x290],
+        "haswell": [0xb7, 0xb7, 0x1a8, 0x312, 0xb7, 0x28c],
+    }
+    if cpu not in expected:
+        raise ValueError(f"unrecognized CPU profile {cpu!r}")
+    if offsets_by_opcode != expected[cpu]:
+        raise ValueError(f"jump-table mapping drift {cpu}: "
+                         f"observed={offsets_by_opcode}, expected={expected[cpu]}")
+    if negative:
+        return
+
+    # A hostile relocation that still lands on a valid instruction must fail.
+    # This proves that a boundary check alone is not being mistaken for a
+    # binding of the six opcode numbers to their handlers.
+    poisoned = bytearray(raw)
+    deref_entry = file_offset(segments, table_addr + 4*3, 4)
+    to_xor_handler = addr + expected[cpu][0] - table_addr
+    struct.pack_into("<i", poisoned, deref_entry, to_xor_handler)
+    with tempfile.TemporaryDirectory() as temp_dir:
+        poisoned_path = Path(temp_dir) / "poisoned-probe"
+        poisoned_path.write_bytes(poisoned)
+        try:
+            check(poisoned_path, graph_path, cpu, negative=True)
+        except ValueError as exc:
+            if "jump-table mapping drift" not in str(exc):
+                raise
+        else:
+            raise ValueError("corrupted opcode dispatch escaped the checker")
+    print("PASS: mutated in-bounds DEREF-to-XOR dispatch was rejected")
+    print("PASS: six opcode targets match the pinned original compiler layout")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: check_jump_table.py LINKED_ELF GRAPH_JSON")
-    check(Path(sys.argv[1]), Path(sys.argv[2]))
+    if len(sys.argv) != 4:
+        raise SystemExit("usage: check_jump_table.py LINKED_ELF GRAPH_JSON CPU")
+    check(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])
