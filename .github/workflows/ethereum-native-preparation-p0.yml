@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ethereum-preparation-p0-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   native-preparation:
     runs-on: ubuntu-24.04
@@ -138,3 +142,14 @@ jobs:
               assert axioms <= {"propext", "Classical.choice", "Quot.sound"}, (key, axioms)
               print("PASS KERNEL:", key, sorted(axioms))
           PY
+
+      - name: Archive exact generated Lean obligations and axiom audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-preparation-formal
+          path: |
+            upstream/formal/Proofs/lean_vm_asm/P0Evidence.lean
+            ${{ runner.temp }}/p0-evidence-lean.log
+          if-no-files-found: warn
+          retention-days: 30
