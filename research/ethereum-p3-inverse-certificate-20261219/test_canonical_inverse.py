@@ -13,6 +13,8 @@ import tempfile
 
 import canonical_inverse as inverse
 
+REJECTION_COUNT = 0
+
 
 def words_to_bytes(words: list[int]) -> bytes:
     return struct.pack(f"<{len(words)}Q", *words)
@@ -66,10 +68,12 @@ def write_case(folder: Path, raw: list[int], prepared: list[int],
 
 def expect_rejection(root: Path, raw: list[int], prepared: list[int],
                      iv: bytes, reason: str) -> None:
+    global REJECTION_COUNT
     raw_path, prep_path, meta_path = write_case(root, raw, prepared, iv)
     try:
         inverse.audit(raw_path, prep_path, meta_path, pin=False)
     except (inverse.DecodeError, struct.error, ValueError):
+        REJECTION_COUNT += 1
         print(f"PASS reject: {reason}")
         return
     raise AssertionError(f"CHECKER FALSE APPROVAL: {reason}")
@@ -155,7 +159,8 @@ def main() -> None:
         mutated[value_idx[0]+2] = mutated[value_idx[1]+2]
         expect_rejection(base/"duplicate-position", raw, mutated, iv,
                          "duplicate positions across members")
-        print("PASS: 6 positive sizes and 11 adversarial mutations")
+        assert REJECTION_COUNT == 13, f"missing adversarial controls: {REJECTION_COUNT}"
+        print(f"PASS: 6 positive sizes and {REJECTION_COUNT} adversarial mutations")
 
 
 if __name__ == "__main__":
