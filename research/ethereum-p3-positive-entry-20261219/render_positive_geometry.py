@@ -101,6 +101,7 @@ theorem numeric_entry_obligations :
     rsp.toNat % 16 = 8 ∧
     rsp.toNat + 8 ≤ 2 ^ 64 ∧
     VmAsm.Statement.leanvmStackSizeX64 ≤ rsp.toNat ∧
+    stackStart = rsp - VmAsm.Statement.leanvmStackSizeX64.toUInt64 ∧
     expectedRawLen < 2 ^ 64 := by
   dsimp [NativeVm.Entry.CountsOk, NativeVm.Entry.AreasOk,
     NativeVm.Transcript.Fits, NativeVm.Transcript.Disj,
