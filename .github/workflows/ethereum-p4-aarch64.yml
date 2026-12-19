@@ -46,7 +46,10 @@ jobs:
           rustup component add llvm-tools clippy --toolchain 1.100.1
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
-            gcc-aarch64-linux-gnu qemu-user
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+            libc6-dev-arm64-cross linux-libc-dev-arm64-cross qemu-user
+          test -s /usr/aarch64-linux-gnu/lib/Scrt1.o
+          test -s /usr/aarch64-linux-gnu/lib/crti.o
           qemu-aarch64 --version | head -1
           aarch64-linux-gnu-gcc --version | head -1
 
