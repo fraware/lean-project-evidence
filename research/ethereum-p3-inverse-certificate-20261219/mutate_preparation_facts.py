@@ -19,7 +19,7 @@ def main() -> None:
 
     digest = source
     replacements = (
-        ("  digest_eq : digest = (fiatShamirIv raw.toArray).toList\n", ""),
+        ("    digest = (fiatShamirIv raw.toArray).toList ∧\n", ""),
         ("  rcases h with ⟨digest, body, hLayout, hIV, hBody⟩\n",
          "  rcases h with ⟨digest, body, hLayout, hBody⟩\n"),
         ("  rw [hIV, hBody] at hLayout\n", "  rw [hBody] at hLayout\n"),
