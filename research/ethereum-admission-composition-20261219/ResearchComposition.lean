@@ -1,4 +1,5 @@
 import ResearchByteMemory
+import ResearchShape
 
 namespace LeanVM.Arithmetization.Research
 
@@ -24,6 +25,7 @@ def checkedRow (read : BitVec 64 → Option K)
 
 /-- On a completely mapped well-shaped input the fail-closed read guard
 is extensionally equal to canonical decoding of the corresponding row. -/
+set_option maxHeartbeats 800000 in
 theorem checkedRow_exact {read : BitVec 64 → Option K}
     {base len : BitVec 64} {words : List K}
     (hs : wordShape len) (hlen : len.toNat = words.length)
@@ -46,6 +48,7 @@ theorem checkedRow_exact {read : BitVec 64 → Option K}
     refine Vector.ext fun j hj => ?_
     have hj' := he ⟨j,hj⟩
     simp only [Vector.getElem_ofFn, hj', Option.getD_some]
+    rfl
   simp [checkedRow, hall, hrow]
 
 /-- Short-circuit outer admission with the observed low-nibble/size guard,
@@ -54,7 +57,7 @@ a completed successful scan returns some true. A fuel-shortage is distinct
 from rejection, and the fuel is exactly the admitted row count. -/
 def abstractNativeAdmission (read : BitVec 64 → Option K)
     (base len : BitVec 64) : Option Bool :=
-  if wordShape len then
+  if baselinePower (len >>> (4 : Nat)) ∧ commonShapeTail len then
     rootTail
       (fun pc => checkedRow read base (len >>> (4 : Nat)) pc)
       (len >>> (4 : Nat)).toNat 0
@@ -63,6 +66,7 @@ def abstractNativeAdmission (read : BitVec 64 → Option K)
 
 /-- Composition of ALL abstract arithmetic, read, and root-scan obligations,
 conditional on an aligned immutable little-endian byte slice. -/
+set_option maxHeartbeats 800000 in
 theorem abstractNativeAdmission_iff
     {read : BitVec 64 → Option (BitVec 8)}
     {base len : BitVec 64} {words : List K}
@@ -74,7 +78,9 @@ theorem abstractNativeAdmission_iff
   have hwords : WordSlice wordRead base words := byteSlice_wordSlice hm
   by_cases hs : wordShape len
   · have hnpos : 0 < (len >>> (4 : Nat)).toNat := (shape_bounds hs).1
-    simp only [abstractNativeAdmission, if_pos hs]
+    have hnative : baselinePower (len >>> (4 : Nat)) ∧ commonShapeTail len :=
+      (baselineShape_iff len).mpr ((wordShape_iff len).mp hs)
+    simp only [abstractNativeAdmission, hnative, ↓reduceIte]
     rw [rootTail_accept_iff _ _ hnpos]
     rw [← wordAdmission_iff hlen hwords]
     constructor
@@ -102,7 +108,10 @@ theorem abstractNativeAdmission_iff
       intro hp
       have hwa := (wordAdmission_iff hlen hwords).mpr hp
       exact hs hwa.1
-    simp [abstractNativeAdmission, hs, hnot]
+    have hnsh : ¬ (baselinePower (len >>> (4 : Nat)) ∧ commonShapeTail len) := by
+      intro h
+      exact hs ((wordShape_iff len).mpr ((baselineShape_iff len).mp h))
+    simp [abstractNativeAdmission, hnsh, hnot]
 
 end LeanVM.Arithmetization.Research
 
