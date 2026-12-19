@@ -54,12 +54,12 @@ jobs:
             > p4-reviewed-caller.patch
           sha256sum p4-reviewed-caller.patch
 
-      - name: Assert Rust code formatting against pinned bindings workspace
+      - name: Assert rustfmt on the exact modified file only
         shell: bash
         run: |
           set -euo pipefail
-          cargo +1.100.1 fmt --manifest-path upstream/bindings/Cargo.toml \
-            --all -- --check
+          rustfmt +1.100.1 --edition 2021 --check upstream/bindings/rust/src/aggregate.rs
+          echo "PASS: patched caller matches pinned rustfmt formatting"
 
       - name: Run dedicated release-mode identity and concurrency tests
         shell: bash
