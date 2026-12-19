@@ -22,7 +22,7 @@ def main() -> None:
     lib = ctypes.CDLL(library)
     proc = lib.lpq_aggregate_from_bytes
     proc.argtypes = [
-        ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p,
+        ctypes.c_char_p, ctypes.c_size_t, ctypes.c_void_p,
         ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t,
         ctypes.POINTER(ctypes.c_void_p),
     ]
