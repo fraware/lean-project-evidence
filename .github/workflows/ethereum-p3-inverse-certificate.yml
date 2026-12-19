@@ -1,0 +1,75 @@
+name: Lean Ethereum P3 canonical inverse certificate
+
+on:
+  push:
+    branches:
+      - research/ethereum-p3-inverse-certificate-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ethereum-p3-inverse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  canonical-inverse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout evidence-only independent inverse
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Retrieve exact original compiled aggregation guest and Rust prepared words
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-guest-p1
+          run-id: 50495168217
+          github-token: ${{ github.token }}
+          path: fixtures
+
+      - name: Compile independent checker and exercise structural mutation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            research/ethereum-p3-inverse-certificate-20261219/canonical_inverse.py \
+            research/ethereum-p3-inverse-certificate-20261219/test_canonical_inverse.py
+          PYTHONPATH=research/ethereum-p3-inverse-certificate-20261219 \
+            python3 research/ethereum-p3-inverse-certificate-20261219/test_canonical_inverse.py
+
+      - name: Independently decode and exactly re-encode every block of actual guest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-p3-inverse-certificate-20261219/canonical_inverse.py \
+            --raw fixtures/actual-guest.raw.u64le \
+            --prepared fixtures/actual-guest.prepared.u64le \
+            --metadata fixtures/actual-guest.txt \
+            --report p3-canonical-inverse.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("p3-canonical-inverse.json"))
+          assert r["blocks"] == 1024, r
+          assert r["source_raw_words"] == 8388608
+          assert r["source_prepared_words"] == 1021460
+          assert r["pinned_canonical_guest"] is True
+          assert r["verdict"] == "PASS"
+          print("PASS: all 1024 sparse blocks independently reconstructed and canonical")
+          PY
+
+      - name: Archive independent certificate and source
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-p3-canonical-inverse
+          path: |
+            p3-canonical-inverse.json
+            research/ethereum-p3-inverse-certificate-20261219/canonical_inverse.py
+            research/ethereum-p3-inverse-certificate-20261219/test_canonical_inverse.py
+          if-no-files-found: warn
+          retention-days: 30
