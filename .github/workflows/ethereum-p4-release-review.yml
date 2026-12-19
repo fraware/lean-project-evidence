@@ -1,0 +1,95 @@
+name: Lean Ethereum P4 Rust caller release review
+
+on:
+  push:
+    branches:
+      - research/ethereum-p4-review-20261219
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ethereum-p4-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: "0"
+      RAYON_NUM_THREADS: "2"
+      LEANVM_TIER: base
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Pin upstream original and compiler, install rustfmt and clippy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup component add rustfmt clippy llvm-tools --toolchain 1.100.1
+
+      - name: Patch original file and check scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-p4-bound-program-caller-20261219/patch_caller.py \
+            --upstream upstream
+          git -C upstream diff --check
+          changed=$(git -C upstream diff --name-only)
+          test "$changed" = "bindings/rust/src/aggregate.rs"
+          git -C upstream diff -- bindings/rust/src/aggregate.rs \
+            > p4-reviewed-caller.patch
+          sha256sum p4-reviewed-caller.patch
+
+      - name: Assert Rust code formatting against pinned bindings workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 fmt --manifest-path upstream/bindings/Cargo.toml \
+            --all -- --check
+
+      - name: Run dedicated release-mode identity and concurrency tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          cargo +1.100.1 test --release --locked -p lean-pq --lib \
+            prepared_guest_binding_tests -- --nocapture --test-threads=1 \
+            2>&1 | tee "$RUNNER_TEMP/p4-concurrency.log"
+          grep -q '3 passed; 0 failed' "$RUNNER_TEMP/p4-concurrency.log"
+          cp "$RUNNER_TEMP/p4-concurrency.log" "$GITHUB_WORKSPACE/p4-concurrency.log"
+
+      - name: Run pinned rustc Clippy diagnostics on modified crate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          cargo +1.100.1 clippy --release --locked -p lean-pq --lib \
+            2>&1 | tee "$RUNNER_TEMP/p4-clippy.log"
+          cp "$RUNNER_TEMP/p4-clippy.log" "$GITHUB_WORKSPACE/p4-clippy.log"
+          echo "PASS: patched bindings compiled under Clippy"
+
+      - name: Archive review diagnostics and PR-ready diff
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-p4-release-review
+          path: |
+            p4-reviewed-caller.patch
+            p4-concurrency.log
+            p4-clippy.log
+          if-no-files-found: warn
+          retention-days: 30
