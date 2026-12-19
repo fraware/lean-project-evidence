@@ -126,8 +126,9 @@ jobs:
           import re
           import sys
           log = open(sys.argv[1], encoding="utf-8").read()
-          names = ("guestA_encoding", "guestB_encoding", "fixtureA_matches_model",
-                   "fixtureB_matches_model", "cross_guest_mismatch")
+          names = ("guestA_encoding", "guestB_encoding", "bodyA_matches_model",
+                   "bodyB_matches_model", "fixtureA_matches_model_given_iv",
+                   "fixtureB_matches_model_given_iv", "cross_guest_mismatch")
           for name in names:
               key = "PreparationWitness." + name
               hits = re.findall(re.escape("'" + key + "'")
