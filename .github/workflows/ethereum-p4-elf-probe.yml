@@ -20,6 +20,46 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Checkout the exact upstream Rust and native-VM source revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install original pinned Rust toolchain and ELF tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup component add llvm-tools --toolchain 1.100.1
+
+      - name: Apply exact fail-closed caller patch and preserve diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-p4-bound-program-caller-20261219/patch_caller.py \
+            --upstream upstream
+          git -C upstream diff --check
+          git -C upstream diff -- bindings/rust/src/aggregate.rs \
+            > p4-linked-review.patch
+          test -s p4-linked-review.patch
+
+      - name: Rebuild original linked native library with patched caller
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          export RAYON_NUM_THREADS=2 LEANVM_TIER=base CARGO_INCREMENTAL=0
+          cargo +1.100.1 build --release --locked -p lean-pq-native
+          test -s target/release/liblean_pq_native.so
+          nm -an target/release/liblean_pq_native.so \
+            | grep -F '__leanvm_proved_vm_verify'
+          sha256sum target/release/liblean_pq_native.so \
+            | tee "$GITHUB_WORKSPACE/p4-elf-sha256.txt"
+
       - name: Fetch previously verified upstream linked ELF checkers
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -36,3 +76,44 @@ jobs:
           find checked-tools -maxdepth 7 -type f -print | sort
           find checked-tools -type f -name 'check-linked-elf-vm-x64' -print | grep -q .
           echo "PASS: pinned upstream linked-ELF checker binaries retrievable"
+      - name: Match the proved ELF image and reject one instruction mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          checker=checked-tools/check-linked-elf-vm-x64
+          binary=upstream/bindings/target/release/liblean_pq_native.so
+          chmod +x "$checker"
+          "$checker" "$binary" 2>&1 | tee p4-elf-original-check.log
+          python3 research/ethereum-p4-bound-program-caller-20261219/mutate_elf_instruction.py \
+            --original "$binary" \
+            --mutated "$RUNNER_TEMP/liblean_pq_native_mutated.so"
+          if "$checker" "$RUNNER_TEMP/liblean_pq_native_mutated.so" \
+              > p4-elf-mutation-check.log 2>&1; then
+            echo "::error::Proved instruction matcher admitted altered verifier"
+            exit 1
+          fi
+          grep -Ei 'mismatch|invalid|fail|error|code|function' p4-elf-mutation-check.log | head -15 || true
+          echo "PASS: patched real linked ELF matches proved instructions; one-byte mutation rejected"
+
+      - name: Exercise patched binary through original successful aggregate smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LEANVM_TIER=base RAYON_NUM_THREADS=2
+          python3 upstream/bindings/native/scripts/aggregate-smoke.py \
+            upstream/bindings/target/release/liblean_pq_native.so
+          echo "PASS: patched exact linked ELF accepts genuine aggregate proof"
+
+      - name: Archive original/mutated ELF checks and patch provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lean-ethereum-p4-linked-elf-validated
+          path: |
+            p4-linked-review.patch
+            p4-elf-sha256.txt
+            p4-elf-original-check.log
+            p4-elf-mutation-check.log
+          if-no-files-found: warn
+          retention-days: 30
+
