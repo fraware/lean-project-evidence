@@ -58,6 +58,12 @@ jobs:
               "dispatchProfiles_equivalent",
               "dispatchTarget_defined",
               "dispatchTarget_table",
+              "zeroScan_iff",
+              "zeroIterator_iff",
+              "helperIndex_bounds",
+              "helperIndex_step",
+              "zeroIterator_succ",
+              "zeroIterator_empty",
           )
           for name in names:
               full = "LeanVM.Arithmetization.Research." + name
@@ -92,6 +98,7 @@ jobs:
             rustc +1.100.1 --edition=2024 -C opt-level=2 -C panic=abort -C target-cpu="$cpu" -C link-arg="$out/exposed.o" -C link-arg=-Wl,--gc-sections "$out/probe.rs" -o "$out/probe"
             python3 research/ethereum-admission-link-20261217/check_link.py "$out/probe" "$out/graph.json"
             python3 research/ethereum-admission-dispatch-20261219/check_dispatch_prefix.py "$out/probe" "$out/graph.json" "$cpu" | tee "$out/dispatch.log"
+            python3 research/ethereum-admission-dispatch-20261219/check_iterator_helper.py "$out/probe" "$out/graph.json" "$cpu" | tee "$out/iterator.log"
             "$out/probe" | tee "$out/calls.log"
             grep -Fx "PASS: raw admission calls 33810, accepted 8845" "$out/calls.log"
             rm "$out/verifier.o" "$out/exposed.o" "$out/probe"

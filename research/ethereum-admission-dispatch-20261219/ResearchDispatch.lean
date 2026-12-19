@@ -119,6 +119,91 @@ theorem dispatchTarget_table :
        some 0xb7, some 0x28c]) := by
   decide +kernel
 
+/-! ## Shared `zero_from` iterator helper
+
+The original row closure calls one 115-byte `Range::all` helper from every
+opcode handler.  The helper scans the slot-major indices `s * n + pc`, stops
+at the first nonzero word, updates the range cursor, and has one bounds-panic
+edge.  The next statements establish its arithmetic and recursive Boolean
+contract.  The companion checker pins that control-flow shape to the exact
+helper section shared by both CPU profiles.
+-/
+
+/-- Pure recursive model of the helper's forward, short-circuit zero scan. -/
+def zeroScan (slot : Nat → K) (start : Nat) : Nat → Bool
+  | 0 => true
+  | count + 1 => decide (slot start = 0) && zeroScan slot (start + 1) count
+
+theorem zeroScan_iff (slot : Nat → K) (start count : Nat) :
+    zeroScan slot start count = true ↔
+      ∀ i : Nat, i < count → slot (start + i) = 0 := by
+  induction count generalizing start with
+  | zero => simp [zeroScan]
+  | succ count ih =>
+    rw [zeroScan, Bool.and_eq_true, ih]
+    constructor
+    · rintro ⟨h0, hrest⟩ i hi
+      cases i with
+      | zero => simpa using h0
+      | succ i =>
+        have h := hrest i (by omega)
+        simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
+    · intro h
+      exact ⟨by simpa using h 0 (by omega), fun i hi => by
+        simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+          h (i + 1) (by omega)⟩
+
+/-- `zero_from(first)` scans exactly the half-open interval `[first,16)`. -/
+def zeroIterator (slot : Nat → K) (first : Nat) : Bool :=
+  zeroScan slot first (16 - first)
+
+theorem zeroIterator_iff (slot : Nat → K) {first : Nat}
+    (hfirst : first ≤ 16) :
+    zeroIterator slot first = true ↔
+      ∀ s : Nat, first ≤ s → s < 16 → slot s = 0 := by
+  rw [zeroIterator, zeroScan_iff]
+  constructor
+  · intro h s hlow hhigh
+    have hi : s - first < 16 - first := by omega
+    have hs := h (s - first) hi
+    have he : first + (s - first) = s := by omega
+    simpa [he] using hs
+  · intro h i hi
+    exact h (first + i) (by omega) (by omega)
+
+/-- The machine loop's `imul`/`add` index is in range and cannot overflow
+under the accepted bytecode cap.  This discharges the helper's bounds-panic
+edge at the arithmetic model level. -/
+theorem helperIndex_bounds {n pc slot : Nat}
+    (hn : n ≤ 2 ^ 30) (hslot : slot < 16) (hpc : pc < n) :
+    slot * n + pc < 16 * n ∧ slot * n + pc < 2 ^ 64 := by
+  constructor
+  · calc
+      slot * n + pc < slot * n + n := Nat.add_lt_add_left hpc _
+      _ = (slot + 1) * n := by rw [Nat.add_mul, Nat.one_mul]
+      _ ≤ 16 * n := Nat.mul_le_mul_right _ (by omega)
+  · omega
+
+/-- The native loop's `add rax,r10` advances the slot-major address by one
+column stride. -/
+theorem helperIndex_step (n pc slot : Nat) :
+    (slot + 1) * n + pc = slot * n + pc + n := by
+  omega
+
+/-- One nonempty iterator step matches the helper's compare, conditional
+early exit, address increment and range-cursor increment. -/
+theorem zeroIterator_succ (slot : Nat → K) {first : Nat}
+    (hfirst : first < 16) :
+    zeroIterator slot first =
+      decide (slot first = 0) && zeroIterator slot (first + 1) := by
+  unfold zeroIterator
+  have hcount : 16 - first = (16 - (first + 1)) + 1 := by omega
+  rw [hcount, zeroScan]
+
+theorem zeroIterator_empty (slot : Nat → K) :
+    zeroIterator slot 16 = true := by
+  rfl
+
 end LeanVM.Arithmetization.Research
 
 #print axioms LeanVM.Arithmetization.Research.opcodePower_iff
@@ -128,3 +213,9 @@ end LeanVM.Arithmetization.Research
 #print axioms LeanVM.Arithmetization.Research.dispatchProfiles_equivalent
 #print axioms LeanVM.Arithmetization.Research.dispatchTarget_defined
 #print axioms LeanVM.Arithmetization.Research.dispatchTarget_table
+#print axioms LeanVM.Arithmetization.Research.zeroScan_iff
+#print axioms LeanVM.Arithmetization.Research.zeroIterator_iff
+#print axioms LeanVM.Arithmetization.Research.helperIndex_bounds
+#print axioms LeanVM.Arithmetization.Research.helperIndex_step
+#print axioms LeanVM.Arithmetization.Research.zeroIterator_succ
+#print axioms LeanVM.Arithmetization.Research.zeroIterator_empty
