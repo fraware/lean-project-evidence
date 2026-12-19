@@ -47,7 +47,7 @@ jobs:
           PY
             rustc +1.100.1 --edition=2024 -C opt-level=2 -C panic=abort -C target-cpu="$cpu" -C link-arg="$out/exposed.o" -C link-arg=-Wl,--gc-sections "$out/probe.rs" -o "$out/probe"
             python3 research/ethereum-admission-link-20261217/check_link.py "$out/probe" "$out/graph.json"
-            python3 research/ethereum-admission-link-20261217/check_jump_table.py "$out/probe" "$out/graph.json"
+            python3 research/ethereum-admission-link-20261217/check_jump_table.py "$out/probe" "$out/graph.json" "$cpu"
             "$out/probe" | tee "$out/calls.log"
             grep -Fx "PASS: raw admission calls 33810, accepted 8845" "$out/calls.log"
             rm "$out/verifier.o" "$out/exposed.o" "$out/probe"
