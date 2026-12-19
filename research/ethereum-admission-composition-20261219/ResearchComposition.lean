@@ -82,7 +82,7 @@ theorem abstractNativeAdmission_iff
   · have hnpos : 0 < (len >>> (4 : Nat)).toNat := (shape_bounds hs).1
     have hnative : baselinePower (len >>> (4 : Nat)) ∧ commonShapeTail len :=
       (baselineShape_iff len).mpr ((wordShape_iff len).mp hs)
-    simp only [abstractNativeAdmission, hnative, ↓reduceIte]
+    simp only [abstractNativeAdmission, hnative, true_and, ite_true]
     rw [rootTail_accept_iff _ _ hnpos]
     rw [← wordAdmission_iff hlen hwords]
     constructor
