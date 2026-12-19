@@ -35,7 +35,7 @@ theorem littleEndian_reconstruct (w : K) :
       4294967296*(byteOf w 4).toNat + 1099511627776*(byteOf w 5).toNat +
       281474976710656*(byteOf w 6).toNat + 72057594037927936*(byteOf w 7).toNat) = w := by
   simp only [byteOf_toNat]
-  have hw := w.lane.isLt
+  have hw := UInt64.toNat_lt w.lane
   have he : w.lane.toNat / 256^0 % 256 + 256*(w.lane.toNat / 256^1 % 256) +
       65536*(w.lane.toNat / 256^2 % 256) + 16777216*(w.lane.toNat / 256^3 % 256) +
       4294967296*(w.lane.toNat / 256^4 % 256) + 1099511627776*(w.lane.toNat / 256^5 % 256) +
@@ -65,23 +65,30 @@ theorem byteSlice_wordSlice {read : BitVec 64 → Option (BitVec 8)}
   have h5 := h.2.2 i (5 : Fin 8)
   have h6 := h.2.2 i (6 : Fin 8)
   have h7 := h.2.2 i (7 : Fin 8)
-  simp only [Fin.val_zero,BitVec.ofNat_zero,BitVec.add_zero] at h0
+  have h0' : read (byteAddress base (BitVec.ofNat 64 i.val)) = some (byteOf words[i] 0) := by simpa using h0
   unfold readLittleEndian
-  rw [h0]
+  rw [h0']
   simp only [Option.bind_some]
-  rw [h1]
+  have h1' : read (byteAddress base (BitVec.ofNat 64 i.val) + 1) = some (byteOf words[i] 1) := by simpa using h1
+  rw [h1']
   simp only [Option.bind_some]
-  rw [h2]
+  have h2' : read (byteAddress base (BitVec.ofNat 64 i.val) + 2) = some (byteOf words[i] 2) := by simpa using h2
+  rw [h2']
   simp only [Option.bind_some]
-  rw [h3]
+  have h3' : read (byteAddress base (BitVec.ofNat 64 i.val) + 3) = some (byteOf words[i] 3) := by simpa using h3
+  rw [h3']
   simp only [Option.bind_some]
-  rw [h4]
+  have h4' : read (byteAddress base (BitVec.ofNat 64 i.val) + 4) = some (byteOf words[i] 4) := by simpa using h4
+  rw [h4']
   simp only [Option.bind_some]
-  rw [h5]
+  have h5' : read (byteAddress base (BitVec.ofNat 64 i.val) + 5) = some (byteOf words[i] 5) := by simpa using h5
+  rw [h5']
   simp only [Option.bind_some]
-  rw [h6]
+  have h6' : read (byteAddress base (BitVec.ofNat 64 i.val) + 6) = some (byteOf words[i] 6) := by simpa using h6
+  rw [h6']
   simp only [Option.bind_some]
-  rw [h7]
+  have h7' : read (byteAddress base (BitVec.ofNat 64 i.val) + 7) = some (byteOf words[i] 7) := by simpa using h7
+  rw [h7']
   simp [littleEndian_reconstruct]
 
 theorem byteAdmission_iff {read : BitVec 64 → Option (BitVec 8)}
@@ -131,14 +138,14 @@ theorem rootTail_exact (check : Nat → Bool) (n pc count : Nat)
     rw [rootTail,scanRows]
     cases hc : check pc
     · have hlt : ¬ n ≤ pc := by omega
-      simp [hc,hlt]
+      simp [hlt]
     · by_cases he : pc+1=n
       · have hz : count=0 := by omega
         subst count
-        simp [hc,he,scanRows]
+        simp [he,scanRows]
       · have hp' : 0 < count := by omega
         have hn' : pc+1+count=n := by omega
-        simp [hc,he,ih (pc+1) hn' hp']
+        simp [he,ih (pc+1) hn' hp']
 
 theorem rootTail_accept_iff (check : Nat → Bool) (n : Nat) (hn : 0<n) :
     rootTail check n 0 n = some true ↔ ∀ i : Nat, i<n → check i = true := by
