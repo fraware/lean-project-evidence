@@ -1,6 +1,6 @@
 # P5 — universal native preparation refinement
 
-See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
+See [P5.1 ordered grouping](GROUPING.md) for the universal Lean grouping substitution and its Rust tests. See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
 
 ## Pinned baseline
 
@@ -33,7 +33,7 @@ This is a symbolic counterexample to the universal implication that every struct
 ## Remaining proof gates
 
 
-P5.1: Prove BTreeMap insertion, ascending key traversal and each value's ordered positions correspond to Lean blockMembers.
+P5.1: Ordered map grouping and its substitution into the complete Lean preparation are kernel checked. The formal Rust semantics bridge is open.
 
 P5.2: Prove stable Rust sort_by_key ties correspond to Lean stable mergeSort, with equal-frequency, distinct-value regressions.
 

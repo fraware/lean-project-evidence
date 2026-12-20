@@ -1,0 +1,22 @@
+{
+  "tested": "a2dbd081690c3fdda9e10d8833d4f2271406542a",
+  "run": 50642816451,
+  "job": 156266615211,
+  "artifact": 17372618504,
+  "artifact_sha256": "2451bda59fb3a861ea26397a45633b00f5f8913e9bddbbb12fba884e0c80a102",
+  "source_blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/differential.py": "3d87125f3fd67ec07b6c729be38252bd22413606",
+    "research/ethereum-p5-preparation-refinement-20261219/group_tests.py": "976ccb6134ddb6f8f746f2e05462c9fd152b13fd",
+    ".github/workflows/ethereum-p51-grouping.yml": "cd4699b1930414628a9f6b47fe6b92adcff1529b",
+    "research/ethereum-p5-preparation-refinement-20261219/GroupVectors.lean": "443660d9bd877e84f62fea3d022a661cbb1fe8b6",
+    "research/ethereum-p5-preparation-refinement-20261219/group_probe.rs.in": "d22dc10527eac6eb7ed1fd823f0a8148274f6f95",
+    "research/ethereum-p5-preparation-refinement-20261219/Grouping.lean": "7f95b9147b23c5c124abfad4b302c7bbec22bfe3"
+  },
+  "leanVM": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rust": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+  "lean": "4.36.0",
+  "kernel_checked": "Ordered grouping substitution in Lean",
+  "rust_evidence": "Extracted source, 143 cases, before and after sorting",
+  "universal_rust_refinement": "open",
+  "excluded_empty_run": 50642511888
+}

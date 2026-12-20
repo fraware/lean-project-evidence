@@ -1,0 +1,28 @@
+'P51.lookup_fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P51.domain_fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P51.domain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P51.keys_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P51.grouping' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P51.position_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P51.decoded_grouping' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P51.members_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P51.grouped_prepare_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS KERNEL lookup_fold ['propext, Classical.choice, Quot.sound']
+PASS KERNEL domain_fold ['propext, Classical.choice, Quot.sound']
+PASS KERNEL domain ['propext, Classical.choice, Quot.sound']
+PASS KERNEL keys_eq ['propext, Classical.choice, Quot.sound']
+PASS KERNEL grouping ['propext, Classical.choice, Quot.sound']
+PASS KERNEL position_fits ['propext, Classical.choice, Quot.sound']
+PASS KERNEL decoded_grouping ['propext, Classical.choice, Quot.sound']
+PASS KERNEL members_eq ['propext, Classical.choice, Quot.sound']
+PASS KERNEL grouped_prepare_eq ['propext, Classical.choice, Quot.sound']
+WrongOrder.lean:26:4: error: unsolved goals
+original: pre=0 post=0 differences / 143 cases
+ties: pre=0 post=44 differences / 143 cases
+zero: pre=130 post=130 differences / 143 cases
+offset: pre=137 post=137 differences / 143 cases
+prepend: pre=89 post=89 differences / 143 cases
+descending: pre=82 post=44 differences / 143 cases
+SHA256 digest of uploaded artifact zip is 2451bda59fb3a861ea26397a45633b00f5f8913e9bddbbb12fba884e0c80a102
+Artifact p51-grouping.zip successfully finalized. Artifact ID 17372618504
+Artifact p51-grouping has been successfully uploaded! Final size is 1027 bytes. Artifact ID is 17372618504
