@@ -62,3 +62,63 @@ jobs:
           path: p5-bounds.log
           if-no-files-found: warn
           retention-days: 30
+
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install pinned Lean dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - name: Check size, entry and execution
+        run: |
+          set -euo pipefail
+          dir=upstream/formal/Proofs/lean_vm_asm
+          cp research/ethereum-p4-bound-program-caller-20261219/CallerBinding.lean "$dir/P4CallerBinding.lean"
+          cp research/ethereum-p5-preparation-refinement-20261219/P5*.lean "$dir/"
+          cd "$dir"
+          lake build +Bridge.NativeVm.Model.Program.Prepare +Bridge.NativeVm.Entry
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for name in P4CallerBinding P5Size P5Execution; do
+            if [[ "$name" == P5Execution ]]; then lake build +Bridge.VmAsm.Statement.X64; fi
+            lake env lean -DautoImplicit=false -DwarningAsError=true -o "$name.olean" "$name.lean" 2>&1 | tee -a "$GITHUB_WORKSPACE/kernel.log"
+          done
+          python3 - "$GITHUB_WORKSPACE/kernel.log" <<'PY'
+          import re,sys
+          log=open(sys.argv[1],encoding="utf-8").read()
+          for key in ("P5.prepared_bound","P5.prepared_fits","P5Execution.intended_execution"):
+              matches=re.findall(re.escape("'"+key+"'")+
+                r"\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              assert len(matches)==1, (key,matches)
+              axioms={x.strip() for x in matches[0].split(",") if x.strip()}
+              assert axioms <= {"propext","Classical.choice","Quot.sound"},(key,axioms)
+              print("PASS KERNEL",key,sorted(axioms))
+          assert "sorryAx" not in log
+          PY
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p5-kernel
+          path: kernel.log
