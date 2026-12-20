@@ -1,0 +1,31 @@
+name: Lean Ethereum P5.4 IV correspondence
+on:
+  push:
+    branches:
+      - research/ethereum-p54-iv-20261220
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Inventory pinned IV and hash proof dependencies
+        run: |
+          cd upstream
+          git ls-files 'formal/*' | grep -Ei 'keccak|/Prepare|/Iv\.' | grep -E '\.lean$' | grep -vE 'Arm|X64|Gkr' | head -150
+          git grep -nE '(lemma|theorem).*([iI]vWords|[fF]iatShamirIv|keccak256|padBlock|littleEndianLane)' -- formal | grep -vE 'X64|Arm' | head -100
