@@ -50,7 +50,7 @@ jobs:
           log = open(sys.argv[1], encoding="utf-8").read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in ("lookup_fold", "domain_fold", "domain", "keys_eq", "grouping", "members_eq"):
+          for name in ("lookup_fold", "domain_fold", "domain", "keys_eq", "grouping", "position_fits", "decoded_grouping", "members_eq", "grouped_prepare_eq"):
               pattern = rf"'P51\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
               matches = re.findall(pattern, log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
@@ -61,14 +61,13 @@ jobs:
         run: |
           set -euo pipefail
           cd upstream/formal/Proofs/lean_vm_asm
-          sed 's/m.getD p.1 \[\] ++ \[p.2\]/p.2 :: m.getD p.1 []/' Grouping.lean > WrongOrder.lean
+          sed 's/m.getD p.1 \[\] ++ \[p.2.toUInt64\]/p.2.toUInt64 :: m.getD p.1 []/' Grouping.lean > WrongOrder.lean
           if lake env lean -DautoImplicit=false WrongOrder.lean > "$GITHUB_WORKSPACE/wrong-order.log" 2>&1; then
             echo "unexpected proof success"; exit 1
           fi
           grep -E 'error: unsolved goals|error: Type mismatch' "$GITHUB_WORKSPACE/wrong-order.log"
-          grep 'p.2 ::' "$GITHUB_WORKSPACE/wrong-order.log"
+          grep -E 'p.2.*::' "$GITHUB_WORKSPACE/wrong-order.log"
       - name: Compare original pre-sort loop with Lean
-        if: success() || failure()
         run: |
           set -euo pipefail
           rustup toolchain install 1.100.1 --profile minimal
