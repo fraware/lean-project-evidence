@@ -1,0 +1,19 @@
+2026-12-20T14:44:59.0948404Z original: 0 differences / 131 vectors
+2026-12-20T14:44:59.0948798Z iv: 131 differences / 131 vectors
+2026-12-20T14:44:59.0949102Z zero: 126 differences / 131 vectors
+2026-12-20T14:44:59.0949448Z ties: 36 differences / 131 vectors
+2026-12-20T14:44:59.0949771Z packing: 86 differences / 131 vectors
+2026-12-20T14:44:59.0950085Z chunk: 2 differences / 131 vectors
+2026-12-20T14:45:05.4005198Z 'P4CallerBinding.same_range_same_words' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-20T14:45:05.4005858Z 'P4CallerBinding.entry_program_is_canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-20T14:45:05.4006415Z 'P4CallerBinding.admitted_length_arithmetic_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-20T14:45:07.2977604Z 'P5.prepared_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-20T14:45:07.2978286Z 'P5.prepared_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-20T14:59:45.7961137Z 'P5Execution.intended_execution' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-20T14:59:45.9307118Z PASS KERNEL P5.prepared_bound ['Classical.choice', 'Quot.sound', 'propext']
+2026-12-20T14:59:45.9307645Z PASS KERNEL P5.prepared_fits ['Classical.choice', 'Quot.sound', 'propext']
+2026-12-20T14:59:45.9308079Z PASS KERNEL P5Execution.intended_execution ['Classical.choice', 'Quot.sound', 'propext']
+2026-12-20T14:59:49.7224357Z Withdrawn.lean:62:82: error: Application type mismatch: The argument
+2026-12-20T14:59:49.7249674Z   True.intro
+2026-12-20T14:59:49.7249980Z     hEntry hLength True.intro
+2026-12-20T14:59:50.4993005Z Artifact p5-kernel.zip successfully finalized. Artifact ID 17372191665

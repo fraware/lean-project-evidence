@@ -1,6 +1,6 @@
 # P5 — universal native preparation refinement
 
-Status: 2026-12-19. Source-anchored preparation size audit and formal proof plan. The Rust-to-Lean refinement theorem and memory-to-machine entry theorem remain OPEN. No upstream change or deployment.
+See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
 
 ## Pinned baseline
 
@@ -14,13 +14,13 @@ Upstream leanEthereum/leanVM PR #1094 at 398ed7f6921d3a17551df57e1c3ac2c22eee290
 
 This native preparation uses 8192-word blocks. The ordinary verifier Bytecode representation uses 16384-word blocks; PR #1136 is a separate prepared-bytecode design with different trust requirements. The representations must not be conflated.
 
-## P5.0 mathematical result and outstanding Lean proof
+## P5.0 prepared length
 
 For an input containing n words, write b = ceil(n / 8192). A block containing ell words and d distinct nonzero values with positive frequencies c_i emits exactly 1 + 2*d + sum(ceil(c_i/4)) prepared words. Since d <= ell and sum(ceil(c_i/4)) <= sum(c_i) <= ell, block size is at most 1 + 3*ell. Summing the blocks and the fixed five-word header proves the mathematical inequality:
 
     len(Model.prepare(bytecode)) <= 5 + ceil(n/8192) + 3*n.
 
-This derivation must next be formalized over the actual upstream Lean definitions and kernel checked. It is not yet a Lean theorem and makes no claim about Rust execution.
+[P5Size.lean](P5Size.lean) works over the pinned model. [P5Execution.lean](P5Execution.lean) composes the bound with P4 and the upstream statement.
 
 At n = 2^30 the upper bound equals 3,221,356,549 < 2^32, sufficient for the native verifier's prepared-word count test.
 
@@ -32,7 +32,6 @@ This is a symbolic counterexample to the universal implication that every struct
 
 ## Remaining proof gates
 
-P5.0: Prove the universal model length inequality in Lean and audit axioms.
 
 P5.1: Prove BTreeMap insertion, ascending key traversal and each value's ordered positions correspond to Lean blockMembers.
 
@@ -58,4 +57,4 @@ Run Python 3 (no third-party dependencies):
 
 It executes five deterministic tests: exhaustive small inputs, large-block boundaries, exact tightness, source-level XOR family shape, and exact integer arithmetic. The source-pinned CI gate separately checks the original upstream file identities. The Python audit establishes only serialization-length facts.
 
-The immediate next formal deliverable is the kernel-checked P5.0 bound against the pinned NativeVm.Model.prepare; then the Rust semantic correspondence, followed by the physical-memory obligations. Upstream PR #1094 remains the primary target pending maintainer review. No upstream production change was made here.
+The next step is a formal account of the original Rust preparation and the publication of its result at machine entry.

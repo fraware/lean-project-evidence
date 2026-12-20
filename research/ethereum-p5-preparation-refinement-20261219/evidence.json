@@ -1,0 +1,29 @@
+{
+  "tested": "944e0c7234bb910aa61ea743fddefef8499eb5c7",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "run": 50639010462,
+  "kernel_job": 156254700230,
+  "artifact": 17372191665,
+  "blobs": {
+    ".github/workflows/ethereum-p5-size-audit.yml": "df5a2da5094c6627f29352dce74693d8e9f96f7f",
+    "research/ethereum-p5-preparation-refinement-20261219/P5Execution.lean": "8acbd427c9782070bd41ae20b629cfb9589c9506",
+    "research/ethereum-p5-preparation-refinement-20261219/probe.rs": "f7a0bbb8d38626cf82eb848ff79e881d1d9b040d",
+    "research/ethereum-p5-preparation-refinement-20261219/P5Size.lean": "1a408c9486f1944e41287a47fff0f9e8ee6272e9",
+    "research/ethereum-p5-preparation-refinement-20261219/ModelVectors.lean": "cc17e6f144767b2a952cc4a1c6ae47248a7329d5",
+    "research/ethereum-p5-preparation-refinement-20261219/differential.py": "3d87125f3fd67ec07b6c729be38252bd22413606",
+    "research/ethereum-p4-bound-program-caller-20261219/CallerBinding.lean": "7ab77ed90095e76b1bfc0700ad11c763f089c493",
+    "research/ethereum-p5-preparation-refinement-20261219/bounds.py": "38d1b1e3f1a7f51df1bd4fb228ce422d20940236"
+  },
+  "upstream_blobs": {
+    "formal/Bridge/rustc_vm/vm/src/program.rs": "c4101770d0c1930c0c6951e3329aa26427d41157",
+    "formal/Bridge/NativeVm/Model/Program/Prepare.lean": "d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0",
+    "formal/Bridge/NativeVm/Entry.lean": "5935997223f3938f8aae3e855cd1e6219c6f4551",
+    "crates/verifier/src/bytecode.rs": "84a278e9df32406edc245c03f501deac7130851b",
+    "crates/verifier/src/layout.rs": "f0d0618ae4ed034f66bb175d4184b73cc758d59b"
+  },
+  "p4_elf_job": 155902575757,
+  "p4_elf_sha256": "ec1441105ee06500752f763d88ffdcf642df3d6a1421f76fd43ce76fe00be2d5",
+  "maintainer_decision": "pending",
+  "rust_refinement": "open",
+  "physical_entry": "open"
+}
