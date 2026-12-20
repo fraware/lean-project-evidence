@@ -9,7 +9,7 @@ Upstream leanEthereum/leanVM PR #1094 at 398ed7f6921d3a17551df57e1c3ac2c22eee290
 - Rust native preparation: formal/Bridge/rustc_vm/vm/src/program.rs, Git blob c4101770d0c1930c0c6951e3329aa26427d41157
 - Lean model: formal/Bridge/NativeVm/Model/Program/Prepare.lean, Git blob d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0
 - Entry contract: formal/Bridge/NativeVm/Entry.lean, Git blob 5935997223f3938f8aae3e855cd1e6219c6f4551
-- Rust admission: crates/verifier/src/bytecode.rs, blob 84a278e9df32406edc245c03f501deac7130851b6
+- Rust admission: crates/verifier/src/bytecode.rs, blob 84a278e9df32406edc245c03f501deac7130851b
 - Validator constants: crates/verifier/src/layout.rs, blob f0d0618ae4ed034f66bb175d4184b73cc758d59b
 
 This native preparation uses 8192-word blocks. The ordinary verifier Bytecode representation uses 16384-word blocks; PR #1136 is a separate prepared-bytecode design with different trust requirements. The representations must not be conflated.

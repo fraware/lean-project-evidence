@@ -43,7 +43,7 @@ jobs:
           c4101770d0c1930c0c6951e3329aa26427d41157 formal/Bridge/rustc_vm/vm/src/program.rs
           d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0 formal/Bridge/NativeVm/Model/Program/Prepare.lean
           5935997223f3938f8aae3e855cd1e6219c6f4551 formal/Bridge/NativeVm/Entry.lean
-          84a278e9df32406edc245c03f501deac7130851b6 crates/verifier/src/bytecode.rs
+          84a278e9df32406edc245c03f501deac7130851b crates/verifier/src/bytecode.rs
           f0d0618ae4ed034f66bb175d4184b73cc758d59b crates/verifier/src/layout.rs
           PINS
 
