@@ -1,0 +1,47 @@
+{
+  "tested_commit": "f4f1236442f58cf6bcaba7af92aab6f86d5fb08c",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rustc": "1.100.1",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50653306039",
+  "job": 156299523330,
+  "artifact": "https://github.com/fraware/lean-project-evidence/actions/runs/50653306039/artifacts/17377048369",
+  "artifact_sha256": "130ca20a172b6c3d00d090df6cc0488cc6b5f8345988b71e15626552317c05a5",
+  "blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/TypedMir.lean": "8c2c2a22899f407aa69b17ef37a99e7882c2ea84",
+    "research/ethereum-p5-preparation-refinement-20261219/quote_mir.py": "68549aa8052b7561639066875b8871d67ea530ce",
+    ".github/workflows/ethereum-p56-typed.yml": "bdff440d21b45a9404d8bb30658cf813033a27d5"
+  },
+  "audit_count": 70,
+  "axioms": [
+    "'P56.sound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P56.original' does not depend on any axioms",
+    "'P56.controls' does not depend on any axioms",
+    "'P56.packed' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P56.equivalent' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P56.witnesses' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P56.refinement' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P56.certified' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "negative": "WrongWitness.lean:2:68: error: Tactic `rfl` failed: The left-hand side",
+  "mir": [
+    "009ebbd3751c1f14c8323752483b50993df967f1ece2c0a4ea6eb088b063d4ab  evidence/native.mir",
+    "da4b9aa5a3bb077f67accb52643658e0cfc496a9f99d304c9a9ff6369b124557  evidence/prepare.mir"
+  ],
+  "cases": 131,
+  "compiled": [
+    ". rlib ed2ffa2ca0d0fe431d126782b2086a305e994c5e8d1f053eaca6dd44f079cafb probe 4d266cc5151994425d5b1eacfbbe3002ac07f1037f41bf0c3e2ea3c395d76445 differences 0",
+    "shift rlib 57e85ee8b91945cbb899faa27fdf59bb0ed8fc4c10344f6e29c37ef0c3ac3607 probe f634f2c3748a3ec88185cac45964b1e4bd5e7562ebf3c1bdf3d1d155e21c1104 differences 86",
+    "skipWord rlib 61ab645c808a8418b34bc90131cdda602d22af898b79692323d6b064f947563d probe a7f8d5e035b87ffd4793787cc23e52971bb034297ad6e48dd73b6a62718face7 differences 126",
+    "tag rlib bd3d0b34baf1cedc57163390b577120efb5ca43a00fa0b98b0ff6685ee7b8c55 probe af4d80da6f9707691498497b38e7d720fe8c98ed4754ac7226a44f4a89740158 differences 131",
+    "seed rlib f77f7723e14aaa72a5eebab186ca46524791d484ea6804ce3c49d943cc4605d1 probe 7a15b162e672e2150cca68e8dc8ae68844e3bd9c2fc96e79df9e29265ed66cee differences 122",
+    "xor rlib a5cfba7b048d81cefeba65287c4094f6fe1954c18143dbbe6dc7dac856702125 probe 99f55daf1f8de6653220aaf97b441584f8d86df7bfa33f8cd7133e55a1b4d3a6 differences 0"
+  ],
+  "iv": [
+    "original: 0 differences / 68",
+    "tag: 68 differences / 68",
+    "truncate: 59 differences / 68",
+    "carry: 59 differences / 68",
+    "sha3: 68 differences / 68"
+  ],
+  "scope": "Existential typed witnesses for five printed closures under fragment semantics. Outer control flow modeled by hand."
+}
