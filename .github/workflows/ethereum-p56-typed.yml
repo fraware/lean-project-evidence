@@ -213,6 +213,14 @@ jobs:
                   raise SystemExit(f"unexpected axiom report for {name}: {matches}")
               print("PASS KERNEL", name, matches)
           PY
+          cat > WrongWitness.lean <<'EOF'
+          import TypedMir
+          example : Printed.shift = P56.listing false false false false := by rfl
+          EOF
+          if lake env lean WrongWitness.lean > "$evidence/wrong-witness.log" 2>&1; then
+            exit 1
+          fi
+          grep -i 'rfl' "$evidence/wrong-witness.log"
       - name: Run compiled Rust, model and independent IV controls
         run: |
           set -euo pipefail

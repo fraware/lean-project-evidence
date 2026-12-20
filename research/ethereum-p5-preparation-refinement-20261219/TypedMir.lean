@@ -30,7 +30,7 @@ inductive Op : Type → Type → Type 1 where
   | shl (short : Bool) : Op (W × W) (W × W)
   | combine (useXor : Bool) : Op (W × W) W
 
-variable {α β γ : Type}
+variable {α β : Type}
 
 def emit : Op α β → List String
   | .capture => ["fn prepare::{closure#0}(_1: &{closure@src/program.rs:133:78: 133:81}, _2: usize) -> u64 {","    debug k => _2;","    debug bytecode => (*((*_1).0: &[u64]));","    let mut _0: u64;","    let mut _3: &[u64];","","    bb0: {","        _3 = no_retag copy ((*_1).0: &[u64]);"]
@@ -68,8 +68,8 @@ def step (f : W → W → W) : Op α β → α → β
   | .combine useXor, (w, p) => if useXor then w ^^^ p else w ||| p
 
 inductive Path : Type → Type → Type 1 where
-  | done : Path α α
-  | next : Op α β → Path β γ → Path α γ
+  | done {a : Type} : Path a a
+  | next {a b c : Type} : Op a b → Path b c → Path a c
 
 def render : Path α β → List String
   | .done => []
@@ -82,8 +82,8 @@ def eval (f : W → W → W) : Path α β → α → β
 -- Execution consumes exactly the printed lines on each edge.
 inductive Executes (f : W → W → W) :
     {a b : Type} → List String → a → b → Prop where
-  | done (x : α) : Executes f [] x x
-  | next (op : Op α β) (x : α) {lines : List String} {y : γ} :
+  | done {a : Type} (x : a) : Executes f [] x x
+  | next {a b c : Type} (op : Op a b) (x : a) {lines : List String} {y : c} :
       Executes f lines (step f op x) y → Executes f (emit op ++ lines) x y
 
 theorem sound (f : W → W → W) (p : Path α β) (x : α) :
@@ -145,7 +145,7 @@ def prepare (cb : Path Context W) (pred : Path Item Bool)
   let block := fun (acc ys : Words) =>
     let members : P51.Groups := (ys.zipIdx.filter keep).foldl
       (fun (a : P51.Groups) p => a.insert p.1 (a.getD p.1 [] ++ [p.2.toUInt64])) ∅
-    let sorted := members.toList.mergeSort (fun a b => freq a ≤ freq b)
+    let sorted := members.toList.mergeSort (fun a b => decide (freq a ≤ freq b))
     sorted.foldl write (acc ++ [sorted.length.toUInt64])
   let word := fun i => if i < xs.length + MirData.extra
     then eval unusedFold cb (⟨xs⟩, i) else 0
