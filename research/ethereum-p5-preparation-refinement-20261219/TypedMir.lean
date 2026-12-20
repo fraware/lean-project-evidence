@@ -71,13 +71,13 @@ inductive Path : Type → Type → Type 1 where
   | done {a : Type} : Path a a
   | next {a b c : Type} : Op a b → Path b c → Path a c
 
-def render : Path α β → List String
-  | .done => []
-  | .next op rest => emit op ++ render rest
+def render : {a b : Type} → Path a b → List String
+  | _, _, .done => []
+  | _, _, .next op rest => emit op ++ render rest
 
-def eval (f : W → W → W) : Path α β → α → β
-  | .done, x => x
-  | .next op rest, x => eval f rest (step f op x)
+def eval (f : W → W → W) : {a b : Type} → Path a b → a → b
+  | _, _, .done, x => x
+  | _, _, .next op rest, x => eval f rest (step f op x)
 
 -- Execution consumes exactly the printed lines on each edge.
 inductive Executes (f : W → W → W) :
