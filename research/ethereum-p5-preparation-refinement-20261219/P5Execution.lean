@@ -5,7 +5,8 @@ import P4CallerBinding
 /- Conditional on the upstream machine contract and the actual memory witnesses. -/
 namespace P5Execution
 
-open NativeRustcVm NativeVm.Transcript
+open NativeRustcVm (wordView)
+open NativeVm.Transcript (wd)
 open NativeRustc NativeRustcX64 VmAsm.Statement VmAsm.Statement.X64
 open LeanVM.Parameters LeanVM.Semantics LeanVM.Protocol.Verifier
 open Classical
@@ -65,7 +66,7 @@ theorem intended_execution
     ⟨hProof, P5.prepared_fits intendedBytecode hSize, hWork⟩
   have hx := hMachine hPlaced proof intendedBytecode pub areas initial retAddr hEntry
     (by omega) hStack hRet hTables hCallerApart hGot
-  simpa only [if_pos (And.intro hc hAreas)] using hx
+  simpa only [ite_eq_left (And.intro hc hAreas)] using hx
 
 end P5Execution
 #print axioms P5Execution.intended_execution
