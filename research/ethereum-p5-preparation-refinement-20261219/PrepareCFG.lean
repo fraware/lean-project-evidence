@@ -144,7 +144,7 @@ theorem blocks (bs : List Words) (out : Words) :
 theorem finish (xs : Words) (h : xs.length ≤ 2^34) :
     Returns (.start xs) (NativeVm.Model.prepare xs) := by
   apply before
-  rw [tick, graph_ok, if_pos rfl, header_eq xs h, ← P56.refinement xs]
+  rw [tick, graph_ok, ite_eq_left rfl, header_eq xs h, ← P56.refinement xs]
   exact blocks (chunks xs) ((P55.iv xs).toList ++ [xs.length.toUInt64])
 
 theorem unique (s : State) (x y : Words) (hx : Returns s x) (hy : Returns s y) : x = y := by

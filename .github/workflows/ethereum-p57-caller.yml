@@ -254,6 +254,7 @@ jobs:
           if check WrongEdge.lean > "$evidence/wrong-edge.log" 2>&1; then exit 1; fi
           grep -i 'decide' "$evidence/wrong-edge.log"
           grep -i 'false' "$evidence/wrong-edge.log"
+          python3 "$p/run_cfg.py" "$evidence" | tee "$evidence/cfg-runtime.log"
           python3 "$p/differential.py" "$GITHUB_WORKSPACE/upstream" | tee "$evidence/optimized.log"
       - name: Run compiled Rust, model and independent IV controls
         run: |
