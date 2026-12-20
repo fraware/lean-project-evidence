@@ -1,0 +1,25 @@
+use std::collections::BTreeMap;
+use std::io::{self, BufRead};
+
+fn groups(block: &[u64]) -> Vec<(u64, Vec<u64>)> {
+    // INSERT_PINNED_LOOP
+    members
+}
+
+fn main() -> io::Result<()> {
+    for line in io::stdin().lock().lines() {
+        let block = line?
+            .split_ascii_whitespace()
+            .map(str::parse::<u64>)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        let rows = groups(&block);
+        let mut words = vec![rows.len() as u64];
+        for (key, positions) in rows {
+            words.extend([key, positions.len() as u64]);
+            words.extend(positions);
+        }
+        println!("{}", words.iter().map(u64::to_string).collect::<Vec<_>>().join(" "));
+    }
+    Ok(())
+}

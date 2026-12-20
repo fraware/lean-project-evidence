@@ -44,21 +44,42 @@ jobs:
           cp research/ethereum-p5-preparation-refinement-20261219/Grouping.lean upstream/formal/Proofs/lean_vm_asm/
           cd upstream/formal/Proofs/lean_vm_asm
           lake build +Bridge.NativeVm.Model.Program.Prepare
-          cat > Check.lean <<'EOF'
-          import Std
-          #check compare_eq_iff_eq
-          #check compare_lt_iff_lt
-          #check Std.compare_lt_iff_lt
-          #check List.map_fst_zipIdx
-          #check List.zipIdx_map_fst
-          #check List.Pairwise.imp
-          #check List.pairwise_mergeSort
-          #check List.map_congr_left
-          #check List.map_id_fun
-          #check List.Perm.eq_of_pairwise
-          #check List.mem_zipIdx
-          #check UInt64.toNat_ofNat
-          #check Std.TreeMap.getD_eq_getD_getElem?
-          EOF
-          lake env lean Check.lean || true
-          lake env lean -DautoImplicit=false -DwarningAsError=true Grouping.lean 2>&1 | tee "$GITHUB_WORKSPACE/grouping.log"
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Grouping.olean Grouping.lean 2>&1 | tee "$GITHUB_WORKSPACE/grouping.log"
+          python3 - "$GITHUB_WORKSPACE/grouping.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("lookup_fold", "domain_fold", "domain", "keys_eq", "grouping", "members_eq"):
+              pattern = rf"'P51\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+      - name: Reject a proof with reversed position accumulation
+        run: |
+          set -euo pipefail
+          cd upstream/formal/Proofs/lean_vm_asm
+          sed 's/m.getD p.1 \[\] ++ \[p.2\]/p.2 :: m.getD p.1 []/' Grouping.lean > WrongOrder.lean
+          if lake env lean -DautoImplicit=false WrongOrder.lean > "$GITHUB_WORKSPACE/wrong-order.log" 2>&1; then
+            echo "unexpected proof success"; exit 1
+          fi
+          grep -E 'error: unsolved goals|error: Type mismatch' "$GITHUB_WORKSPACE/wrong-order.log"
+          grep 'p.2 ::' "$GITHUB_WORKSPACE/wrong-order.log"
+      - name: Compare original pre-sort loop with Lean
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/group_tests.py" "$GITHUB_WORKSPACE/upstream" | tee "$GITHUB_WORKSPACE/grouping-tests.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p51-grouping
+          path: |
+            grouping.log
+            grouping-tests.log
+            wrong-order.log
