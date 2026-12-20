@@ -8,7 +8,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = (HERE / "prepare.mir.in").read_text()
-PARTS = TEMPLATE.split("@")
+PARTS = re.split(r"@([A-Za-z]+)@", TEMPLATE)
 SHAPE = re.compile("".join(
     re.escape(s) if i % 2 == 0 else rf"(?P<{s}>[0-9]+)"
     for i, s in enumerate(PARTS)
@@ -21,7 +21,7 @@ def extract(crate, out):
     subprocess.run([
         "rustc", "+1.100.1", "--edition=2024", "--crate-name=native_vm",
         "--crate-type=rlib", "-C", "overflow-checks=no", "-C", "debug-assertions=no",
-        "--emit=mir", "src/lib.rs", "-o", str(path.resolve())
+        f"--emit=mir={path.resolve()},link={out.resolve() / 'libnative_vm.rlib'}", "src/lib.rs"
     ], cwd=crate, check=True)
     mir = path.read_text()
     bodies = re.findall(r"^fn prepare(?:\(|::).*?^\}\n", mir, re.M | re.S)

@@ -123,6 +123,11 @@ jobs:
                   raise SystemExit(f"unexpected axiom report for {name}: {matches}")
               print("PASS KERNEL", name, matches)
           PY
+      - name: Compare co-emitted Rust libraries against Lean
+        run: |
+          set -euo pipefail
+          cd upstream/formal/Proofs/lean_vm_asm
+          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/coemit.py" "$GITHUB_WORKSPACE/evidence" | tee "$GITHUB_WORKSPACE/evidence/runtime.log"
       - name: Build pinned word sponge and check layout
         run: |
           set -euo pipefail
