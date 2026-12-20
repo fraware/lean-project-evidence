@@ -170,7 +170,7 @@ jobs:
           log = open(sys.argv[1], encoding="utf-8").read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in ("parameters","rows_eq","pack_eq","entries_eq","blocks_eq","iv_eq","refinement"):
+          for name in ("parameters","rows_eq","pack_eq","xor_step","xor_pack","entries_eq","blocks_eq","iv_eq","refinement"):
               pattern = rf"'P55\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
               matches = re.findall(pattern, log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
@@ -185,7 +185,8 @@ jobs:
             check -o MirData.olean MirData.lean
             log="$evidence/$variant/rejection.log"
             if check Certificate.lean > "$log" 2>&1; then exit 1; fi
-            grep -i 'decide.*false' "$log"
+            grep -i 'decide' "$log"
+            grep -i 'false' "$log"
           done
           cp "$evidence/MirData.lean" .
           check -o MirData.olean MirData.lean

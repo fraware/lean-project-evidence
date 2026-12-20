@@ -33,7 +33,7 @@ def main(root):
         (folder / "actual.txt").write_text("\n".join(actual) + "\n")
         print(name, "rlib", sha256(lib.read_bytes()).hexdigest(),
               "probe", sha256(exe.read_bytes()).hexdigest(), "differences", len(different))
-        if bool(different) != (name != "."):
+        if bool(different) != (name not in {".", "xor"}):
             raise ValueError(f"unexpected comparison for {name}")
 
 

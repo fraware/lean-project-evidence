@@ -31,6 +31,32 @@ def pack (xs : List UInt64) :=
 
 theorem pack_eq (xs : List UInt64) : pack xs = P53.pack xs := by rfl
 
+-- A syntactic change that preserves the observable packing result.
+theorem xor_step (w p : UInt64) (hp : p.toNat < 2 ^ 16) :
+    ((w <<< 16) ^^^ p) = ((w <<< 16) ||| p) := by
+  apply UInt64.toNat_inj.mp
+  rw [UInt64.toNat_xor, UInt64.toNat_or, UInt64.toNat_shiftLeft]
+  change ((w.toNat <<< 16) % (2 ^ 64) ^^^ p.toNat) =
+    ((w.toNat <<< 16) % (2 ^ 64) ||| p.toNat)
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_xor, Nat.testBit_or]
+  by_cases hi : i ≥ 16
+  · have h := Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hp
+      (Nat.pow_le_pow_right (by decide : 0 < 2) hi))
+    simp [h]
+  · simp [Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft, hi]
+
+theorem xor_pack (ps : List UInt64) (h : P53.Fits16 ps) :
+    ps.reverse.foldl (fun w p => (w <<< 16) ^^^ p) (0 : UInt64) = P53.pack ps := by
+  unfold P53.pack
+  simp only [List.foldl_reverse]
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    rw [List.foldr_cons, List.foldr_cons, ih (fun q hq => h q (List.mem_cons_of_mem p hq))]
+    exact xor_step _ p (h p List.mem_cons_self)
+
 def writeEntry (acc : List UInt64) (e : P52.Entry) :=
   (acc ++ [e.1, e.2.length.toUInt64]) ++ (P53.slices (width - 1) e.2).map pack
 
@@ -80,6 +106,8 @@ theorem refinement (xs : List UInt64) : run xs = NativeVm.Model.prepare xs := by
 #print axioms parameters
 #print axioms rows_eq
 #print axioms pack_eq
+#print axioms xor_step
+#print axioms xor_pack
 #print axioms entries_eq
 #print axioms blocks_eq
 #print axioms iv_eq
