@@ -66,12 +66,12 @@ theorem keys_eq (xs : List UInt64) : (collect xs).keys = sortedKeys xs := by
     unfold sortedKeys
     apply List.pairwise_mergeSort (le := le)
     · simp only [le, decide_eq_true_eq]
-      intros; omega
+      exact fun _ _ _ => UInt64.le_trans
     · simp only [le, Bool.or_eq_true, decide_eq_true_eq]
-      intros; omega
+      exact UInt64.le_total
   refine List.Perm.eq_of_pairwise ?_ ho hs ?_
   · simp only [le, decide_eq_true_eq]
-    intros; omega
+    exact fun _ _ _ _ => UInt64.le_antisymm
   · have hn : (sortedKeys xs).Nodup :=
       (List.mergeSort_perm _ _).symm.nodup (unique _)
     apply (List.perm_ext_iff_of_nodup Std.TreeMap.nodup_keys hn).mpr
@@ -145,7 +145,7 @@ private theorem chunks_eq (xs : List UInt64) :
   · rfl
   · have h : groupedWords (xs.take 8192) = blockWords (xs.take 8192) := by
       unfold groupedWords
-      rw [members_eq _ (by simp)]
+      rw [members_eq _ (by rw [List.length_take]; exact Nat.min_le_left _ _)]
       rfl
     rw [List.flatMap_cons, List.flatMap_cons, h, chunks_eq (xs.drop 8192)]
 termination_by xs.length
