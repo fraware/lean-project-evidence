@@ -79,7 +79,7 @@ jobs:
           log = open(sys.argv[1], encoding="utf-8").read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in ("pack_ref", "value_bound", "pack_exact", "read_pack", "slices_eq"):
+          for name in ("pack_ref", "value_bound", "pack_exact", "read_pack", "slices_eq", "stream_roundtrip", "encode_eq", "entry_bounds", "entry_roundtrip", "member_count_exact", "block_eq", "prepare_eq"):
               pattern = rf"'P53\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
               matches = re.findall(pattern, log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
