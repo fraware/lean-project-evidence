@@ -1,6 +1,6 @@
 # P5 — universal native preparation refinement
 
-See [P5.3 packing](PACKING.md) for chunking, packing, counted recovery and implementation tests. See [P5.2 stable frequency sorting](STABLE_SORT.md) for the universal sort contract and its limits. See [P5.1 ordered grouping](GROUPING.md) for the universal Lean grouping substitution and its Rust tests. See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
+See [P5.4 IV correspondence](IV.md) for the full Lean preparation candidate, Keccak proof dependencies and Rust controls. See [P5.3 packing](PACKING.md) for chunking, packing, counted recovery and implementation tests. See [P5.2 stable frequency sorting](STABLE_SORT.md) for the universal sort contract and its limits. See [P5.1 ordered grouping](GROUPING.md) for the universal Lean grouping substitution and its Rust tests. See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
 
 ## Pinned baseline
 
@@ -39,7 +39,7 @@ P5.2: The stable sort contract implies reference equality for every input. The o
 
 P5.3: The Lean candidate preserves all prepared words and supports exact counted recovery of every well-formed position stream. The IV uses the reference definition. Formal Rust refinement is open.
 
-P5.4: Prove iv_word and keccak256_words match fiatShamirIv, including tag encoding, truncated final word, padding, integer bounds and the Keccak permutation.
+P5.4: The indexed IV callback, scalar permutation, padding and full Lean preparation are kernel checked against the pinned specification. The remaining Rust semantics work is P5.5.
 
 P5.5: Prove that for every normally returning execution of the **original pinned Rust prepare**, the Vec's contents equal NativeVm.Model.prepare on the supplied input. State an actual Rust operational semantics or justified translation; conditional equality premised on a postulated Rust correspondence is not completion.
 
