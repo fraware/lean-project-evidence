@@ -1,0 +1,64 @@
+name: Lean Ethereum P5.1 ordered grouping
+on:
+  push:
+    branches:
+      - research/ethereum-p51-grouping-20261220
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grouping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install pinned Lean dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - name: Check grouping on pinned definitions
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          test "$(git -C upstream hash-object formal/Bridge/rustc_vm/vm/src/program.rs)" = c4101770d0c1930c0c6951e3329aa26427d41157
+          test "$(git -C upstream hash-object formal/Bridge/NativeVm/Model/Program/Prepare.lean)" = d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0
+          cp research/ethereum-p5-preparation-refinement-20261219/Grouping.lean upstream/formal/Proofs/lean_vm_asm/
+          cd upstream/formal/Proofs/lean_vm_asm
+          lake build +Bridge.NativeVm.Model.Program.Prepare
+          cat > Check.lean <<'EOF'
+          import Std
+          #check compare_eq_iff_eq
+          #check compare_lt_iff_lt
+          #check Std.compare_lt_iff_lt
+          #check List.map_fst_zipIdx
+          #check List.zipIdx_map_fst
+          #check List.Pairwise.imp
+          #check List.pairwise_mergeSort
+          #check List.map_congr_left
+          #check List.map_id_fun
+          #check List.Perm.eq_of_pairwise
+          #check List.mem_zipIdx
+          #check UInt64.toNat_ofNat
+          #check Std.TreeMap.getD_eq_getD_getElem?
+          EOF
+          lake env lean Check.lean || true
+          lake env lean -DautoImplicit=false -DwarningAsError=true Grouping.lean 2>&1 | tee "$GITHUB_WORKSPACE/grouping.log"
