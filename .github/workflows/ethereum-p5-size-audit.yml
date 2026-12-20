@@ -91,7 +91,16 @@ jobs:
           use-github-cache: false
           use-mathlib-cache: true
 
+      - name: Differential test against pinned native_vm prepare
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cd upstream/formal/Proofs/lean_vm_asm
+          lake build +Bridge.NativeVm.Model.Program.Prepare
+          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/differential.py" "$GITHUB_WORKSPACE/upstream" | tee "$GITHUB_WORKSPACE/vectors.log"
+
       - name: Check size, entry and execution
+        if: success() || failure()
         run: |
           set -euo pipefail
           dir=upstream/formal/Proofs/lean_vm_asm
@@ -117,8 +126,23 @@ jobs:
           assert "sorryAx" not in log
           PY
 
+      - name: Require failure when canonical memory evidence is withdrawn
+        run: |
+          set -euo pipefail
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          sed 's/hEntry hLength hCanonical$/hEntry hLength True.intro/' P5Execution.lean > Withdrawn.lean
+          if lake env lean -DautoImplicit=false Withdrawn.lean > "$GITHUB_WORKSPACE/withdrawn.log" 2>&1; then
+            echo "unexpected proof success"; exit 1
+          fi
+          grep -i 'type mismatch' "$GITHUB_WORKSPACE/withdrawn.log"
+          grep 'True.intro' "$GITHUB_WORKSPACE/withdrawn.log"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: p5-kernel
-          path: kernel.log
+          path: |
+            kernel.log
+            vectors.log
+            withdrawn.log

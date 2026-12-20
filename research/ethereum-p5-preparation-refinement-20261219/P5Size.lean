@@ -34,8 +34,8 @@ private theorem split_hits (r : Rows) (k : UInt64) (ks : List UInt64) :
   | nil => simp
   | cons p r ih =>
     by_cases h : p.1 = k
-    · simp [List.filter_cons, h] at * <;> omega
-    · by_cases hm : p.1 ∈ ks <;> simp [List.filter_cons, h, hm] at * <;> omega
+    · simp [h] at * <;> omega
+    · by_cases hm : p.1 ∈ ks <;> simp [h, hm] at * <;> omega
 
 private def memberRow (r : Rows) (k : UInt64) :=
   (k, (r.filter (·.1 == k)).map (·.2))
@@ -75,7 +75,7 @@ theorem block_bound (xs : List UInt64) : (blockWords xs).length ≤ 1 + 3 * xs.l
   have hk : ks.length ≤ xs.length := List.length_filter_le _ _
   have hr : hits xs.zipIdx ks ≤ xs.length := by
     unfold hits
-    exact (List.length_filter_le _ _).trans (by simp)
+    exact Nat.le_trans (List.length_filter_le _ _) (by simp)
   try simp only [Function.comp_def]
   omega
 
