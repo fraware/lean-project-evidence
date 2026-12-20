@@ -127,7 +127,8 @@ decreasing_by
 private theorem chunks_map (ps : List UInt64) :
     chunksOf 4 (ps.map UInt64.toNat) =
       (chunksOf 4 ps).map (List.map UInt64.toNat) := by
-  rw [chunksOf, chunksOf 4 ps]
+  conv => lhs; rw [chunksOf]
+  conv => rhs; rw [chunksOf]
   by_cases e : ps = []
   · simp [e]
   · simp only [List.map_eq_nil_iff, e, Nat.succ_ne_zero, or_self, ↓reduceDIte,
@@ -189,7 +190,7 @@ theorem block_eq (sort : List Entry → List Entry) (xs : List UInt64) :
   congr 1
   apply congrArg (fun f => List.flatMap f (sort (P51.collect xs).toList))
   funext e
-  simp [Function.comp_def, P51.decode, emit, encode_eq]
+  simp [P51.decode, emit, encode_eq]
 
 def prepareWith (sort : List Entry → List Entry) (xs : List UInt64) :=
   (fiatShamirIv xs.toArray).toList ++ xs.length.toUInt64 ::
@@ -200,6 +201,53 @@ theorem prepare_eq (sort : List Entry → List Entry)
     prepareWith sort xs = prepare xs := by
   rw [prepareWith, slices_eq, show block sort = P52.words sort from funext (block_eq sort)]
   exact P52.prepared_eq sort hs xs
+
+def candidate := prepareWith (fun es => es.mergeSort (fun a b => freq a ≤ freq b))
+
+theorem candidate_eq (xs : List UInt64) : candidate xs = prepare xs :=
+  prepare_eq _ (P52.reference_stable freq) xs
+
+theorem packed_length (ps : List UInt64) :
+    (encode ps).length = (ps.length + 3) / 4 := by
+  rw [encode, slices_eq, List.length_map, chunksOf]
+  split
+  · have : ps = [] := by simp_all
+    subst ps
+    rfl
+  · have ih := packed_length (ps.drop 4)
+    rw [encode, slices_eq, List.length_map, List.length_drop] at ih
+    have : ps ≠ [] := by intro e; subst ps; simp_all
+    have := List.length_pos_iff.mpr this
+    rw [List.length_cons]
+    omega
+termination_by ps.length
+decreasing_by
+  simp only [List.length_drop]
+  have : ps ≠ [] := by intro e; subst ps; simp_all
+  have := List.length_pos_iff.mpr this
+  omega
+
+theorem raw_count_exact (xs : List UInt64) (h : xs.length < 2 ^ 64) :
+    xs.length.toUInt64.toNat = xs.length :=
+  UInt64.toNat_ofNat_of_lt' h
+
+/-- Count metadata distinguishes a single zero from two zero lanes. -/
+theorem count_needed :
+    pack [0] = pack [0,0] ∧ ([0] : List UInt64) ≠ [0,0] := by decide
+
+theorem local_offset (xs : List UInt64) (len : xs.length ≤ 8192)
+    (ys : List Entry) (hs : Stable freq (P51.collect xs).toList ys)
+    (e : Entry) (he : e ∈ ys) (p : UInt64) (hp : p ∈ e.2) :
+    p.toNat < xs.length ∧ p.toNat < 8192 := by
+  have hm := hs.perm.mem_iff.mp he
+  rw [P51.grouping, P51.entries] at hm
+  obtain ⟨k, _, rfl⟩ := List.mem_map.mp hm
+  obtain ⟨⟨a, i⟩, hr, rfl⟩ := List.mem_map.mp hp
+  have hz := (List.mem_filter.mp hr).1
+  have hi := (List.mem_zipIdx hz).2.1
+  rw [(P51.position_fits xs len (a,i) hz).2]
+  change i < xs.length ∧ i < 8192
+  omega
 
 end P53
 #print axioms P53.pack_ref
@@ -214,3 +262,8 @@ end P53
 #print axioms P53.member_count_exact
 #print axioms P53.block_eq
 #print axioms P53.prepare_eq
+#print axioms P53.candidate_eq
+#print axioms P53.packed_length
+#print axioms P53.raw_count_exact
+#print axioms P53.count_needed
+#print axioms P53.local_offset

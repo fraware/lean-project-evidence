@@ -79,13 +79,30 @@ jobs:
           log = open(sys.argv[1], encoding="utf-8").read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in ("pack_ref", "value_bound", "pack_exact", "read_pack", "slices_eq", "stream_roundtrip", "encode_eq", "entry_bounds", "entry_roundtrip", "member_count_exact", "block_eq", "prepare_eq"):
+          for name in ("pack_ref", "value_bound", "pack_exact", "read_pack", "slices_eq", "stream_roundtrip", "encode_eq", "entry_bounds", "entry_roundtrip", "member_count_exact", "block_eq", "prepare_eq", "candidate_eq", "packed_length", "raw_count_exact", "count_needed", "local_offset"):
               pattern = rf"'P53\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
               matches = re.findall(pattern, log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
                   raise SystemExit(f"unexpected axiom report for {name}: {matches}")
               print("PASS KERNEL", name, matches)
           PY
+      - name: Compare original Rust, Lean reference, candidate and arithmetic oracle
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/packing_tests.py" "$GITHUB_WORKSPACE/upstream" | tee "$GITHUB_WORKSPACE/packing-tests.log"
+          cat > counts.log <<'EOF'
+          Lean/reference/oracle/roundtrip: 167
+          original: 0 differences / 167
+          order: 114 differences / 167
+          shift: 114 differences / 167
+          width: 37 differences / 167
+          count: 156 differences / 167
+          boundary: 15 differences / 167
+          EOF
+          diff -u counts.log "$GITHUB_WORKSPACE/packing-tests.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
