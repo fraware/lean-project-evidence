@@ -1,6 +1,6 @@
 # P5 — universal native preparation refinement
 
-See [P5.1 ordered grouping](GROUPING.md) for the universal Lean grouping substitution and its Rust tests. See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
+See [P5.2 stable frequency sorting](STABLE_SORT.md) for the universal sort contract and its limits. See [P5.1 ordered grouping](GROUPING.md) for the universal Lean grouping substitution and its Rust tests. See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
 
 ## Pinned baseline
 
@@ -35,7 +35,7 @@ This is a symbolic counterexample to the universal implication that every struct
 
 P5.1: Ordered map grouping and its substitution into the complete Lean preparation are kernel checked. The formal Rust semantics bridge is open.
 
-P5.2: Prove stable Rust sort_by_key ties correspond to Lean stable mergeSort, with equal-frequency, distinct-value regressions.
+P5.2: The stable sort contract implies reference equality for every input. The original Rust call was tested. Its formal library correspondence is open.
 
 P5.3: Prove 8192-word chunking, final partial chunk, positions below 8192, u16/UInt64 conversions, and reverse-fold packing correspondence.
 

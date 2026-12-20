@@ -1,0 +1,28 @@
+{
+  "tested": "65ca174880c7ef59b45a02003a315e0f4d0e1f7c",
+  "run": 50644592868,
+  "job": 156272199905,
+  "artifact": 17373099261,
+  "artifact_sha256_reported_by_actions": "2ee0402d1d0ee99b7cee1d84ac00021b7f5892bddebaa6b31ebb1ed0951a129e",
+  "blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/sort_tests.py": "31e27ce0e8a710e077c37805304098dc5fed4b79",
+    "research/ethereum-p5-preparation-refinement-20261219/group_tests.py": "976ccb6134ddb6f8f746f2e05462c9fd152b13fd",
+    "research/ethereum-p5-preparation-refinement-20261219/Grouping.lean": "7f95b9147b23c5c124abfad4b302c7bbec22bfe3",
+    "research/ethereum-p5-preparation-refinement-20261219/GroupVectors.lean": "443660d9bd877e84f62fea3d022a661cbb1fe8b6",
+    ".github/workflows/ethereum-p52-stable-sort.yml": "9ce914310aee85eda2bbc000c85716a6978f01fd",
+    "research/ethereum-p5-preparation-refinement-20261219/group_probe.rs.in": "d22dc10527eac6eb7ed1fd823f0a8148274f6f95",
+    "research/ethereum-p5-preparation-refinement-20261219/differential.py": "3d87125f3fd67ec07b6c729be38252bd22413606",
+    "research/ethereum-p5-preparation-refinement-20261219/StableSort.lean": "4bfa27538b0d89c50ed937135dafc22d6344fc93"
+  },
+  "leanVM": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rust": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+  "lean": "4.36.0",
+  "kernel_checked": "Stable sort contract, tie order, counterexample and preservation of the reference preparation",
+  "universal_rust_refinement": "open",
+  "differences": {
+    "cases": 1123,
+    "original": 0,
+    "reverse_ties": 1107,
+    "reverse_frequency": 1088
+  }
+}
