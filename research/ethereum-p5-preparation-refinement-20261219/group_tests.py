@@ -73,3 +73,7 @@ def main():
             if list(map(bool, counts)) != expected_change:
                 raise RuntimeError(f"{label}: unexpected differences {counts}")
             print(f"{label}: pre={counts[0]} post={counts[1]} differences / {len(inputs)} cases")
+
+
+if __name__ == "__main__":
+    main()

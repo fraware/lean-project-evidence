@@ -74,6 +74,15 @@ jobs:
           cd upstream/formal/Proofs/lean_vm_asm
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/group_tests.py" "$GITHUB_WORKSPACE/upstream" | tee "$GITHUB_WORKSPACE/grouping-tests.log"
+          cat > expected.log <<'EOF'
+          original: pre=0 post=0 differences / 143 cases
+          ties: pre=0 post=44 differences / 143 cases
+          zero: pre=130 post=130 differences / 143 cases
+          offset: pre=137 post=137 differences / 143 cases
+          prepend: pre=89 post=89 differences / 143 cases
+          descending: pre=82 post=44 differences / 143 cases
+          EOF
+          diff -u expected.log "$GITHUB_WORKSPACE/grouping-tests.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
