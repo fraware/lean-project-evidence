@@ -24,6 +24,9 @@ def read_graph(text):
         raise ValueError("unexpected block numbers")
     if [int(n) for n, cleanup, _ in blocks if cleanup] != list(range(40, 48)):
         raise ValueError("unexpected cleanup set")
+    for n, cleanup, body in blocks:
+        if not cleanup and not body.strip():
+            raise ValueError(f"empty block in bb{n}")
     return {int(n): successors(body.strip().splitlines()[-1].strip())
             for n, cleanup, body in blocks if not cleanup}
 

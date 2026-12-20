@@ -262,6 +262,7 @@ jobs:
           p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
           evidence="$GITHUB_WORKSPACE/evidence"
           python3 "$p/decode58.py" "$evidence"
+          python3 "$p/deletions.py" "$evidence/prepare.mir" | tee "$evidence/deletions.log"
           cd upstream/formal/Proofs/lean_vm_asm
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           cp "$evidence/Program58.lean" "$p/BlockVM.lean" "$p/Simulation.lean" .
