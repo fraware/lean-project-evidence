@@ -1,0 +1,72 @@
+{
+  "tested_commit": "b1a84aa6223a9284fc9f3f2078b686c89c9ed625",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rustc": "1.100.1",
+  "lean": "4.36.0",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50671842257",
+  "job": 156357439932,
+  "artifact": "https://github.com/fraware/lean-project-evidence/actions/runs/50671842257/artifacts/17383899274",
+  "artifact_sha256": "f1833a0ba11c1f37fe9fbdd2adcbe560df60a172a2f8ebe00d7e3c30cff38419",
+  "blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/TypedMir.lean": "8c2c2a22899f407aa69b17ef37a99e7882c2ea84",
+    "research/ethereum-p5-preparation-refinement-20261219/PrepareCFG.lean": "0857ceac7dffcad298c4fdb261c214d199be6676",
+    "research/ethereum-p5-preparation-refinement-20261219/caller.py": "d46f398fca2be1bfd6622ac6d2d0bdac7bf8cd5e",
+    "research/ethereum-p5-preparation-refinement-20261219/Expected.lean": "355585297e5f5a51442975e4bce1dd004037a259",
+    "research/ethereum-p5-preparation-refinement-20261219/RunCFG.lean": "800640a47dd960e22fbeebf2a569226e920cc55e",
+    "research/ethereum-p5-preparation-refinement-20261219/run_cfg.py": "b25ab587778a03f35c364367936347795a74a6b9",
+    ".github/workflows/ethereum-p57-caller.yml": "d5a96d8557969d2e06dcf2e3e0165bb4260dc3b5"
+  },
+  "audit_count": 85,
+  "axioms": [
+    "'P57.graph_ok' depends on axioms: [propext]",
+    "'P57.exact_args' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.header_eq' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.grouping' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.stable' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.ties' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.suffix_eq' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.before' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.entries' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.rows' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.finish' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.unique' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.execution' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P57.certified' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "graph": [
+    "normal blocks 41 successor slots 45",
+    "isolated successor edits observed 45",
+    "WrongEdge.lean:3:45: error: Tactic `decide` proved that the proposition",
+    "checked returns 131 total transitions 22340"
+  ],
+  "mir": [
+    "009ebbd3751c1f14c8323752483b50993df967f1ece2c0a4ea6eb088b063d4ab  evidence/native.mir",
+    "da4b9aa5a3bb077f67accb52643658e0cfc496a9f99d304c9a9ff6369b124557  evidence/prepare.mir"
+  ],
+  "cases": 131,
+  "compiled": [
+    ". rlib ed2ffa2ca0d0fe431d126782b2086a305e994c5e8d1f053eaca6dd44f079cafb probe 4d266cc5151994425d5b1eacfbbe3002ac07f1037f41bf0c3e2ea3c395d76445 differences 0",
+    "shift rlib 4762f3e605a2be44478d6a6861dfe6016f82d1ac6a4ba68946bad8d26f06322f probe f634f2c3748a3ec88185cac45964b1e4bd5e7562ebf3c1bdf3d1d155e21c1104 differences 86",
+    "skipWord rlib 5131518f4acf7dc2d68a97d89ce2f0837604e4a3a9e1f1d5b20b09d78e9ba3d1 probe a7f8d5e035b87ffd4793787cc23e52971bb034297ad6e48dd73b6a62718face7 differences 126",
+    "tag rlib bec5e8b06dae80327eccdfb4bfdffd1526f13e16c374aba5fcfb9050dba00cd6 probe af4d80da6f9707691498497b38e7d720fe8c98ed4754ac7226a44f4a89740158 differences 131",
+    "seed rlib d2921feed4104bfc704586d17779c65df800bf8eb26143a3b7b1f33d49dd8c5e probe 7a15b162e672e2150cca68e8dc8ae68844e3bd9c2fc96e79df9e29265ed66cee differences 122",
+    "xor rlib 6caa2c0954b1b7bb9d2806d8b8c9dcb4d9a2317ac8d2297513b5e8a7ce0fa8de probe 99f55daf1f8de6653220aaf97b441584f8d86df7bfa33f8cd7133e55a1b4d3a6 differences 0"
+  ],
+  "optimized": [
+    "original: 0 differences / 131 vectors",
+    "iv: 131 differences / 131 vectors",
+    "zero: 126 differences / 131 vectors",
+    "ties: 36 differences / 131 vectors",
+    "packing: 86 differences / 131 vectors",
+    "chunk: 2 differences / 131 vectors"
+  ],
+  "iv": [
+    "original: 0 differences / 68",
+    "tag: 68 differences / 68",
+    "truncate: 59 differences / 68",
+    "carry: 59 differences / 68",
+    "sha3: 68 differences / 68"
+  ],
+  "scope": "Deterministic successful-path model under 2^34 input words inclusive. Manual basic block interpretation and trusted extraction."
+}
