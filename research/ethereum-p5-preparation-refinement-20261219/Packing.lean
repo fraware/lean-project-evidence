@@ -132,7 +132,8 @@ private theorem chunks_map (ps : List UInt64) :
   by_cases e : ps = []
   · simp [e]
   · simp only [List.map_eq_nil_iff, e, Nat.succ_ne_zero, or_self, ↓reduceDIte,
-      List.map_cons, List.map_take, List.map_drop, chunks_map (ps.drop 4)]
+      List.map_cons, List.map_take]
+    rw [← List.map_drop, chunks_map (ps.drop 4)]
 termination_by ps.length
 decreasing_by
   simp only [List.length_drop]
@@ -218,7 +219,8 @@ theorem packed_length (ps : List UInt64) :
     rw [encode, slices_eq, List.length_map, List.length_drop] at ih
     have : ps ≠ [] := by intro e; subst ps; simp_all
     have := List.length_pos_iff.mpr this
-    rw [List.length_cons]
+    change (chunksOf 4 (ps.drop 4)).length + 1 = _
+    rw [ih]
     omega
 termination_by ps.length
 decreasing_by
