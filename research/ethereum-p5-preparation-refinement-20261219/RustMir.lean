@@ -24,7 +24,7 @@ theorem rows_eq (ps : List P51.Row) (m : P51.Groups) :
   | nil => rfl
   | cons p ps ih =>
     unfold rows at *
-    by_cases h : p.1 = 0 <;> simp [skipWord, h, P51.push, ih]
+    by_cases h : p.1 = 0 <;> simp [skipWord, h, P51.push] <;> exact ih _
 
 def pack (xs : List UInt64) :=
   xs.reverse.foldl (fun w p => (w <<< shift) ||| p) seed
@@ -45,10 +45,11 @@ theorem xor_step (w p : UInt64) (hp : p.toNat < 2 ^ 16) :
   · have h := Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hp
       (Nat.pow_le_pow_right (by decide : 0 < 2) hi))
     simp [h]
-  · simp [Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft, hi]
+  · rw [Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
+    simp [hi]
 
 theorem xor_pack (ps : List UInt64) (h : P53.Fits16 ps) :
-    ps.reverse.foldl (fun w p => (w <<< 16) ^^^ p) (0 : UInt64) = P53.pack ps := by
+    ps.reverse.foldl (fun (w p : UInt64) => (w <<< 16) ^^^ p) (0 : UInt64) = P53.pack ps := by
   unfold P53.pack
   simp only [List.foldl_reverse]
   induction ps with
