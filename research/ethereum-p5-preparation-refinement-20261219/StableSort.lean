@@ -90,6 +90,7 @@ theorem sort_eq (xs ys : List Entry) (h : Stable freq xs ys) :
   rw [stable_unique h (reference_stable freq xs)]
   apply List.map_mergeSort
   intro a _ b _
+  apply Bool.eq_iff_iff.mpr
   simp [freq, P51.decode]
 
 theorem block_eq (xs : List UInt64) (h : xs.length ≤ 8192) (ys : List Entry)
@@ -119,9 +120,54 @@ theorem prepared_eq (sort : List Entry → List Entry)
   rw [prepared, hw]
   exact P51.grouped_prepare_eq xs
 
+/-- Every equal-frequency subsequence is strictly ascending by unsigned key. -/
+theorem ascending_ties (xs : List UInt64) (ys : List Entry)
+    (hs : Stable freq (P51.collect xs).toList ys) (n : Nat) :
+    (ys.filter (fun e => freq e == n)).Pairwise (fun a b => a.1 < b.1) := by
+  rw [hs.ties n]
+  apply List.Pairwise.filter
+  have h : (P51.collect xs).keys.Pairwise (fun a b => a < b) := by
+    apply Std.TreeMap.ordered_keys.imp
+    intro x y hxy
+    exact (compareOfLessAndEq_eq_lt (x := x) (y := y)).mp hxy
+  rw [← Std.TreeMap.map_fst_toList_eq_keys, List.pairwise_map] at h
+  exact h
+
+/-- A second characterization, independent of the sort implementation.
+    Equality to the model follows from permutation and two ordering checks. -/
+theorem stable_of_order (xs : List UInt64) (ys : List Entry)
+    (p : ys.Perm (P51.collect xs).toList)
+    (ordered : ys.Pairwise (fun a b => freq a ≤ freq b))
+    (ties : ∀ n : Nat, (ys.filter (fun e => freq e == n)).Pairwise
+      (fun a b => a.1 < b.1)) :
+    Stable freq (P51.collect xs).toList ys := by
+  refine ⟨p, ordered, ?_⟩
+  intro n
+  have hm := ascending_ties xs _ (reference_stable freq (P51.collect xs).toList) n
+  rw [(reference_stable freq (P51.collect xs).toList).ties n] at hm
+  refine List.Perm.eq_of_pairwise ?_ (ties n) hm (p.filter _)
+  intro a b _ _ hab hba
+  exact False.elim (UInt64.lt_irrefl _ (UInt64.lt_trans hab hba))
+
+/-- Frequency order and permutation alone allow a wrong tie. -/
+theorem unstable_witness :
+    ∃ xs ys : List Entry, ys.Perm xs ∧
+      ys.Pairwise (fun a b => freq a ≤ freq b) ∧
+      ¬ Stable freq xs ys ∧
+      ys ≠ xs.mergeSort (fun a b => freq a ≤ freq b) := by
+  refine ⟨[(1, [0]), (2, [1])], [(2, [1]), (1, [0])], List.Perm.swap _ _ _, ?_, ?_, ?_⟩
+  · simp [freq]
+  · intro hs
+    have := hs.ties 1
+    simp [freq] at this
+  · decide
+
 end P52
 #print axioms P52.reference_stable
 #print axioms P52.stable_unique
 #print axioms P52.sort_eq
 #print axioms P52.block_eq
 #print axioms P52.prepared_eq
+#print axioms P52.ascending_ties
+#print axioms P52.stable_of_order
+#print axioms P52.unstable_witness

@@ -65,7 +65,7 @@ jobs:
           log = open(sys.argv[1], encoding="utf-8").read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in ("reference_stable", "stable_unique", "sort_eq", "block_eq", "prepared_eq"):
+          for name in ("reference_stable", "stable_unique", "sort_eq", "block_eq", "prepared_eq", "ascending_ties", "stable_of_order", "unstable_witness"):
               pattern = rf"'P52\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
               matches = re.findall(pattern, log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
@@ -88,6 +88,18 @@ jobs:
           descending: pre=82 post=44 differences / 143 cases
           EOF
           diff -u expected.log "$GITHUB_WORKSPACE/grouping-tests.log"
+      - name: Cross-check tie profiles and full blocks against lexicographic ordering
+        run: |
+          set -euo pipefail
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/sort_tests.py" "$GITHUB_WORKSPACE/upstream" | tee "$GITHUB_WORKSPACE/sort-tests.log"
+          cat > counts.log <<'EOF'
+          original: 0 differences / 1123
+          reverse_ties: 1107 differences / 1123
+          reverse_frequency: 1088 differences / 1123
+          EOF
+          diff -u counts.log "$GITHUB_WORKSPACE/sort-tests.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -96,3 +108,4 @@ jobs:
             grouping.log
             grouping-tests.log
             sort.log
+            sort-tests.log
