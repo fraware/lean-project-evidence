@@ -1,0 +1,41 @@
+name: Lean Ethereum P5.5 Rust preparation correspondence
+on:
+  push:
+    branches:
+      - research/ethereum-p55-rust-refinement-20261220
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Emit pinned native VM MIR
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc +1.100.1 -vV
+          cd upstream/formal/Bridge/rustc_vm/vm
+          rustc +1.100.1 --edition=2024 --crate-name=native_vm --crate-type=rlib -C overflow-checks=no -C debug-assertions=no --emit=mir src/lib.rs -o "$GITHUB_WORKSPACE/native.mir"
+          cd "$GITHUB_WORKSPACE"
+          sha256sum native.mir
+          sed -n '/^fn .*prepare(/,/^}/p; /^fn .*prepare::{closure/,/^}/p' native.mir | tee prepare.mir
+          grep '^fn .*prepare' native.mir
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-mir
+          path: '*.mir'
