@@ -44,7 +44,7 @@ def scalarRound (a : KeccakState) (r : UInt64) : KeccakState :=
 
 theorem round_eq (a : KeccakState) (r : UInt64) : scalarRound a r = round a r := by
   have row (i : Nat) : 5 * (i / 5) = i - i % 5 := by omega
-  simp only [scalarRound, linear_eq, round, mod_add, row]
+  simp only [scalarRound, linear_eq, LeanVM.Semantics.Keccak.round, mod_add, row]
 
 def permute (a : KeccakState) := rc.foldl scalarRound a
 
@@ -148,7 +148,8 @@ def pad (len k : Nat) : UInt64 :=
 
 theorem pad_eq (len k : Nat) : pad len k = padLane len k := by
   simp only [pad, padLane]
-  rw [Nat.mod_eq_of_lt (by omega : len % 136 / 8 < 17)] <;> rfl
+  rw [Nat.mod_eq_of_lt (by omega : len % 136 / 8 < 17)]
+  rfl
 
 def sponge (w : Nat → UInt64) (len : Nat) :=
   Scalar.permute (xorRate (blocks w (len / 136))
