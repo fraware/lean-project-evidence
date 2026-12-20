@@ -1,0 +1,71 @@
+{
+  "tested_commit": "2f645ae95f27b7f9e922280d451bd187aff5f15b",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rustc": "1.100.1",
+  "lean": "4.36.0",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50688759051",
+  "job": 156410860422,
+  "artifact": "https://github.com/fraware/lean-project-evidence/actions/runs/50688759051/artifacts/17391776266",
+  "artifact_sha256": "cda2907e09a4e80a0925e58eed275cc74b3006b4d079b70dc22e5c91660687fc",
+  "blobs": {
+    ".github/workflows/ethereum-p58-simulation.yml": "3fb27fa2bfc43b342e036af77391c8de0a330308",
+    "research/ethereum-p5-preparation-refinement-20261219/Simulation.lean": "ab32a3705666074ba01d7e5fa6aebbef8159c812",
+    "research/ethereum-p5-preparation-refinement-20261219/BlockVM.lean": "389020cbf5a1e580b20851532399977097820893",
+    "research/ethereum-p5-preparation-refinement-20261219/blocks.json": "1023771d5651abedcf13399fd1a524c074fb2031",
+    "research/ethereum-p5-preparation-refinement-20261219/decode58.py": "ec581ed58842c7e9b808a053ca596c4ee1147145",
+    "research/ethereum-p5-preparation-refinement-20261219/Run58.lean": "495d0e81fa5b0c023beba59e376c8a7ade2ad465",
+    "research/ethereum-p5-preparation-refinement-20261219/run58.py": "7ff278e720a2e85a4741f747baa89f8f0bc28da5",
+    "research/ethereum-p5-preparation-refinement-20261219/caller.py": "3806f3f003fae23637f762d90804b77127dda177",
+    "research/ethereum-p5-preparation-refinement-20261219/deletions.py": "127a5a447f5fe359eeaf3b757275808de2796209"
+  },
+  "audit_count": 96,
+  "axioms": [
+    "'P58.segment' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.span_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.run_add' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.simulation' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.cost_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.finish' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.unique' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.execution' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.wrong_edge' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P58.good_edge' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "graph": [
+    "normal blocks 41 successor slots 45",
+    "isolated successor edits observed 45",
+    "checked returns 131 total transitions 22340",
+    "{'unrecognized instructions': 46, 'unknown terminator': 28, 'empty block': 13, 'incomplete coverage': 3}",
+    "checked returns 131 modeled block visits 134804"
+  ],
+  "mir": [
+    "009ebbd3751c1f14c8323752483b50993df967f1ece2c0a4ea6eb088b063d4ab  evidence/native.mir",
+    "da4b9aa5a3bb077f67accb52643658e0cfc496a9f99d304c9a9ff6369b124557  evidence/prepare.mir"
+  ],
+  "cases": 131,
+  "compiled": [
+    ". rlib ed2ffa2ca0d0fe431d126782b2086a305e994c5e8d1f053eaca6dd44f079cafb probe 4d266cc5151994425d5b1eacfbbe3002ac07f1037f41bf0c3e2ea3c395d76445 differences 0",
+    "shift rlib 63aa3fd0d59b085590afa2d47a31514d82d39127f3e132db119b34589e18a3e7 probe f634f2c3748a3ec88185cac45964b1e4bd5e7562ebf3c1bdf3d1d155e21c1104 differences 86",
+    "skipWord rlib dcc6b5c230e10b370a372df3e6ee0133900dfa77dabf67a22733d41236017adc probe a7f8d5e035b87ffd4793787cc23e52971bb034297ad6e48dd73b6a62718face7 differences 126",
+    "tag rlib 900954655f1e9f9c93c052f3281c88f71636abf139ebc9eb6416f162f3a94c02 probe af4d80da6f9707691498497b38e7d720fe8c98ed4754ac7226a44f4a89740158 differences 131",
+    "seed rlib 7e966b02170934d4e224c1d47dc155856cef3130052649deeef18c661b075492 probe 7a15b162e672e2150cca68e8dc8ae68844e3bd9c2fc96e79df9e29265ed66cee differences 122",
+    "xor rlib bd2ec7e18b627c9016e2141f3cb429ee1d3897d3384c77c2c684afa5e1c2ad1b probe 99f55daf1f8de6653220aaf97b441584f8d86df7bfa33f8cd7133e55a1b4d3a6 differences 0"
+  ],
+  "optimized": [
+    "original: 0 differences / 131 vectors",
+    "iv: 131 differences / 131 vectors",
+    "zero: 126 differences / 131 vectors",
+    "ties: 36 differences / 131 vectors",
+    "packing: 86 differences / 131 vectors",
+    "chunk: 2 differences / 131 vectors"
+  ],
+  "iv": [
+    "original: 0 differences / 68",
+    "tag: 68 differences / 68",
+    "truncate: 59 differences / 68",
+    "carry: 59 differences / 68",
+    "sha3: 68 differences / 68"
+  ],
+  "scope": "Simulation of P57 by a specialized value-level block interpreter. Manual opcode semantics, shared library abstractions and trusted decoding."
+}
