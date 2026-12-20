@@ -1,0 +1,174 @@
+{
+  "hash": [
+    "_72 = const false;",
+    "_71 = const false;",
+    "_2 = PtrMetadata(copy _1);",
+    "_7 = Add(copy _2, const 2_usize);",
+    "_9 = Mul(const 8_usize, copy _2);",
+    "_8 = Add(const 9_usize, move _9);",
+    "_10 = {closure@src/program.rs:133:78: 133:81} { bytecode: copy _1 };",
+    "_6 = keccak256_words::<{closure@src/program.rs:133:78: 133:81}>(move _7, move _8, move _10) -> [return: bb1, unwind continue];"
+  ],
+  "copyIV": [
+    "_5 = &_6;",
+    "_4 = move _5 as &[u64] (PointerCoercion(Unsize, Implicit));",
+    "_3 = alloc::slice::<impl [u64]>::to_vec(move _4) -> [return: bb2, unwind continue];"
+  ],
+  "pushLength": [
+    "_12 = &mut _3;",
+    "_13 = copy _2 as u64 (IntToInt);",
+    "_11 = Vec::<u64>::push(move _12, move _13) -> [return: bb3, unwind: bb42];"
+  ],
+  "chunkBlocks": [
+    "_16 = Shl(const 1_usize, const program::BLOCK_LOG);",
+    "_15 = core::slice::<impl [u64]>::chunks(copy _1, move _16) -> [return: bb4, unwind: bb42];"
+  ],
+  "intoBlocks": [
+    "_14 = <Chunks<'_, u64> as IntoIterator>::into_iter(move _15) -> [return: bb5, unwind: bb42];"
+  ],
+  "initBlocks": [
+    "_17 = move _14;",
+    "goto -> bb6;"
+  ],
+  "nextBlock": [
+    "_19 = &mut _17;",
+    "_18 = <Chunks<'_, u64> as Iterator>::next(copy _19) -> [return: bb7, unwind: bb42];"
+  ],
+  "caseBlock": [
+    "_20 = discriminant(_18);",
+    "switchInt(move _20) -> [0: bb10, 1: bb9, otherwise: bb8];"
+  ],
+  "impossible": [
+    "unreachable;"
+  ],
+  "newMap": [
+    "_21 = copy ((_18 as Some).0: &[u64]);",
+    "_22 = BTreeMap::<u64, Vec<u64>>::new() -> [return: bb11, unwind: bb42];"
+  ],
+  "ret": [
+    "_0 = move _3;",
+    "return;"
+  ],
+  "iterBlock": [
+    "_72 = const true;",
+    "_26 = core::slice::<impl [u64]>::iter(copy _21) -> [return: bb12, unwind: bb47];"
+  ],
+  "enumerate": [
+    "_25 = <core::slice::Iter<'_, u64> as Iterator>::enumerate(move _26) -> [return: bb13, unwind: bb47];"
+  ],
+  "filterRows": [
+    "_24 = <Enumerate<core::slice::Iter<'_, u64>> as Iterator>::filter::<{closure@src/program.rs:137:66: 137:79}>(move _25, const ZeroSized: {closure@src/program.rs:137:66: 137:79}) -> [return: bb14, unwind: bb47];"
+  ],
+  "intoRows": [
+    "_23 = <Filter<Enumerate<core::slice::Iter<'_, u64>>, {closure@src/program.rs:137:66: 137:79}> as IntoIterator>::into_iter(move _24) -> [return: bb15, unwind: bb47];"
+  ],
+  "initRows": [
+    "_27 = move _23;",
+    "goto -> bb16;"
+  ],
+  "nextRow": [
+    "_29 = &mut _27;",
+    "_28 = <Filter<Enumerate<core::slice::Iter<'_, u64>>, {closure@src/program.rs:137:66: 137:79}> as Iterator>::next(copy _29) -> [return: bb17, unwind: bb47];"
+  ],
+  "caseRow": [
+    "_30 = discriminant(_28);",
+    "switchInt(move _30) -> [0: bb19, 1: bb18, otherwise: bb8];"
+  ],
+  "lookup": [
+    "_31 = copy (((_28 as Some).0: (usize, &u64)).0: usize);",
+    "_70 = no_retag copy (((_28 as Some).0: (usize, &u64)).1: &u64);",
+    "_32 = copy (*_70);",
+    "_36 = &mut _22;",
+    "_35 = BTreeMap::<u64, Vec<u64>>::entry(move _36, copy _32) -> [return: bb20, unwind: bb47];"
+  ],
+  "intoMap": [
+    "_72 = const false;",
+    "_40 = move _22;",
+    "_39 = <BTreeMap<u64, Vec<u64>> as IntoIterator>::into_iter(move _40) -> [return: bb22, unwind: bb47];"
+  ],
+  "getDefault": [
+    "_34 = alloc::collections::btree_map::Entry::<'_, u64, Vec<u64>>::or_default(move _35) -> [return: bb21, unwind: bb47];"
+  ],
+  "pushPosition": [
+    "_37 = copy _31 as u64 (IntToInt);",
+    "_33 = Vec::<u64>::push(copy _34, move _37) -> [return: bb48, unwind: bb47];"
+  ],
+  "collect": [
+    "_38 = <alloc::collections::btree_map::IntoIter<u64, Vec<u64>> as Iterator>::collect::<Vec<(u64, Vec<u64>)>>(move _39) -> [return: bb23, unwind: bb47];"
+  ],
+  "borrowSort": [
+    "_71 = const true;",
+    "_43 = &mut _38;",
+    "_42 = <Vec<(u64, Vec<u64>)> as DerefMut>::deref_mut(move _43) -> [return: bb24, unwind: bb45];"
+  ],
+  "sortKey": [
+    "_41 = alloc::slice::<impl [(u64, Vec<u64>)]>::sort_by_key::<usize, {closure@src/program.rs:141:29: 141:38}>(copy _42, const ZeroSized: {closure@src/program.rs:141:29: 141:38}) -> [return: bb25, unwind: bb45];"
+  ],
+  "countMembers": [
+    "_45 = &mut _3;",
+    "_48 = &_38;",
+    "_47 = Vec::<(u64, Vec<u64>)>::len(move _48) -> [return: bb26, unwind: bb45];"
+  ],
+  "pushCount": [
+    "_46 = move _47 as u64 (IntToInt);",
+    "_44 = Vec::<u64>::push(move _45, move _46) -> [return: bb27, unwind: bb45];"
+  ],
+  "intoEntries": [
+    "_71 = const false;",
+    "_50 = move _38;",
+    "_49 = <Vec<(u64, Vec<u64>)> as IntoIterator>::into_iter(move _50) -> [return: bb28, unwind: bb45];"
+  ],
+  "initEntries": [
+    "_51 = move _49;",
+    "goto -> bb29;"
+  ],
+  "nextEntry": [
+    "_53 = &mut _51;",
+    "_52 = <alloc::vec::IntoIter<(u64, Vec<u64>)> as Iterator>::next(copy _53) -> [return: bb30, unwind: bb41];"
+  ],
+  "caseEntry": [
+    "_54 = discriminant(_52);",
+    "switchInt(move _54) -> [0: bb32, 1: bb31, otherwise: bb8];"
+  ],
+  "countPositions": [
+    "_55 = copy (((_52 as Some).0: (u64, alloc::vec::Vec<u64>)).0: u64);",
+    "_56 = move (((_52 as Some).0: (u64, alloc::vec::Vec<u64>)).1: alloc::vec::Vec<u64>);",
+    "_58 = &mut _3;",
+    "_62 = &_56;",
+    "_61 = Vec::<u64>::len(move _62) -> [return: bb33, unwind: bb40];"
+  ],
+  "dropIter": [
+    "drop(_51) -> [return: bb39, unwind: bb45];"
+  ],
+  "extendPair": [
+    "_60 = move _61 as u64 (IntToInt);",
+    "_59 = [copy _55, move _60];",
+    "_57 = <Vec<u64> as Extend<u64>>::extend::<[u64; 2]>(move _58, move _59) -> [return: bb34, unwind: bb40];"
+  ],
+  "borrowPositions": [
+    "_64 = &mut _3;",
+    "_68 = &_56;",
+    "_67 = <Vec<u64> as Deref>::deref(move _68) -> [return: bb35, unwind: bb40];"
+  ],
+  "chunkPositions": [
+    "_69 = const program::PACKED as usize (IntToInt);",
+    "_66 = core::slice::<impl [u64]>::chunks(copy _67, move _69) -> [return: bb36, unwind: bb40];"
+  ],
+  "mapPack": [
+    "_65 = <Chunks<'_, u64> as Iterator>::map::<u64, {closure@src/program.rs:145:55: 145:61}>(move _66, const ZeroSized: {closure@src/program.rs:145:55: 145:61}) -> [return: bb37, unwind: bb40];"
+  ],
+  "extendWords": [
+    "_63 = <Vec<u64> as Extend<u64>>::extend::<Map<Chunks<'_, u64>, {closure@src/program.rs:145:55: 145:61}>>(move _64, move _65) -> [return: bb38, unwind: bb40];"
+  ],
+  "dropPositions": [
+    "drop(_56) -> [return: bb29, unwind: bb41];"
+  ],
+  "endBlock": [
+    "_71 = const false;",
+    "_72 = const false;",
+    "goto -> bb6;"
+  ],
+  "repeatRows": [
+    "goto -> bb16;"
+  ]
+}
