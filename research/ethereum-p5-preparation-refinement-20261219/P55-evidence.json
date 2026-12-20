@@ -1,0 +1,79 @@
+{
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "tested_commit": "093acea170d19ef7e92eeb389cab393ef439ef51",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50650296128",
+  "job": 156290098259,
+  "artifact": "https://github.com/fraware/lean-project-evidence/actions/runs/50650296128/artifacts/17376555219",
+  "artifact_sha256": "cc605648aab739a8d04da9509d035b1088aa5618fdddcb298c22ca0d55091acb",
+  "blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/RustMir.lean": "f50741dfadf9ffe3d24f46f746e307684edbba13",
+    "research/ethereum-p5-preparation-refinement-20261219/extract.py": "55482a5d4c2a25d850d02973165e85e4ef5a69d7",
+    "research/ethereum-p5-preparation-refinement-20261219/coemit.py": "7d2f4fa71fdbc1efbc98a3f4d3f26e7e11e2aa71",
+    "research/ethereum-p5-preparation-refinement-20261219/prepare.mir.in": "501e8008c345aa5b73feda0992731b9a9bbd0565",
+    ".github/workflows/ethereum-p55-rust.yml": "b0cc13a097b232baf577c5d9f772da22e1daa255"
+  },
+  "rustc": "1.100.1",
+  "lean": "4.36.0",
+  "kernel_reports": [
+    "'P55.parameters' does not depend on any axioms",
+    "'P55.rows_eq' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P55.pack_eq' depends on axioms: [propext, Quot.sound]",
+    "'P55.xor_step' depends on axioms: [propext, Quot.sound]",
+    "'P55.xor_pack' depends on axioms: [propext, Quot.sound]",
+    "'P55.entries_eq' depends on axioms: [propext, Quot.sound]",
+    "'P55.blocks_eq' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P55.iv_eq' depends on axioms: [propext, Quot.sound]",
+    "'P55.refinement' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "mir": [
+    "009ebbd3751c1f14c8323752483b50993df967f1ece2c0a4ea6eb088b063d4ab  evidence/native.mir",
+    "da4b9aa5a3bb077f67accb52643658e0cfc496a9f99d304c9a9ff6369b124557  evidence/prepare.mir"
+  ],
+  "corpus_size": 131,
+  "coemitted": [
+    {
+      "variant": "original",
+      "rlib_sha256": "ed2ffa2ca0d0fe431d126782b2086a305e994c5e8d1f053eaca6dd44f079cafb",
+      "probe_sha256": "4d266cc5151994425d5b1eacfbbe3002ac07f1037f41bf0c3e2ea3c395d76445",
+      "differences": 0
+    },
+    {
+      "variant": "shift",
+      "rlib_sha256": "4bfebf9f43ec382b555608854d350149a23d8bff4ead6d0f6f1cdfb4fcb4c668",
+      "probe_sha256": "f634f2c3748a3ec88185cac45964b1e4bd5e7562ebf3c1bdf3d1d155e21c1104",
+      "differences": 86
+    },
+    {
+      "variant": "skipWord",
+      "rlib_sha256": "8144f1999a616abaee7676f7e1480bb11e4a41eff5f3872b06440bfbcdcbec24",
+      "probe_sha256": "a7f8d5e035b87ffd4793787cc23e52971bb034297ad6e48dd73b6a62718face7",
+      "differences": 126
+    },
+    {
+      "variant": "tag",
+      "rlib_sha256": "56904c504f48e8fccb19ed85d76a464a367b8dca8d3fa4369cdab7942838f27c",
+      "probe_sha256": "af4d80da6f9707691498497b38e7d720fe8c98ed4754ac7226a44f4a89740158",
+      "differences": 131
+    },
+    {
+      "variant": "seed",
+      "rlib_sha256": "a00ac14686b27c197c1750bdc20039d8a19440fa63033dd55ad02e9e62912fb3",
+      "probe_sha256": "7a15b162e672e2150cca68e8dc8ae68844e3bd9c2fc96e79df9e29265ed66cee",
+      "differences": 122
+    },
+    {
+      "variant": "xor",
+      "rlib_sha256": "c4f14c597eb5f4d9c0bd51aa79ba335114bc3c0c8248e98dda50772daba8d747",
+      "probe_sha256": "99f55daf1f8de6653220aaf97b441584f8d86df7bfa33f8cd7133e55a1b4d3a6",
+      "differences": 0
+    }
+  ],
+  "iv": [
+    "original: 0 differences / 68",
+    "tag: 68 differences / 68",
+    "truncate: 59 differences / 68",
+    "carry: 59 differences / 68",
+    "sha3: 68 differences / 68"
+  ],
+  "translation": "Manual functional interpretation of a matched compiler template. No formal compiler or Rust semantics theorem."
+}
