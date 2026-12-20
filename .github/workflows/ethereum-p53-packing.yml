@@ -1,0 +1,97 @@
+name: Lean Ethereum P5.3 native packing
+on:
+  push:
+    branches:
+      - research/ethereum-p53-packing-20261220
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install pinned Lean dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - name: Check grouping on pinned definitions
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          test "$(git -C upstream hash-object formal/Bridge/rustc_vm/vm/src/program.rs)" = c4101770d0c1930c0c6951e3329aa26427d41157
+          test "$(git -C upstream hash-object formal/Bridge/NativeVm/Model/Program/Prepare.lean)" = d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0
+          cp research/ethereum-p5-preparation-refinement-20261219/Grouping.lean upstream/formal/Proofs/lean_vm_asm/
+          cd upstream/formal/Proofs/lean_vm_asm
+          lake build +Bridge.NativeVm.Model.Program.Prepare
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Grouping.olean Grouping.lean 2>&1 | tee "$GITHUB_WORKSPACE/grouping.log"
+          python3 - "$GITHUB_WORKSPACE/grouping.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("lookup_fold", "domain_fold", "domain", "keys_eq", "grouping", "position_fits", "decoded_grouping", "members_eq", "grouped_prepare_eq"):
+              pattern = rf"'P51\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/StableSort.lean" .
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o StableSort.olean StableSort.lean 2>&1 | tee "$GITHUB_WORKSPACE/sort.log"
+          python3 - "$GITHUB_WORKSPACE/sort.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("reference_stable", "stable_unique", "sort_eq", "block_eq", "prepared_eq", "ascending_ties", "stable_of_order", "unstable_witness"):
+              pattern = rf"'P52\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/Packing.lean" .
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Packing.olean Packing.lean 2>&1 | tee "$GITHUB_WORKSPACE/packing.log"
+          python3 - "$GITHUB_WORKSPACE/packing.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("pack_ref", "value_bound", "pack_exact", "read_pack", "slices_eq"):
+              pattern = rf"'P53\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p53-packing
+          path: |
+            grouping.log
+            sort.log
+            packing.log
+            packing-tests.log
