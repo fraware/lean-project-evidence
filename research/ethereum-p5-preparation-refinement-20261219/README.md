@@ -1,6 +1,6 @@
 # P5 — universal native preparation refinement
 
-See [P5.2 stable frequency sorting](STABLE_SORT.md) for the universal sort contract and its limits. See [P5.1 ordered grouping](GROUPING.md) for the universal Lean grouping substitution and its Rust tests. See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
+See [P5.3 packing](PACKING.md) for chunking, packing, counted recovery and implementation tests. See [P5.2 stable frequency sorting](STABLE_SORT.md) for the universal sort contract and its limits. See [P5.1 ordered grouping](GROUPING.md) for the universal Lean grouping substitution and its Rust tests. See [Execution audit](EXECUTION.md) for proof scope, CI results, reproducibility, integration status and open obligations.
 
 ## Pinned baseline
 
@@ -37,7 +37,7 @@ P5.1: Ordered map grouping and its substitution into the complete Lean preparati
 
 P5.2: The stable sort contract implies reference equality for every input. The original Rust call was tested. Its formal library correspondence is open.
 
-P5.3: Prove 8192-word chunking, final partial chunk, positions below 8192, u16/UInt64 conversions, and reverse-fold packing correspondence.
+P5.3: The Lean candidate preserves all prepared words and supports exact counted recovery of every well-formed position stream. The IV uses the reference definition. Formal Rust refinement is open.
 
 P5.4: Prove iv_word and keccak256_words match fiatShamirIv, including tag encoding, truncated final word, padding, integer bounds and the Keccak permutation.
 

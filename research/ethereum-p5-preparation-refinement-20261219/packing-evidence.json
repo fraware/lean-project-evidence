@@ -1,0 +1,50 @@
+{
+  "tested": "173f86a294010d1c3b99189aaf32d04517f891a6",
+  "run": 50646909301,
+  "job": 156279470386,
+  "artifact": 17374552687,
+  "artifact_sha256_reported_by_actions": "563891a7255b1bc3ebd3ec8813d689535935074459412de4bf862aa8fb29d4aa",
+  "blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/PackingVectors.lean": "b0d3d205f61876e357a83f74ac598d0a0b8446c4",
+    "research/ethereum-p5-preparation-refinement-20261219/StableSort.lean": "4bfa27538b0d89c50ed937135dafc22d6344fc93",
+    "research/ethereum-p5-preparation-refinement-20261219/differential.py": "3d87125f3fd67ec07b6c729be38252bd22413606",
+    "research/ethereum-p5-preparation-refinement-20261219/packing_tests.py": "e9c73c50c9a1c1c0f1e782595d2075f393e10cf2",
+    "research/ethereum-p5-preparation-refinement-20261219/Packing.lean": "351c30dfec2699118a6cf7f509ae71a2e02c29f5",
+    "research/ethereum-p5-preparation-refinement-20261219/Grouping.lean": "7f95b9147b23c5c124abfad4b302c7bbec22bfe3",
+    "research/ethereum-p5-preparation-refinement-20261219/probe.rs": "f7a0bbb8d38626cf82eb848ff79e881d1d9b040d",
+    ".github/workflows/ethereum-p53-packing.yml": "c91d90d585dbd85cdf9338ebf15dfbafe3eb9a9d"
+  },
+  "leanVM": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rust": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+  "lean": "4.36.0",
+  "kernel_checked": [
+    "P53.pack_ref",
+    "P53.value_bound",
+    "P53.pack_exact",
+    "P53.read_pack",
+    "P53.slices_eq",
+    "P53.stream_roundtrip",
+    "P53.encode_eq",
+    "P53.entry_bounds",
+    "P53.entry_roundtrip",
+    "P53.member_count_exact",
+    "P53.block_eq",
+    "P53.prepare_eq",
+    "P53.candidate_eq",
+    "P53.packed_length",
+    "P53.raw_count_exact",
+    "P53.count_needed",
+    "P53.local_offset"
+  ],
+  "assumptions": "Lean algorithm substitution with reference IV. Sort contract required by prepare_eq, discharged for the Lean candidate. Raw count recovery assumes length below 2^64.",
+  "universal_rust_refinement": "open",
+  "differences": {
+    "cases": 167,
+    "original": 0,
+    "order": 114,
+    "shift": 114,
+    "width": 37,
+    "count": 156,
+    "boundary": 15
+  }
+}
