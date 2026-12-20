@@ -91,6 +91,7 @@ theorem sort_eq (xs ys : List Entry) (h : Stable freq xs ys) :
   apply List.map_mergeSort
   intro a _ b _
   apply Bool.eq_iff_iff.mpr
+  simp only [decide_eq_true_eq]
   simp [freq, P51.decode]
 
 theorem block_eq (xs : List UInt64) (h : xs.length ≤ 8192) (ys : List Entry)
@@ -160,7 +161,11 @@ theorem unstable_witness :
   · intro hs
     have := hs.ties 1
     simp [freq] at this
-  · decide
+  · intro h
+    have hs := reference_stable freq ([(1, [0]), (2, [1])] : List Entry)
+    rw [← h] at hs
+    have := hs.ties 1
+    simp [freq] at this
 
 end P52
 #print axioms P52.reference_stable
