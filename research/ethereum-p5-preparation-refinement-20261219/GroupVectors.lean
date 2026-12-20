@@ -14,4 +14,8 @@ def main : IO Unit := do
       xs := xs.push n.toUInt64
     let groups := (P51.collect xs.toList).toList
     let words := groups.flatMap fun (k, ps) => toString k :: toString ps.length :: ps.map toString
-    IO.println (String.intercalate " " (toString groups.length :: words))
+    let sorted := P51.members xs.toList
+    let after := sorted.flatMap fun (k, ps) => toString k :: toString ps.length :: ps.map toString
+    let first := String.intercalate " " (toString groups.length :: words)
+    let second := String.intercalate " " (toString sorted.length :: after)
+    IO.println (first ++ "|" ++ second)

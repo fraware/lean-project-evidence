@@ -1,9 +1,22 @@
 use std::collections::BTreeMap;
 use std::io::{self, BufRead};
 
-fn groups(block: &[u64]) -> Vec<(u64, Vec<u64>)> {
+type Entries = Vec<(u64, Vec<u64>)>;
+
+fn groups(block: &[u64]) -> (Entries, Entries) {
     // INSERT_PINNED_LOOP
-    members
+    let ordered = members.clone();
+    // INSERT_PINNED_SORT
+    (ordered, members)
+}
+
+fn encode(rows: Entries) -> String {
+    let mut words = vec![rows.len() as u64];
+    for (key, positions) in rows {
+        words.extend([key, positions.len() as u64]);
+        words.extend(positions);
+    }
+    words.iter().map(u64::to_string).collect::<Vec<_>>().join(" ")
 }
 
 fn main() -> io::Result<()> {
@@ -13,13 +26,8 @@ fn main() -> io::Result<()> {
             .map(str::parse::<u64>)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-        let rows = groups(&block);
-        let mut words = vec![rows.len() as u64];
-        for (key, positions) in rows {
-            words.extend([key, positions.len() as u64]);
-            words.extend(positions);
-        }
-        println!("{}", words.iter().map(u64::to_string).collect::<Vec<_>>().join(" "));
+        let (ordered, sorted) = groups(&block);
+        println!("{}|{}", encode(ordered), encode(sorted));
     }
     Ok(())
 }

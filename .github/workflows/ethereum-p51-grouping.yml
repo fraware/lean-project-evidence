@@ -67,7 +67,7 @@ jobs:
           fi
           grep -E 'error: unsolved goals|error: Type mismatch' "$GITHUB_WORKSPACE/wrong-order.log"
           grep -F '::' "$GITHUB_WORKSPACE/wrong-order.log"
-      - name: Compare original pre-sort loop with Lean
+      - name: Compare original grouping loop and stable sort with Lean
         run: |
           set -euo pipefail
           rustup toolchain install 1.100.1 --profile minimal
