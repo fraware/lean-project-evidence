@@ -8,16 +8,16 @@ permissions:
   contents: read
   actions: read
 jobs:
-  native:
+  independent:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
-      - name: Checkout evidence branch
+      - name: Checkout research-only theorem
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
 
-      - name: Checkout the exact upstream Rust and native-VM source revision
+      - name: Checkout exact upstream memory model
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: leanEthereum/leanVM
@@ -25,128 +25,52 @@ jobs:
           path: upstream
           persist-credentials: false
 
-      - name: Install original pinned Rust toolchain and ELF tools
-        shell: bash
+      - name: Verify Kani distribution
         run: |
           set -euo pipefail
-          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
-          rustup toolchain install 1.100.1 --profile minimal
-          rustup component add llvm-tools --toolchain 1.100.1
-
-      - name: Apply exact fail-closed caller patch and preserve diff
-        shell: bash
+          v=0.68.0
+          tarball=kani-$v-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/model-checking/kani/releases/download/kani-$v/$tarball" -o "$tarball"
+          echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  $tarball" | sha256sum -c
+          cargo install --locked kani-verifier --version "=$v"
+          kani setup --use-local-bundle "$PWD/$tarball"
+          kani --version
+      - name: Verify original source slices
         run: |
           set -euo pipefail
-          python3 research/ethereum-p4-bound-program-caller-20261219/patch_caller.py \
-            --upstream upstream
-          git -C upstream diff --check
-          git -C upstream diff -- bindings/rust/src/aggregate.rs \
-            > p4-linked-review.patch
-          test -s p4-linked-review.patch
-
-          python3 research/ethereum-p5-preparation-refinement-20261219/observe510.py upstream/bindings research/ethereum-p4-bound-program-caller-20261219/
-          git -C upstream diff > observed.patch
-      - name: Rebuild original linked native library with patched caller
-        shell: bash
+          source=upstream/formal/Bridge/rustc_vm/vm/src/program.rs
+          test "$(git hash-object "$source")" = c4101770d0c1930c0c6951e3329aa26427d41157
+          python3 research/ethereum-p5-preparation-refinement-20261219/make_symbolic.py "$source" symbolic
+          cd symbolic
+          sha256sum *.rs
+          kani scalar.rs > scalar.log 2>&1 || { tail -60 scalar.log; exit 1; }
+          tail -25 scalar.log
+          if kani altered.rs --harness packing > altered.log 2>&1; then exit 1; fi
+          tail -24 altered.log
+          grep -F 'Failed Checks: "lane polynomial"' altered.log
+          grep -F '6 successfully verified harnesses, 0 failures' scalar.log
+          grep 'cover properties satisfied' scalar.log
+          test "$(grep -c 'cover properties satisfied' scalar.log)" = 6
+          awk '/cover properties satisfied/ { if ($2 != $4) bad=1; total += $4 }
+               END { exit (bad || total != 9) }' scalar.log
+          timeout 300 kani stages.rs > stages.log 2>&1 || { tail -45 stages.log | cut -c1-200; exit 1; }
+          grep -F '3 successfully verified harnesses, 0 failures' stages.log
+          grep 'cover properties satisfied' stages.log
+          awk '/cover properties satisfied/ { if ($2 != $4) bad=1; total += $4 }
+               END { exit (bad || total != 9) }' stages.log
+          if kani bad_order.rs --harness grouping > bad_order.log 2>&1; then exit 1; fi
+          grep -F 'Failed Checks: "group invariant"' bad_order.log
+      - name: Extended two-word caller experiment
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: symbolic
         run: |
           set -euo pipefail
-          cd upstream/bindings
-          export RAYON_NUM_THREADS=2 LEANVM_TIER=base CARGO_INCREMENTAL=0
-          cargo +1.100.1 build --release --locked -p lean-pq-native
-          test -s target/release/liblean_pq_native.so
-          nm -an target/release/liblean_pq_native.so \
-            | grep -F '__leanvm_proved_vm_verify'
-          sha256sum target/release/liblean_pq_native.so \
-            | tee "$GITHUB_WORKSPACE/p4-elf-sha256.txt"
-
-      - name: Fetch previously verified upstream linked ELF checkers
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          repository: leanEthereum/leanVM
-          run-id: 50411596561
-          name: check-linked-elf-vm-bins
-          github-token: ${{ github.token }}
-          path: checked-tools
-
-      - name: Confirm checker artifact contents
-        shell: bash
-        run: |
-          set -euo pipefail
-          find checked-tools -maxdepth 7 -type f -print | sort
-          find checked-tools -type f -name 'check-linked-elf-vm-x64' -print | grep -q .
-          echo "PASS: pinned upstream linked-ELF checker binaries retrievable"
-      - name: Match the proved ELF image and reject one instruction mutation
-        shell: bash
-        run: |
-          set -euo pipefail
-          checker=checked-tools/check-linked-elf-vm-x64
-          binary=upstream/bindings/target/release/liblean_pq_native.so
-          chmod +x "$checker"
-          "$checker" "$binary" 2>&1 | tee p4-elf-original-check.log
-          python3 research/ethereum-p4-bound-program-caller-20261219/mutate_elf_instruction.py \
-            --original "$binary" \
-            --mutated "$RUNNER_TEMP/liblean_pq_native_mutated.so"
-          if "$checker" "$RUNNER_TEMP/liblean_pq_native_mutated.so" \
-              > p4-elf-mutation-check.log 2>&1; then
-            echo "::error::Proved instruction matcher admitted altered verifier"
-            exit 1
-          fi
-          grep -Ei 'mismatch|invalid|fail|error|code|function' p4-elf-mutation-check.log | head -15 || true
-          echo "PASS: patched real linked ELF matches proved instructions; one-byte mutation rejected"
-
-      - name: Download independently prepared canonical aggregation guest
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: lean-ethereum-actual-guest-p1
-          run-id: 50495168217
-          github-token: ${{ github.token }}
-          path: fixtures
-
-      - name: Install GDB to capture the actual patched entry
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v gdb >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq --no-install-recommends gdb
-          fi
-
-      - name: Check full prepared-program identity and acceptance at patched linked entry
-        shell: bash
-        run: |
-          set -euo pipefail
-          export LEANVM_TIER=base RAYON_NUM_THREADS=2
-          export LPE_EXPECTED_PREPARED="$GITHUB_WORKSPACE/fixtures/actual-guest.prepared.u64le"
-          export LPE_CAPTURE="$GITHUB_WORKSPACE/entry.json"
-          export LPE_LINKED_LIBRARY="$GITHUB_WORKSPACE/upstream/bindings/target/release/liblean_pq_native.so"
-          gdb --batch --quiet --nx \
-            -x "$GITHUB_WORKSPACE/observe.py" \
-            --args python3 "$GITHUB_WORKSPACE/upstream/bindings/native/scripts/aggregate-smoke.py" \
-              "$LPE_LINKED_LIBRARY" 2>&1 | tee trace.log
-          for i in 0 1; do
-          python3 research/ethereum-p4-bound-program-caller-20261219/verify_positive_capture.py \
-            --capture entry.$i.json \
-            --prepared fixtures/actual-guest.prepared.u64le \
-            --binary "$LPE_LINKED_LIBRARY"
-          done
-          python3 research/ethereum-p5-preparation-refinement-20261219/audit510.py | tee allocation.log
-          echo "PASS: exact canonical program at real patched ELF entry and accepting execution"
-
-      - name: Archive original/mutated ELF checks and patch provenance
+          timeout 360 kani whole.rs -Z unstable-options --cbmc-args --paths lifo > whole.log 2>&1 || { grep -E 'FAILURE|Failed Checks|unwinding assertion' whole.log | tail -15 || true; tail -36 whole.log | cut -c1-200; exit 1; }
+          tail -26 whole.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: p510-observed
+          name: p510-kani
           path: |
-            p4-linked-review.patch
-            p4-elf-sha256.txt
-            p4-elf-original-check.log
-            p4-elf-mutation-check.log
-            entry.*.json
-            trace.log
-            allocation.log
-            observed.patch
-            observe.py
-          if-no-files-found: warn
-          retention-days: 30
-
+            symbolic/*.rs
+            symbolic/*.log

@@ -21,6 +21,17 @@ def generate(src, dest):
     iterator = one(r"for \(position, &word\) in (block\.iter\(\)\.enumerate\(\)\.filter\([^\n]+\)) \{", prepare)
     sort = one(r"members\.sort_by_key\([^\n]+;", prepare)
     dest.mkdir(exist_ok=True)
+    here = Path(__file__).parent
+    original = (here / "whole.rs.in").read_text()
+    prior = original[original.index("    if a == 0"):original.index("    kani::cover!")]
+    stage = (here / "stages510.rs.in").read_text()
+    stage = stage.replace("@PRIOR@", prior).replace("@ITER@", iterator)
+    stage = stage.replace("@SORT@", sort).replace("@FOLD@", expr)
+    (dest / "stages.rs").write_text(stage)
+    (dest / "rows510.rs").write_bytes((here / "rows510.rs").read_bytes())
+    if stage.count("g.keys[1] < g.keys[0]") != 1:
+        raise ValueError("ordering anchor")
+    (dest / "bad_order.rs").write_text(stage.replace("g.keys[1] < g.keys[0]", "g.keys[1] > g.keys[0]"))
     spec = Path(__file__).with_name("symbolic.rs.in").read_text()
     checks = spec.replace("@FOLD@", expr).replace("@PRED@", pred).replace("@ARGS@", args)
     checks = checks.replace("@ITER@", iterator).replace("@SORT@", sort)
