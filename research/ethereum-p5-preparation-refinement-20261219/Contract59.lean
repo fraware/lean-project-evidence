@@ -30,8 +30,8 @@ theorem members (a b : UInt64) :
   by_cases he : a = b
   · simp [blockMembers, he, hb, List.eraseDups_cons]
   by_cases hl : a < b
-  · simp [blockMembers, z, ha, hb, he, Ne.symm he, hl, (show a ≤ b by omega), List.eraseDups_cons]
-  · have hn : ¬ a ≤ b := by omega
+  · simp [blockMembers, z, ha, hb, he, Ne.symm he, hl, (show a ≤ b from UInt64.le_iff_toNat_le.mpr (Nat.le_of_lt (UInt64.lt_iff_toNat_lt.mp hl))), List.eraseDups_cons]
+  · have hn : ¬ a ≤ b := fun h => he (UInt64.le_antisymm h (UInt64.not_lt.mp hl))
     simp [blockMembers, z, ha, hb, he, Ne.symm he, hl, hn, List.eraseDups_cons]
 
 theorem serialization (a b : UInt64) : blockWords [a,b] = payload a b := by
