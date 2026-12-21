@@ -1,18 +1,9 @@
 import Composition510
+import Checker511
 
 namespace P511
 open P52 (Entry freq Stable)
 open NativeVm.Model
-
-/-- Raw entries are defined by the input, independently of any map implementation.
-    Post-sort entries preserve every payload, frequency order and ascending ties. -/
-structure Contract (xs : List UInt64) (raw sorted : List Entry) : Prop where
-  bound : xs.length ≤ 8192
-  exactRows : raw = P51.entries xs
-  permutation : sorted.Perm raw
-  increasing : sorted.Pairwise (fun a b => freq a ≤ freq b)
-  ties : ∀ n : Nat, (sorted.filter (fun e => freq e == n)).Pairwise
-    (fun a b => a.1 < b.1)
 
 /-- Successful operations only. The view relates a collection to its ordered contents. -/
 structure Ops (M : Type) where
