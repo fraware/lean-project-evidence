@@ -23,22 +23,27 @@ theorem members (a b : UInt64) :
   have z : [a,b].zipIdx = [(a,0), (b,1)] := by rfl
   by_cases ha : a = 0
   · by_cases hb : b = 0
-    · simp [blockMembers, z, ha, hb, List.eraseDups_cons]
-    · simp [blockMembers, z, ha, hb, Ne.symm hb, List.eraseDups_cons]
+    · simp [blockMembers, ha, hb]
+    · simp [blockMembers, ha, hb, Ne.symm hb, List.eraseDups_cons]
   by_cases hb : b = 0
-  · simp [blockMembers, z, ha, hb, Ne.symm ha, List.eraseDups_cons]
+  · simp [blockMembers, ha, hb, Ne.symm ha, List.eraseDups_cons]
   by_cases he : a = b
-  · simp [blockMembers, z, he, hb, List.eraseDups_cons]
+  · simp [blockMembers, he, hb, List.eraseDups_cons]
   by_cases hl : a < b
-  · simp [blockMembers, z, ha, hb, he, Ne.symm he, hl, le_of_lt hl, List.eraseDups_cons]
-  · have hn : ¬ a ≤ b := fun h => he (le_antisymm h (le_of_not_gt hl))
+  · simp [blockMembers, z, ha, hb, he, Ne.symm he, hl, (show a ≤ b by omega), List.eraseDups_cons]
+  · have hn : ¬ a ≤ b := by omega
     simp [blockMembers, z, ha, hb, he, Ne.symm he, hl, hn, List.eraseDups_cons]
 
 theorem serialization (a b : UInt64) : blockWords [a,b] = payload a b := by
   unfold blockWords
   rw [members]
   unfold payload
-  split_ifs <;> simp [packedPositions, chunksOf, packPositions]
+  have c1 : chunksOf packedPositions [0] = [[0]] := by simp [packedPositions, chunksOf]
+  have c2 : chunksOf packedPositions [1] = [[1]] := by simp [packedPositions, chunksOf]
+  have c3 : chunksOf packedPositions [0,1] = [[0,1]] := by simp [packedPositions, chunksOf]
+  split_ifs <;> simp only [List.length_cons, List.length_nil, List.flatMap_cons,
+    List.flatMap_nil, c1, c2, c3, List.map_cons, List.map_nil, List.append_nil,
+    List.cons_append, List.nil_append] <;> rfl
 
 theorem two_words (a b : UInt64) :
     prepare [a,b] = (fiatShamirIv #[a,b]).toList ++ 2 :: payload a b := by

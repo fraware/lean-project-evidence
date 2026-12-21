@@ -9,7 +9,7 @@ mod keccak {
 }
 
 #[kani::proof]
-#[kani::unwind(12)]
+#[kani::unwind(4)]
 fn two_words() {
     let a: u64 = kani::any();
     let b: u64 = kani::any();

@@ -7,6 +7,56 @@ on:
 permissions:
   contents: read
 jobs:
+  independent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Verify Kani distribution
+        run: |
+          set -euo pipefail
+          v=0.68.0
+          tarball=kani-$v-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/model-checking/kani/releases/download/kani-$v/$tarball" -o "$tarball"
+          echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  $tarball" | sha256sum -c
+          cargo install --locked kani-verifier --version "=$v"
+          kani setup --use-local-bundle "$PWD/$tarball"
+          kani --version
+      - name: Verify original source slices
+        run: |
+          set -euo pipefail
+          source=upstream/formal/Bridge/rustc_vm/vm/src/program.rs
+          test "$(git hash-object "$source")" = c4101770d0c1930c0c6951e3329aa26427d41157
+          python3 research/ethereum-p5-preparation-refinement-20261219/make_symbolic.py "$source" symbolic
+          cd symbolic
+          sha256sum *.rs
+          kani scalar.rs > scalar.log 2>&1 || { tail -60 scalar.log; exit 1; }
+          tail -25 scalar.log
+          if kani altered.rs --harness packing > altered.log 2>&1; then exit 1; fi
+          tail -24 altered.log
+          grep -F 'Failed Checks: "lane polynomial"' altered.log
+          grep -F '4 successfully verified harnesses, 0 failures' scalar.log
+          timeout 480 kani whole.rs > whole.log 2>&1 || { grep -E 'FAILURE|Failed Checks|unwinding assertion' whole.log | tail -15 || true; tail -12 whole.log; exit 1; }
+          tail -26 whole.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p59-kani
+          path: |
+            symbolic/*.rs
+            symbolic/*.log
   mir:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
