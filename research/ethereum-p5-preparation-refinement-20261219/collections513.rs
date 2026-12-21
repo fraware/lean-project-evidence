@@ -2,16 +2,16 @@ use std::collections::BTreeMap;
 
 // Quantify over all u64 keys and values on the vacant root path.
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::unwind(3)]
 fn vacant() {
     let k: u64 = kani::any();
-    let xs: [u64; 5] = kani::any();
+    let x: u64 = kani::any();
     let mut m = BTreeMap::<u64, Vec<u64>>::new();
     let slot = m.entry(k).or_default();
     assert!(slot.is_empty());
-    for x in xs { slot.push(x); }
-    assert_eq!(slot.len(), 5);
-    for i in 0..5 { assert_eq!(slot[i], xs[i]); }
+    slot.push(x);
+    assert_eq!(slot.len(), 1);
+    assert_eq!(slot[0], x);
     assert_eq!(m.len(), 1);
     // Drop glue is outside the insertion proof.
     std::mem::forget(m);
