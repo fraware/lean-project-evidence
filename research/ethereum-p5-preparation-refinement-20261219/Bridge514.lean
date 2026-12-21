@@ -54,7 +54,7 @@ theorem repeated (xs : List Entry) (k j : UInt64) (ps : List UInt64) (ne : j ≠
 
 -- Captures are independent prefixes of the pinned Rust loop.
 def transitions : List (List Entry × UInt64 × List Entry) :=
-  [(case3.2.1,3,case4.2.1), 
+  [(case3.2.1,3,case4.2.1),
    (case15.2.1,15,case16.2.1), (case16.2.1,16,case17.2.1),
    (case17.2.1,17,case18.2.1)]
 
@@ -157,11 +157,11 @@ theorem joined (old : Versions) (id : Nat) (b : Buffer) (prior : View)
     (i : Nat) (bound : prior i ≤ old.last i) (hi : i < b.words.length) :
     reader old id b prior i = old.last i + 1 := by
   simp [reader, receive, packetFor, quoted512, fill, hi]
-  <;> omega
+  omega
 
 theorem latest (old : Versions) (b : Buffer) (i : Nat) (hi : i < b.words.length) :
     (fill old b).versions.value i ((fill old b).versions.last i) = b.words[i] := by
-  simp [fill, hi, List.getElem?_eq_getElem hi]
+  simp [fill, hi]
 
 -- Memory realization stays external. The read timestamp is computed by
 -- the successful acquire, with no supplied release flag or snapshot proof.
@@ -238,6 +238,67 @@ theorem counts {n m : Nat} (hn : n < 2^64) (hm : m < 2^64)
   rwa [UInt64.toNat_ofNat', UInt64.toNat_ofNat', Nat.mod_eq_of_lt hn,
     Nat.mod_eq_of_lt hm] at he
 
+-- Reconstruct a post-state log matching every sampled atomic word.
+theorem sampled {ws : List Nat} (old : Versions) (id : Nat) (h : Samples g ops s ws z) :
+    ∃ log : List (Event × Local), ws = word s :: log.map (fun a => word a.2) ∧
+      log.foldl (tick old id) (mirror old id s) = mirror old id z := by
+  induction h with
+  | endAt => exact ⟨[], rfl, rfl⟩
+  | @next a m t ev rest step _ ih =>
+    obtain ⟨log, he, hr⟩ := ih
+    refine ⟨(ev,m) :: log, by simp [he], ?_⟩
+    change log.foldl (tick old id) (advance old id (mirror old id a) ev m) = _
+    rw [follows old id step]
+    exact hr
+
+theorem contention (g : Guest) (o : Ops M) (first last : Buffer)
+    (lf : Layout g first) (wf : first.words = P511.prepare o g.code)
+    (ll : Layout g last) (wl : last.words = P511.prepare o g.code)
+    (old : Versions) (id : Nat) (prior : View) :
+    ∃ log : List (Event × Local), observed512 = 3 :: log.map (fun a => word a.2) ∧
+      loadPacket prior (log.foldl (tick old id) .empty) =
+        some (packetFor old id last, reader old id last prior) := by
+  obtain ⟨log, he, hr⟩ := sampled old id (P512.replay g o first last lf wf ll wl)
+  refine ⟨log, he, ?_⟩
+  change loadPacket prior (log.foldl (tick old id) (mirror old id (.free false))) = _
+  rw [hr]
+  rfl
+
+-- All ten slots read from the actual upstream predicate.
+def readWire (m : Mem 64) (ctx : UInt64) : Option Wire := do
+  let p ← wordView m (wd ctx 0)
+  let n ← wordView m (wd ctx 1)
+  let a ← wordView m (wd ctx 2)
+  let l ← wordView m (wd ctx 3)
+  let x ← wordView m (wd ctx 4)
+  let y ← wordView m (wd ctx 5)
+  let z ← wordView m (wd ctx 6)
+  let t ← wordView m (wd ctx 7)
+  let d ← wordView m (wd ctx 8)
+  let c ← wordView m (wd ctx 9)
+  return ⟨p,n,a,l,#v[x,y,z,t],d,c⟩
+
+theorem context {m : Mem 64} {ctx : UInt64} {a : NativeVm.Entry.Areas}
+    {proof : List UInt8} {result : List UInt64} {pub : Vector UInt64 4}
+    (h : NativeVm.Entry.EntryPre m ctx a proof result pub) :
+    readWire m ctx = some (wire a proof result pub) := by
+  have v : #v[pub[0],pub[1],pub[2],pub[3]] = pub := by
+    apply Vector.ext
+    intro i hi
+    have hc : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+    rcases hc with rfl | rfl | rfl | rfl <;> rfl
+  unfold readWire
+  rw [h.proofPtr, h.proofLen, h.programPtr, h.programLen, h.workPtr, h.workCount]
+  have h0 : wordView m (wd ctx 4) = some pub[0] := h.pubWords 0 (by decide)
+  have h1 : wordView m (wd ctx 5) = some pub[1] := h.pubWords 1 (by decide)
+  have h2 : wordView m (wd ctx 6) = some pub[2] := h.pubWords 2 (by decide)
+  have h3 : wordView m (wd ctx 7) = some pub[3] := h.pubWords 3 (by decide)
+  rw [h0,h1,h2,h3]
+  change some (Wire.mk a.proof proof.length.toUInt64 a.program result.length.toUInt64
+    #v[pub[0],pub[1],pub[2],pub[3]] a.work a.workCount) = _
+  rw [v]
+  rfl
+
 theorem bridge {b : Buffer} {w entry z' : World} {mem : Mem 64}
     {past : List Event} {old : Versions} {prior : View}
     (size : g.code.length ≤ 2^34) (tr : History g ops (.free false) past (.complete b))
@@ -248,11 +309,14 @@ theorem bridge {b : Buffer} {w entry z' : World} {mem : Mem 64}
     (result : List UInt64) (pub : Vector UInt64 4)
     (he : NativeVm.Entry.EntryPre entry.mem ctx areas proof result pub)
     (p d : Pointer) (work : UInt64) (out : Origins)
-    (ok : bind ⟨p,⟨w.next,b.base⟩,d⟩ proof.length b.words.length pub work
-      (wire areas proof result pub) = some out) :
+    (ok : (readWire entry.mem ctx).bind
+      (bind ⟨p,⟨w.next,b.base⟩,d⟩ proof.length b.words.length pub work) = some out) :
     out.program.generation = w.next ∧ areas.proof = p.addr ∧ areas.work = d.addr ∧
     areas.workCount = work ∧ result = NativeVm.Model.prepare g.code ∧
     Sealed b w.next (projectHeap z') := by
+  rw [context he] at ok
+  change bind ⟨p,⟨w.next,b.base⟩,d⟩ proof.length b.words.length pub work
+    (wire areas proof result pub) = some out at ok
   obtain ⟨eq, rfl⟩ := retained.mp ok
   have hv := (retention size tr rfl rfl (.nil _)).1
   have len := hv.1.2.2.2.1
@@ -279,5 +343,8 @@ theorem bridge {b : Buffer} {w entry z' : World} {mem : Mem 64}
 #print axioms reject_edit
 #print axioms address_only
 #print axioms counts
+#print axioms sampled
+#print axioms contention
+#print axioms context
 #print axioms bridge
 end P514

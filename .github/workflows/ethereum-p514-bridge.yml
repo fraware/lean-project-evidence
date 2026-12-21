@@ -32,6 +32,7 @@ jobs:
           test "$(git hash-object "$source")" = c4101770d0c1930c0c6951e3329aa26427d41157
           python3 research/ethereum-p5-preparation-refinement-20261219/generate513.py "$source"
           python3 research/ethereum-p5-preparation-refinement-20261219/install514.py semantic
+          cmp semantic/src/bridge514.rs research/ethereum-p5-preparation-refinement-20261219/bridge514.rs
           cd semantic
           rustup toolchain install 1.100.1 --profile minimal
           cargo +1.100.1 run --offline --release > Captured513.lean
@@ -161,6 +162,7 @@ jobs:
           python3 research/ethereum-p5-preparation-refinement-20261219/instrument512.py upstream
           python3 research/ethereum-p5-preparation-refinement-20261219/install514.py native
           cp upstream/bindings/proved_vm/src/bridge514.rs .
+          cmp upstream/bindings/proved_vm/src/bridge514.rs research/ethereum-p5-preparation-refinement-20261219/bridge514.rs
           git -C upstream diff > observed.patch
           cp upstream/bindings/proved_vm/src/audit512.rs .
       - name: Rebuild original linked native library with patched caller
@@ -669,7 +671,7 @@ jobs:
           log = open(sys.argv[1]).read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in "occupied unrelated keys repeated captured observed_frame follows replay released joined latest retained reject_edit address_only counts bridge".split():
+          for name in "occupied unrelated keys repeated captured observed_frame follows replay released joined latest retained reject_edit address_only counts sampled contention context bridge".split():
               matches = re.findall(rf"'P514\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("bad axiom report "+name)
