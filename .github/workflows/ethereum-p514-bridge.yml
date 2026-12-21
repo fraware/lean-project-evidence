@@ -662,6 +662,19 @@ jobs:
                   raise SystemExit("bad axiom report "+name)
               print("PASS KERNEL P513", name, matches)
           PY
+          cp "$p/Bridge514.lean" .
+          check -o Bridge514.olean Bridge514.lean 2>&1 | tee "$evidence/bridge.log"
+          python3 - "$evidence/bridge.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "occupied unrelated keys repeated captured observed_frame follows replay released joined latest retained reject_edit address_only counts bridge".split():
+              matches = re.findall(rf"'P514\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P514", name, matches)
+          PY
           for test in 'case19.1, case19.2.1.reverse, case19.2.2' 'case19.1, case19.2.1, case19.2.2.reverse' 'case19.1.drop 1, case19.2.1, case19.2.2'; do
             echo 'import Semantics513' > Wrong513.lean
             echo "example : P513.accepts ($test) = true := by decide +kernel" >> Wrong513.lean
