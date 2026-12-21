@@ -34,7 +34,7 @@ jobs:
           cd semantic
           rustup toolchain install 1.100.1 --profile minimal
           cargo +1.100.1 run --offline --release > Captured513.lean
-          sha256sum Captured513.lean
+          echo "4edcca2483d9e84c0ab413c6ec49fa149241665db2e830d10cc25f68067d5054  Captured513.lean" | sha256sum -c
           test "$(wc -l < Captured513.lean)" = 20
           export RUSTUP_TOOLCHAIN=nightly-2026-03-01
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --component miri,rust-src --profile minimal
@@ -51,7 +51,12 @@ jobs:
             for fault in foreign expired integer shared; do
               log="$model-$fault.log"
               if cargo miri run --offline -- "$fault" > "$log" 2>&1; then echo "missed $fault"; exit 1; fi
-              grep -Ei 'error: (Undefined Behavior|unsupported operation)' "$log" | head -3
+              case "$fault" in
+                foreign) grep -F 'beyond the end of the allocation' "$log" ;;
+                expired) grep -F 'has been freed' "$log" ;;
+                shared) grep -Fi 'error: Undefined Behavior:' "$log" | grep -i write ;;
+                integer) grep -F 'error: unsupported operation: integer-to-pointer' "$log" ;;
+              esac
             done
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -95,9 +100,7 @@ jobs:
           set -euo pipefail
           cp research/ethereum-p5-preparation-refinement-20261219/collections513.rs .
           for h in grow entries; do
-            args=()
-            if [[ "$h" = entries ]]; then args=(-Z unstable-options --cbmc-args --paths lifo); fi
-            timeout 480 kani collections513.rs --harness "$h" "${args[@]}" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
+            timeout 480 kani collections513.rs --harness "$h" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
             grep -F 'VERIFICATION:- SUCCESSFUL' "$h.log"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -291,7 +294,7 @@ jobs:
           rustc +1.100.1 -vV
           python3 research/ethereum-p5-preparation-refinement-20261219/generate513.py upstream/formal/Bridge/rustc_vm/vm/src/program.rs
           (cd semantic && cargo +1.100.1 run --offline --release > Captured513.lean)
-          sha256sum semantic/Captured513.lean
+          echo "4edcca2483d9e84c0ab413c6ec49fa149241665db2e830d10cc25f68067d5054  semantic/Captured513.lean" | sha256sum -c
           rustup component add rust-src --toolchain 1.100.1
           src="$(rustc +1.100.1 --print sysroot)/lib/rustlib/src/rust"
           test "$(git hash-object "$src/library/std/src/sys/sync/once/futex.rs")" = 8f17f065669a80c86fe5537061a093324e6c254b
@@ -649,6 +652,13 @@ jobs:
                   raise SystemExit("bad axiom report "+name)
               print("PASS KERNEL P513", name, matches)
           PY
+          for test in 'case19.1, case19.2.1.reverse, case19.2.2' 'case19.1, case19.2.1, case19.2.2.reverse' 'case19.1.drop 1, case19.2.1, case19.2.2'; do
+            echo 'import Semantics513' > Wrong513.lean
+            echo "example : P513.accepts ($test) = true := by decide +kernel" >> Wrong513.lean
+            if check Wrong513.lean > wrong513.log 2>&1; then exit 1; fi
+            grep -i 'false' wrong513.log
+            cat Wrong513.lean wrong513.log >> "$evidence/negative513.log"
+          done
           for i in 0 7 9 11 12; do
             python3 - "$i" "$evidence/Quoted512.lean" > Drift512.lean <<'PY'
           import json, sys

@@ -61,7 +61,7 @@ theorem classes (e : Entry) (xs : List Entry) (n : Nat) :
     next he =>
       by_cases eq : freq e = n
       · have ha : freq a ≠ n := by omega
-        simp [List.filter_cons, ih, ha, eq]
+        simp [ih, ha, eq]
       · simp [List.filter_cons, ih, eq]
 
 theorem stable (xs : List Entry) : P52.Stable freq xs (rank xs) := by
@@ -239,11 +239,11 @@ structure Publication (w : World) (b : Buffer) (mem : Mem 64) where
   prior : View
   msg : Message
   identity : msg.generation = w.next
-  release : msg.release = true
+  release : msg.release = (quoted512.getD 11 0 == 2)
   initialized : ∀ i (hi : i < b.words.length), vs.value i (vs.last i) = b.words[i]
   snapshot : ∀ i, i < b.words.length → msg.front i = vs.last i
   reads : ∀ i, i < b.words.length → ∃ x,
-    Read vs (receive prior msg true) i x ∧ wordView mem (wd b.base i) = some x
+    Read vs (receive prior msg (quoted512.getD 12 0 == 1)) i x ∧ wordView mem (wd b.base i) = some x
 
 theorem acquire {w : World} {b : Buffer} {mem : Mem 64}
     (h : Fresh w b) (pub : Publication w b mem) :
@@ -258,7 +258,8 @@ theorem acquire {w : World} {b : Buffer} {mem : Mem 64}
     simp [projectHeap, ho, loan]
   · intro i hi
     obtain ⟨x, read, hw⟩ := pub.reads i hi
-    have he := visible pub.release (pub.snapshot i hi).symm.le read
+    have hr : pub.msg.release = true := pub.release
+    have he := visible (v := pub.prior) hr (pub.snapshot i hi).symm.le read
     have hx : x = b.words[i] := he.symm.trans (pub.initialized i hi)
     exact hw.trans (congrArg some hx)
 

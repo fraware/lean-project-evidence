@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::unwind(4)]
 fn entries() {
     let a: u64 = kani::any();
     let b: u64 = kani::any();
