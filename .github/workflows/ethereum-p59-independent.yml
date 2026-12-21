@@ -50,7 +50,8 @@ jobs:
           grep -F '6 successfully verified harnesses, 0 failures' scalar.log
           grep 'cover properties satisfied' scalar.log
           test "$(grep -c 'cover properties satisfied' scalar.log)" = 6
-          ! grep -E 'UNSATISFIABLE|UNDETERMINED' scalar.log || exit 1
+          awk '/cover properties satisfied/ { if ($2 != $4) bad=1; total += $4 }
+               END { exit (bad || total != 9) }' scalar.log
       - name: Extended two-word caller experiment
         if: github.event_name == 'workflow_dispatch'
         working-directory: symbolic
