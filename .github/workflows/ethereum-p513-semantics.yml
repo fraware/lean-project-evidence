@@ -99,11 +99,9 @@ jobs:
         run: |
           set -euo pipefail
           cp research/ethereum-p5-preparation-refinement-20261219/collections513.rs .
-          for h in grow selected entries; do
+          for h in grow vacant; do
             echo "Checking $h"
-            args=()
-            if [[ "$h" != grow ]]; then args=(-Z unstable-options --cbmc-args --paths lifo); fi
-            timeout 1350 kani collections513.rs --harness "$h" "${args[@]}" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
+            timeout 360 kani collections513.rs --harness "$h" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
             grep -F 'VERIFICATION:- SUCCESSFUL' "$h.log"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -112,8 +110,7 @@ jobs:
           name: p513-symbolic
           path: |
             grow.log
-            selected.log
-            entries.log
+            vacant.log
   native:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
