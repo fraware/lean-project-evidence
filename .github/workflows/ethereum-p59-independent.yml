@@ -1,0 +1,19 @@
+name: Lean Ethereum P5.9 independent Rust
+on:
+  push:
+    branches:
+      - research/ethereum-p59-independent-rust-20261220
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pins:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Identify published verification toolchains
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for repo in model-checking/kani AeneasVerif/aeneas; do
+            gh api "repos/$repo/releases/latest" --jq '.tag_name, (.assets[] | [.name,.digest,.size] | @tsv)' || echo "No latest release for $repo"
+          done
