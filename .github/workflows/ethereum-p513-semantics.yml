@@ -95,7 +95,9 @@ jobs:
           set -euo pipefail
           cp research/ethereum-p5-preparation-refinement-20261219/collections513.rs .
           for h in grow entries; do
-            timeout 480 kani collections513.rs --harness "$h" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
+            args=()
+            if [[ "$h" = entries ]]; then args=(-Z unstable-options --cbmc-args --paths lifo); fi
+            timeout 480 kani collections513.rs --harness "$h" "${args[@]}" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
             grep -F 'VERIFICATION:- SUCCESSFUL' "$h.log"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -641,7 +643,7 @@ jobs:
           log = open(sys.argv[1]).read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in "checked observed observed_members visible stale owner shared wrong_origin permitted lift_steps acquire composition".split():
+          for name in "permutation ordered classes stable equivalent checked observed observed_members visible stale owner shared wrong_origin permitted lift_steps acquire composition".split():
               matches = re.findall(rf"'P513\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("bad axiom report "+name)

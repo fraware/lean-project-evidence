@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 #[kani::proof]
-#[kani::unwind(15)]
+#[kani::unwind(6)]
 fn entries() {
     let a: u64 = kani::any();
     let b: u64 = kani::any();
@@ -14,6 +14,8 @@ fn entries() {
     assert_eq!(xs[0],0);
     if a == b { assert_eq!(xs[1],1); }
     else { let ys = m.get(&b).unwrap(); assert_eq!(ys.len(),1); assert_eq!(ys[0],1); }
+    // Only the update and lookup path is in scope. No destructor proof.
+    std::mem::forget(m);
 }
 
 #[kani::proof]

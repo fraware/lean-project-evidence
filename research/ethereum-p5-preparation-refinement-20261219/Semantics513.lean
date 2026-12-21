@@ -7,7 +7,82 @@ open NativeRustcVm NativeVm.Transcript
 
 -- Evidence from the actual Rust loop. The check is reduced in the kernel.
 abbrev Observation := List UInt64 × List P52.Entry × List P52.Entry
-def accepts (x : Observation) := P511.check x.1 x.2.1 x.2.2
+-- Structural insertion sort is transparent to kernel reduction.
+-- Its frequency-class stability is proved independently of Rust.
+open P52 (Entry freq)
+def ins (e : Entry) : List Entry → List Entry
+  | [] => [e]
+  | a :: xs => if freq e ≤ freq a then e :: a :: xs else a :: ins e xs
+
+def rank : List Entry → List Entry
+  | [] => []
+  | a :: xs => ins a (rank xs)
+
+theorem permutation (e : Entry) (xs : List Entry) : (ins e xs).Perm (e :: xs) := by
+  induction xs with
+  | nil => exact .refl _
+  | cons a xs ih =>
+    rw [ins]
+    split
+    · exact .refl _
+    · exact (ih.cons a).trans (.swap e a xs)
+
+theorem ordered (e : Entry) (xs : List Entry)
+    (h : xs.Pairwise (fun a b => freq a ≤ freq b)) :
+    (ins e xs).Pairwise (fun a b => freq a ≤ freq b) := by
+  induction xs with
+  | nil => simp [ins]
+  | cons a xs ih =>
+    obtain ⟨le, tail⟩ := List.pairwise_cons.mp h
+    rw [ins]
+    split
+    next he =>
+      refine List.pairwise_cons.mpr ⟨?_, h⟩
+      intro b hb
+      rcases List.mem_cons.mp hb with rfl | hb
+      · exact he
+      · exact Nat.le_trans he (le b hb)
+    next he =>
+      refine List.pairwise_cons.mpr ⟨?_, ih tail⟩
+      intro b hb
+      rcases List.mem_cons.mp ((permutation e xs).mem_iff.mp hb) with rfl | hb
+      · exact Nat.le_of_lt (Nat.lt_of_not_ge he)
+      · exact le b hb
+
+theorem classes (e : Entry) (xs : List Entry) (n : Nat) :
+    (ins e xs).filter (fun a => freq a == n) =
+    (e :: xs).filter (fun a => freq a == n) := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    rw [ins]
+    split
+    · rfl
+    next he =>
+      by_cases eq : freq e = n
+      · have ha : freq a ≠ n := by omega
+        simp [List.filter_cons, ih, ha, eq]
+      · simp [List.filter_cons, ih, eq]
+
+theorem stable (xs : List Entry) : P52.Stable freq xs (rank xs) := by
+  induction xs with
+  | nil => exact ⟨.refl _, by simp [rank], fun _ => rfl⟩
+  | cons a xs ih =>
+    refine ⟨(permutation a (rank xs)).trans (ih.perm.cons a), ordered a _ ih.ordered, ?_⟩
+    intro n
+    rw [rank, classes]
+    simp only [List.filter_cons, ih.ties n]
+
+def accepts (x : Observation) : Bool :=
+  let raw := (P51.collect x.1).toList
+  decide (x.1.length ≤ 8192) && x.2.1 == raw && x.2.2 == rank raw
+
+theorem equivalent (x : Observation) : accepts x = P511.check x.1 x.2.1 x.2.2 := by
+  have eq := P52.stable_unique (stable (P51.collect x.1).toList)
+    (P52.reference_stable freq (P51.collect x.1).toList)
+  unfold accepts P511.check
+  simp only [eq]
+
 def samples : List Observation := [case0, case1, case2, case3, case4, case5, case6, case7, case8, case9, case10, case11, case12, case13, case14, case15, case16, case17, case18, case19]
 
 set_option maxHeartbeats 8000000 in
@@ -16,7 +91,7 @@ theorem checked : samples.all accepts = true := by decide +kernel
 
 theorem observed (x : Observation) (h : x ∈ samples) :
     Contract x.1 x.2.1 x.2.2 :=
-  (check_iff _ _ _).mp ((List.all_eq_true.mp checked) x h)
+  (check_iff _ _ _).mp ((equivalent x).symm.trans ((List.all_eq_true.mp checked) x h))
 
 theorem observed_members (x : Observation) (h : x ∈ samples) :
     x.2.2.map P51.decode = NativeVm.Model.blockMembers x.1 :=
@@ -204,6 +279,11 @@ theorem composition {M : Type} {g : Guest} {ops : Ops M} {s : Local}
   obtain ⟨pre, live⟩ := lift_steps loan before
   exact invocation size tr hc hs initial pre (lift_steps live body).1 ctx areas proof result pub he hp hl
 
+#print axioms permutation
+#print axioms ordered
+#print axioms classes
+#print axioms stable
+#print axioms equivalent
 #print axioms checked
 #print axioms observed
 #print axioms observed_members
