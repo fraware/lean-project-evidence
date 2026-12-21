@@ -2,7 +2,27 @@
 // The upstream iterator, stable key sort and packing expression are spliced in.
 include!("rows510.rs");
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+// Compare words directly. A bytewise memcmp consumes 56 unwind steps for
+// seven words and obscures the actual seven-iteration bound.
+struct Checked<'a>(&'a [u64]);
+
+impl<const N: usize> PartialEq<[u64; N]> for Checked<'_> {
+    fn eq(&self, rhs: &[u64; N]) -> bool {
+        if self.0.len() != N { return false; }
+        for i in 0..N {
+            if self.0[i] != rhs[i] { return false; }
+        }
+        true
+    }
+}
+
+impl PartialEq for Output {
+    fn eq(&self, rhs: &Self) -> bool {
+        self.used == rhs.used && Checked(&self.data) == rhs.data
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
 struct Output {
     data: [u64; 7],
     used: usize,
@@ -26,7 +46,7 @@ fn agrees_with_prior_assertions() {
     let a: u64 = kani::any();
     let b: u64 = kani::any();
     let out = contract(a, b);
-    let body = &out.data[..out.used];
+    let body = Checked(&out.data[..out.used]);
 @PRIOR@
     kani::cover!(a == b && b != 0, "equal");
     kani::cover!(a == 0 && b == 0, "empty");
