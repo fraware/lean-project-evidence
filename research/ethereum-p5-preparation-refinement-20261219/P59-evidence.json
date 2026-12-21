@@ -1,0 +1,59 @@
+{
+  "tested_commit": "3b0b8353c62b0b72f04508f89a0b108e164f417a",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rustc_runtime": "1.100.1",
+  "lean": "4.36.0",
+  "kani": "0.68.0",
+  "cbmc": "6.11.0",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50758924586",
+  "artifacts": {
+    "lean": {
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50758924586/artifacts/17418804850",
+      "sha256": "ae0b6698da350f304c63335b6c16c9d8cba4ba7b97029ec8999c4167830449e1"
+    },
+    "kani": {
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50758924586/artifacts/17419144924",
+      "sha256": "d67e7520a59db0500fde8f85c8fa1207f91bc59658338b384590a84692b806a2"
+    }
+  },
+  "blobs": {
+    ".github/workflows/ethereum-p59-independent.yml": "6a2f3fd81652426744c836e846714b73641a3ba9",
+    "research/ethereum-p5-preparation-refinement-20261219/Contract59.lean": "5a0165b3bd6cfc40bcccad9d64bdfc4cddcfbc13",
+    "research/ethereum-p5-preparation-refinement-20261219/whole.rs.in": "2dc43c73abb6294d2f57bc67ac4459dd7bc8e243",
+    "research/ethereum-p5-preparation-refinement-20261219/make_symbolic.py": "6676f7b16a19a237532c5cb5ce820a6f073808ca",
+    "research/ethereum-p5-preparation-refinement-20261219/symbolic.rs.in": "2feb06962f987636a0ae57b2c8567fb8f1e9a163",
+    "research/ethereum-p5-preparation-refinement-20261219/Pairs59.lean": "08f5479c53f8666e0a7fc49e8713c0ef9fcd37db",
+    "research/ethereum-p5-preparation-refinement-20261219/pairs59.py": "8b9232cedb96b11e1be0e93e58cc59e071adc7aa"
+  },
+  "audit_count": 100,
+  "axioms": [
+    "'P59.members' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P59.serialization' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P59.two_words' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P59.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "pairs": "two-word records 70756 {'zero': 1, 'left_zero': 265, 'right_zero': 265, 'same': 265, 'ascending': 34980, 'descending': 34980}",
+  "harnesses": 6,
+  "cover": [
+    " ** 2 of 2 cover properties satisfied",
+    " ** 1 of 1 cover properties satisfied",
+    " ** 1 of 1 cover properties satisfied",
+    " ** 2 of 2 cover properties satisfied",
+    " ** 1 of 1 cover properties satisfied",
+    " ** 2 of 2 cover properties satisfied"
+  ],
+  "inputs": [
+    "f7d624fbf01221edddce9a00ee73adda4a6b8896dec46bedb2f546425dec3360  altered.rs",
+    "7467e26c6e5da8600d56c88238d0d5721ab62d9823acb62d1ad588e09365f95c  scalar.rs",
+    "e85e087e3b2a6cdfe68b47b9893062c87d8216d03dc8efa484b9c838379eb637  whole.rs"
+  ],
+  "extended": {
+    "result": "inconclusive",
+    "runs": [
+      50756006570,
+      50757088850,
+      50758584724
+    ]
+  },
+  "scope": "Kani checks source fragments. Lean proves an explicit pair contract. Finite comparison excludes IV contents from the pair contract. No universal Rust refinement."
+}
