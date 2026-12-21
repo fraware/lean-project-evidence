@@ -252,6 +252,13 @@ jobs:
           set -euo pipefail
           rustup toolchain install 1.100.1 --profile minimal
           rustc +1.100.1 -vV
+          rustup component add rust-src --toolchain 1.100.1
+          src="$(rustc +1.100.1 --print sysroot)/lib/rustlib/src/rust"
+          test "$(git hash-object "$src/library/std/src/sys/sync/once/futex.rs")" = 8f17f065669a80c86fe5537061a093324e6c254b
+          test "$(git hash-object "$src/library/std/src/sync/once_lock.rs")" = e8e8f869dd0386ca404a0f58d1afde5d2ce41065
+          test "$(git hash-object "$src/library/alloc/src/collections/btree/map.rs")" = 6b74024613deee198d60eb787ccad0e237a0f3b2
+          test "$(git hash-object "$src/library/alloc/src/vec/mod.rs")" = ddc65e17bae0ba0ce91c6d31821557a6247a4062
+          echo 'PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs'
           python3 research/ethereum-p5-preparation-refinement-20261219/extract.py upstream/formal/Bridge/rustc_vm/vm evidence
           sha256sum evidence/*.mir
       - name: Install pinned Lean dependencies
@@ -550,13 +557,15 @@ jobs:
           check -o Checker511.olean Checker511.lean 2>&1 | tee "$evidence/checker.log"
           check Replay511.lean
           check -o Publication511.olean Publication511.lean 2>&1 | tee "$evidence/publication.log"
-          cat "$evidence/checker.log" >> "$evidence/publication.log"
+          cp "$p/Futex511.lean" .
+          check -o Futex511.olean Futex511.lean 2>&1 | tee "$evidence/futex.log"
+          cat "$evidence/checker.log" "$evidence/futex.log" >> "$evidence/publication.log"
           python3 - "$evidence/publication.log" <<'PY'
           import re, sys
           log = open(sys.argv[1], encoding="utf-8").read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in ("check_iff","fold_view","collection","establish","consume","canonical","recover","independent","all_blocks","realized","preservation","trace_safe","pinned","lifetime","acquired","readers","linearize","retry","concurrent_entry"):
+          for name in ("check_iff","fold_view","collection","establish","consume","canonical","recover","independent","all_blocks","realized","preservation","trace_safe","pinned","lifetime","acquired","readers","linearize","retry","concurrent_entry","Futex.visibility","Futex.completed","Futex.simulation","Futex.refine_history","Futex.retention","Futex.early_read_impossible"):
               pattern = rf"'P511\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
               matches = re.findall(pattern, log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
