@@ -2,6 +2,22 @@ use std::collections::BTreeMap;
 
 #[kani::proof]
 #[kani::unwind(4)]
+fn selected() {
+    let a: u64 = kani::any();
+    let b: u64 = kani::any();
+    let mut m = BTreeMap::<u64, Vec<u64>>::new();
+    m.entry(a).or_default().push(0);
+    let at = m.entry(b).or_default();
+    assert_eq!(at.len(), if a == b {1} else {0});
+    at.push(1);
+    if a == b { assert_eq!(at[0],0); assert_eq!(at[1],1); }
+    else { assert_eq!(at[0],1); }
+    assert_eq!(m.len(), if a == b {1} else {2});
+    std::mem::forget(m);
+}
+
+#[kani::proof]
+#[kani::unwind(4)]
 fn entries() {
     let a: u64 = kani::any();
     let b: u64 = kani::any();
