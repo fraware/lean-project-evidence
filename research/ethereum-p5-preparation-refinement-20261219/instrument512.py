@@ -83,7 +83,7 @@ edit(observer, "    entry_ctx = read(ctx_ptr, 80)", """
     for address, size in [(proof_ptr, proof_len), (ctx_ptr, 80), (work_ptr, work_words * 8)]:
         check(address + size <= program_ptr or program_ptr + 9207808 <= address, "capacity overlap")
     entry_ctx = read(ctx_ptr, 80)""")
-edit(observer, "    ret_bp.delete()", """
+edit(observer, "    ret_bp.enabled = False", """
     sealed(program_ptr)
     print("PASS 512 read-only full allocation at entry and return", i)
-    ret_bp.delete()""")
+    ret_bp.enabled = False""")

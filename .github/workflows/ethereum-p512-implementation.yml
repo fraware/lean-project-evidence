@@ -235,7 +235,6 @@ jobs:
           retention-days: 30
 
   mir:
-    needs: native
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -606,6 +605,16 @@ jobs:
             if check Drift512.lean > "$evidence/drift-$i.log" 2>&1; then exit 1; fi
             grep -i 'false' "$evidence/drift-$i.log"
           done
+      - name: Wait for the matching native archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -Fxq p512-observed; then exit 0; fi
+            sleep 10
+          done
+          exit 1
       - name: Fetch this run's collection observations
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
