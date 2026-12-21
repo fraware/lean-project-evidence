@@ -1,0 +1,115 @@
+{
+  "tested_commit": "186daf5c6fe8b2eb5e32e53d4f0cf8fe5ac5bbfe",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rustc_runtime": "1.100.1",
+  "lean": "4.36.0",
+  "kani": "0.68.0",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50788236472",
+  "artifacts": [
+    {
+      "name": "p511-contract",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50788236472/artifacts/17431309328",
+      "sha256": "8c871a008460cddc8d4f4c0d39f1b560fbb5ed6adfb3f266834e0e5077873141"
+    },
+    {
+      "name": "p511-observed",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50788236472/artifacts/17433126042",
+      "sha256": "d46cfa44b6ec6f7a4d58e26f7b54023d692673daf0d72e6579e6fb1cb80c12a5"
+    },
+    {
+      "name": "p510-kani",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50788236472/artifacts/17431503668",
+      "sha256": "ac0b87eb524664a98a78da5a28761deaa33e6418a27d67e3e93c869577bbdd2d"
+    }
+  ],
+  "blobs": {
+    ".github/workflows/ethereum-p511-block-publication.yml": "923874659ce48da0a935aa1d753aa3689b92bd26",
+    "research/ethereum-p5-preparation-refinement-20261219/instrument511.py": "b00513d5198ca0aecd02348bdd509bea4c700ae2",
+    "research/ethereum-p5-preparation-refinement-20261219/check511.py": "bf0310e58023890e114aa660e5e03c6d408932e6",
+    "research/ethereum-p5-preparation-refinement-20261219/validator511.rs": "87e80c8bd9e8080fd3e01dc3c7b8e6f81aa93a45",
+    "research/ethereum-p5-preparation-refinement-20261219/dump511.rs.in": "fa5bec77027667f20151d78241052eb52082897f",
+    "research/ethereum-p5-preparation-refinement-20261219/stress511.rs.in": "2aa09fccf297a21f1bfaaed1b385594a41ed4f46",
+    "research/ethereum-p5-preparation-refinement-20261219/cache511.rs.in": "2c62e91959e589894e7a8d0ab089b9ffdf9ba003",
+    "research/ethereum-p5-preparation-refinement-20261219/Publication511.lean": "1275746e2e60017f0fecc24a141bf4fd2d47b908",
+    "research/ethereum-p5-preparation-refinement-20261219/Checker511.lean": "c2cc8e18e9aefbe66875b1f879051dbb0063c31f",
+    "research/ethereum-p5-preparation-refinement-20261219/Replay511.lean": "76c2a06333e0692635763107940a18f9f8648dbc",
+    "research/ethereum-p5-preparation-refinement-20261219/frames511.py": "738ad775a17d842933ed52f98c038d1510f36807",
+    "research/ethereum-p5-preparation-refinement-20261219/Futex511.lean": "28d70acf64f6a3ee882b7b2e31b899081058182f"
+  },
+  "std_blobs": {
+    "library/std/src/sys/sync/once/futex.rs": "8f17f065669a80c86fe5537061a093324e6c254b",
+    "library/std/src/sync/once_lock.rs": "e8e8f869dd0386ca404a0f58d1afde5d2ce41065",
+    "library/alloc/src/collections/btree/map.rs": "6b74024613deee198d60eb787ccad0e237a0f3b2",
+    "library/alloc/src/vec/mod.rs": "ddc65e17bae0ba0ce91c6d31821557a6247a4062"
+  },
+  "audit_count": 133,
+  "axioms": [
+    "'P511.check_iff' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.fold_view' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.collection' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.establish' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.consume' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.canonical' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.recover' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.independent' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.all_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.realized' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.preservation' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.trace_safe' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.pinned' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.lifetime' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.acquired' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.readers' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.linearize' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.retry' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.concurrent_entry' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.Futex.visibility' depends on axioms: [propext]",
+    "'P511.Futex.completed' depends on axioms: [propext]",
+    "'P511.Futex.simulation' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.Futex.refine_history' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.Futex.retention' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P511.Futex.early_read_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "replay": [
+    "PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs",
+    "checked block 0",
+    "checked block 128",
+    "checked block 256",
+    "checked block 384",
+    "checked block 512",
+    "checked block 640",
+    "checked block 768",
+    "checked block 896",
+    "PASS executable Lean validator on 1024 observed blocks"
+  ],
+  "observations": [
+    "PASS 8193 prefix lengths, 21845 exhaustive cases, 3 extremes",
+    "rejected ties",
+    "rejected zero",
+    "rejected offset",
+    "rejected prepend",
+    "rejected descending",
+    "PASS 1 forced unwind, 1 successful initialization, 16 retained static references, 4096 warm reads",
+    "3abddeb43cb204cdc64acec9f405c81060818fcbbc66df6b6707e145602ee1aa  target/release/liblean_pq_native.so",
+    "TRACE510 alloc 0x7fffe1400040 8388608 0x7fffedc00200 1021460 1150976",
+    "TRACE510 cache 0 0x7fffe1400040 0x7fffe1400040 8388608 0x7ffff7368ee8",
+    "TRACE510 use 0x7ffff7368ee8 0x7fffedc00200 1021460",
+    "TRACE510 cache 1 0x7fffe1400040 0x7fffe1400040 8388608 0x7ffff7368ee8",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "input sha256 11b60dc963d683ceeb15a1182d2088aa1f446f3f9cd4919f3583da8e4938e796 prepared sha256 d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+    "decoded blocks groups positions 1024 161100 2419497",
+    "rejected payload edit 4 header",
+    "rejected payload edit 198 key",
+    "rejected payload edit 199 stable order",
+    "rejected payload edit 200 offset",
+    "both collection stages [1024, 161100, 2419497] 943c651ae3ef1429d68506893fe7403ebd45977c19394852b9999d45e9c9b4c6",
+    "PASS cold/warm [['alloc', 140736972456000, 8388608, 140737182171648, 1021460, 1150976], ['cache', 0, 140736972456000, 140736972456000, 8388608, 140737340935912], ['use', 140737340935912, 140737182171648, 1021460], ['cache', 1, 140736972456000, 140736972456000, 8388608, 140737340935912], ['use', 140737340935912, 140737182171648, 1021460]] five record edits rejected"
+  ],
+  "scope": "Universal for implementations satisfying Ops and histories described by the action relation. Production evidence is finite. No proof of std internals, allocator, compiler or hardware memory ordering.",
+  "native_comparison_runs": [
+    50786203669,
+    50786749265,
+    50788236472
+  ],
+  "comparison_scope": "Native job only. The middle run failed Lean elaboration. The final run checks the corrected proof and all other gates."
+}
