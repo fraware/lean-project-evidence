@@ -15,6 +15,13 @@ def main(root, p4):
     vm = root / "proved_vm/src/lib.rs"
     edit(vm, "    Prepared(native_vm::prepare(bytecode))", """
     let v = native_vm::prepare(bytecode);
+    // Capture input and output in the disposable runner, prior to publication.
+    for (name, data) in [("guest", bytecode), ("allocated", v.as_slice())] {
+        let path = std::path::PathBuf::from(std::env::var_os("LPE_DUMP").unwrap()).join(name);
+        let mut f = std::io::BufWriter::new(std::fs::File::create_new(path).unwrap());
+        for w in data { std::io::Write::write_all(&mut f, &w.to_le_bytes()).unwrap(); }
+        std::io::Write::flush(&mut f).unwrap();
+    }
     eprintln!("TRACE510 alloc {:p} {} {:p} {} {}", bytecode.as_ptr(), bytecode.len(),
               v.as_ptr(), v.len(), v.capacity());
     Prepared(v)""")

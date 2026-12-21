@@ -98,6 +98,22 @@ theorem entry (g : Guest) (b : Buffer) (hsize : g.code.length ≤ 2^34)
   have same := P4CallerBinding.same_range_same_words mem b.base b.words observed hl hm observedAt
   exact same.symm.trans ((P58.execution g.code b.words hsize).mp hv.2)
 
+theorem request_entry (g : Guest) (addr : UInt64) (len : Nat)
+    (cache : Option Buffer) (fresh b : Buffer)
+    (hc : ∀ old, cache = some old → Valid g old)
+    (hf : cache = none → Valid g fresh)
+    (hr : request g addr len cache fresh = some b)
+    (hsize : g.code.length ≤ 2^34)
+    (mem : Mem 64) (ctx : UInt64) (areas : NativeVm.Entry.Areas)
+    (proof : List UInt8) (observed : List UInt64) (pub : Vector UInt64 4)
+    (he : NativeVm.Entry.EntryPre mem ctx areas proof observed pub)
+    (hp : areas.program = b.base) (hl : b.words.length = observed.length)
+    (hm : ∀ i (hi : i < b.words.length), wordView mem (wd b.base i) = some b.words[i]) :
+    addr = g.base ∧ len = g.code.length ∧ observed = NativeVm.Model.prepare g.code := by
+  obtain ⟨ha, hn, hv⟩ := invariant g addr len cache fresh b hc hf hr
+  exact ⟨ha, hn, entry g b hsize hv mem ctx areas proof observed pub he hp hl hm⟩
+
+#print axioms request_entry
 #print axioms contract
 #print axioms pair
 #print axioms reject
