@@ -1,0 +1,85 @@
+use std::collections::BTreeMap;
+use std::sync::{Barrier, OnceLock};
+type Rows = Vec<(u64, Vec<u64>)>;
+
+// Generated from the pinned grouping region. The final before/after rows
+// are exported as Lean literals, with the original input alongside them.
+fn groups(block: &[u64]) -> (Rows, Rows) {
+@LOOP@
+    let raw = members.clone();
+@SORT@
+    (raw, members)
+}
+
+fn payload(rows: &Rows) -> Vec<u64> {
+    let mut out = vec![rows.len() as u64];
+    for (key, ps) in rows {
+        out.extend([*key, ps.len() as u64]);
+        for chunk in ps.chunks(4) {
+            let mut word = 0;
+            for (i,p) in chunk.iter().enumerate() { word |= p << (16*i); }
+            out.push(word);
+        }
+    }
+    out
+}
+
+fn publish(xs: &[u64]) {
+    let cache = OnceLock::new();
+    let gate = Barrier::new(4);
+    let count = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        let workers: Vec<_> = (0..4).map(|_| s.spawn(|| {
+            gate.wait();
+            let v = cache.get_or_init(|| {
+                count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                native_vm::prepare(xs)
+            });
+            let slice = v.as_slice();
+            let origin = slice.as_ptr();
+            let words = [origin.addr(), slice.len()];
+            // Keep the live slice's provenance when decoding the address.
+            let p = origin.with_addr(words[0]);
+            // SAFETY: identical base and exact initialized count, immutable borrow held.
+            let read = unsafe { std::slice::from_raw_parts(p, words[1]) };
+            assert_eq!(read, slice);
+            let (_, sorted) = groups(xs);
+            assert_eq!(&read[5..], payload(&sorted));
+            v
+        })).collect();
+        for w in workers { assert!(std::ptr::eq(w.join().unwrap(), cache.get().unwrap())); }
+    });
+    assert_eq!(count.into_inner(), 1);
+}
+
+// These invalid controls only execute in Miri. They never enter native builds.
+#[cfg(miri)]
+fn control(which: &str) {
+    let data = vec![13_u64, 17];
+    let other = vec![19_u64, 23];
+    let slice = data.as_slice();
+    let base = slice.as_ptr();
+    match which {
+        "foreign" => unsafe { std::hint::black_box(*base.with_addr(other.as_ptr().addr())); },
+        "expired" => { drop(data); unsafe { std::hint::black_box(*base); } },
+        "integer" => unsafe { std::hint::black_box(*(base as usize as *const u64)); },
+        "shared" => unsafe { base.cast_mut().write(0); },
+        _ => panic!("unknown test"),
+    }
+}
+
+fn main() {
+    #[cfg(miri)]
+    if let Some(name) = std::env::args().nth(1) { return control(&name); }
+    let xs = [9,0,3,9,2,7,5,4,8,6,1,11,10,12,13,9,9,9,u64::MAX];
+    publish(&xs);
+    for n in 0..=xs.len() {
+        let block = &xs[..n];
+        let (raw, sorted) = groups(block);
+        let prepared = native_vm::prepare(block);
+        assert_eq!(prepared[4], n as u64);
+        let expected = if n == 0 { vec![] } else { payload(&sorted) };
+        assert_eq!(&prepared[5..], expected);
+        println!("def case{n} : List UInt64 × List (UInt64 × List UInt64) × List (UInt64 × List UInt64) := ({block:?}, {raw:?}, {sorted:?})");
+    }
+}

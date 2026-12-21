@@ -1,0 +1,28 @@
+use std::collections::BTreeMap;
+
+#[kani::proof]
+#[kani::unwind(15)]
+fn entries() {
+    let a: u64 = kani::any();
+    let b: u64 = kani::any();
+    let mut m = BTreeMap::<u64, Vec<u64>>::new();
+    m.entry(a).or_default().push(0);
+    m.entry(b).or_default().push(1);
+    assert_eq!(m.len(), if a == b {1} else {2});
+    let xs = m.get(&a).unwrap();
+    assert_eq!(xs.len(), if a == b {2} else {1});
+    assert_eq!(xs[0],0);
+    if a == b { assert_eq!(xs[1],1); }
+    else { let ys = m.get(&b).unwrap(); assert_eq!(ys.len(),1); assert_eq!(ys[0],1); }
+}
+
+#[kani::proof]
+#[kani::unwind(9)]
+fn grow() {
+    let words: [u64; 5] = kani::any();
+    let mut v = Vec::with_capacity(4);
+    for x in words { v.push(x); }
+    assert_eq!(v.len(), 5);
+    assert!(v.capacity() >= 5);
+    for i in 0..5 { assert_eq!(v[i], words[i]); }
+}

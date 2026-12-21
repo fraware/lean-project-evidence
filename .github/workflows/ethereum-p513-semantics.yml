@@ -1,0 +1,106 @@
+name: Lean Ethereum P5.13 executable semantics
+on:
+  push:
+    branches:
+      - research/ethereum-p513-semantics-20261221
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  interpreter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Evaluate real preparation with strict provenance
+        run: |
+          set -euo pipefail
+          source=upstream/formal/Bridge/rustc_vm/vm/src/program.rs
+          test "$(git hash-object "$source")" = c4101770d0c1930c0c6951e3329aa26427d41157
+          python3 research/ethereum-p5-preparation-refinement-20261219/generate513.py "$source"
+          cd semantic
+          cargo +1.100.1 --version || rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 run --offline --release > Captured513.lean
+          test "$(wc -l < Captured513.lean)" = 20
+          export RUSTUP_TOOLCHAIN=nightly-2026-03-01
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --component miri,rust-src --profile minimal
+          cargo miri setup
+          cargo miri --version | tee version.log
+          for model in stacked tree; do
+            export MIRIFLAGS="-Zmiri-strict-provenance"
+            if [[ "$model" = tree ]]; then export MIRIFLAGS="$MIRIFLAGS -Zmiri-tree-borrows"; fi
+            for seed in 0 1 2; do
+              MIRIFLAGS="$MIRIFLAGS -Zmiri-seed=$seed" cargo miri run --offline > "$model-$seed.log"
+              cmp Captured513.lean "$model-$seed.log"
+              echo "PASS 513 $model $seed"
+            done
+            for fault in foreign expired integer shared; do
+              log="$model-$fault.log"
+              if cargo miri run --offline -- "$fault" > "$log" 2>&1; then echo "missed $fault"; exit 1; fi
+              grep -Ei 'error: (Undefined Behavior|unsupported operation)' "$log" | head -3
+            done
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p513-interpreter
+          path: |
+            semantic/src/
+            semantic/Cargo.*
+            semantic/*.log
+            semantic/Captured513.lean
+  independent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Verify Kani distribution
+        run: |
+          set -euo pipefail
+          v=0.68.0
+          tarball=kani-$v-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/model-checking/kani/releases/download/kani-$v/$tarball" -o "$tarball"
+          echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  $tarball" | sha256sum -c
+          cargo install --locked kani-verifier --version "=$v"
+          kani setup --use-local-bundle "$PWD/$tarball"
+          kani --version
+      - name: Symbolic standard collection operations
+        run: |
+          set -euo pipefail
+          cp research/ethereum-p5-preparation-refinement-20261219/collections513.rs .
+          for h in grow entries; do
+            timeout 480 kani collections513.rs --harness "$h" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
+            grep -F 'VERIFICATION:- SUCCESSFUL' "$h.log"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p513-symbolic
+          path: |
+            grow.log
+            entries.log
