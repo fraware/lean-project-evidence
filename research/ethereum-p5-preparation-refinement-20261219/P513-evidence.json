@@ -1,0 +1,146 @@
+{
+  "tested_commit": "f4179296781ef220b85fa9a00e8b918008185e5d",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50821421880",
+  "lean": "4.36.0",
+  "rust": "1.100.1",
+  "kani": "0.68.0",
+  "miri": "nightly-2026-03-01",
+  "blobs": {
+    ".github/workflows/ethereum-p513-semantics.yml": "b9d75dc4f67d105e228df23683fad0b148589454",
+    "research/ethereum-p5-preparation-refinement-20261219/semantic513.rs.in": "aade737456d49908e674a49c598a220074cec86b",
+    "research/ethereum-p5-preparation-refinement-20261219/generate513.py": "f9c75193879402efec10e47803bd2379b31b9541",
+    "research/ethereum-p5-preparation-refinement-20261219/collections513.rs": "51a3aab0e177331641c019684dabc3c580c446d7",
+    "research/ethereum-p5-preparation-refinement-20261219/Semantics513.lean": "1c99f4913ef914414f21aac5a9a3af239f56a6ce",
+    "research/ethereum-p5-preparation-refinement-20261219/two_key_experiment513.rs": "fcba15ce38d3aec7389b636edbc9f119ad3ac5f2",
+    "research/ethereum-p5-preparation-refinement-20261219/vacant_growth_experiment513.rs": "d726e7e84b262b55433ba635290065762a74402f"
+  },
+  "jobs": [
+    {
+      "name": "interpreter",
+      "id": 156844682639,
+      "result": "success"
+    },
+    {
+      "name": "independent",
+      "id": 156844683223,
+      "result": "success"
+    },
+    {
+      "name": "native",
+      "id": 156844683242,
+      "result": "success"
+    },
+    {
+      "name": "mir",
+      "id": 156844683390,
+      "result": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "p513-contract",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50821421880/artifacts/17447925403",
+      "sha256": "be03a78aa18ab6b6e34882567a425fc9bcb48353486125df70cd32b2a2d8e2f5"
+    },
+    {
+      "name": "p513-observed",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50821421880/artifacts/17446558442",
+      "sha256": "c48b52fe842f69cc908e3622d0048e178e49be818b15897b665fc2d1816cca2a"
+    },
+    {
+      "name": "p513-interpreter",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50821421880/artifacts/17445209119",
+      "sha256": "3543a60bdc0bcf79ed32d3c2427a817d5d6d9311484958ff2dbf2f6b6e417712"
+    },
+    {
+      "name": "p513-symbolic",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50821421880/artifacts/17447221009",
+      "sha256": "af7d5221e64ecd88abb45229eeafbe8c38c933625ebab675a92d78cfa3f77b6d"
+    }
+  ],
+  "capture_sha256": "4edcca2483d9e84c0ab413c6ec49fa149241665db2e830d10cc25f68067d5054",
+  "audit_count": 164,
+  "axioms": [
+    "'P513.permutation' does not depend on any axioms",
+    "'P513.ordered' depends on axioms: [propext, Quot.sound]",
+    "'P513.classes' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.stable' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.equivalent' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.checked' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.observed' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.observed_members' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.visible' depends on axioms: [propext]",
+    "'P513.stale' depends on axioms: [propext]",
+    "'P513.owner' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.shared' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.wrong_origin' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.permitted' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.lift_steps' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.acquire' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P513.composition' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "replay": [
+    "semantic/Captured513.lean: OK",
+    "def observed512 : List Nat := [3, 1, 1, 2, 1, 1, 5, 5, 0, 0]",
+    "PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs",
+    "PASS executable Lean validator on 1024 observed blocks"
+  ],
+  "native": [
+    "7378540cb21179920eaac7c4d46f50c121c489763fd6cd22c7b2c3090bd5a637  target/release/liblean_pq_native.so",
+    "TRACE512 seal 1 0x7fffedc00000 1150976",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "PASS 512 rejected writable control 0",
+    "PASS 512 read-only full allocation at entry and return 0",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS 512 rejected writable control 1",
+    "PASS 512 read-only full allocation at entry and return 1",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "input sha256 11b60dc963d683ceeb15a1182d2088aa1f446f3f9cd4919f3583da8e4938e796 prepared sha256 d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+    "both collection stages [1024, 161100, 2419497] 943c651ae3ef1429d68506893fe7403ebd45977c19394852b9999d45e9c9b4c6",
+    "PASS 512 operations, vacant, occupied, capacity increases 2419497 161100 2258397 255584",
+    "PASS 512 two sealed calls, 15 rejected edits"
+  ],
+  "interpreter": [
+    "Captured513.lean: OK",
+    "miri 0.1.0 (38c0de8dcb 2026-02-28)",
+    "PASS 513 stacked 0",
+    "PASS 513 stacked 1",
+    "PASS 513 stacked 2",
+    "error: Undefined Behavior: memory access failed: attempting to access 8 bytes, but got alloc686+0x6f0 which is at or beyond the end of the allocation of size 16 bytes",
+    "error: Undefined Behavior: memory access failed: alloc686 has been freed, so this pointer is dangling",
+    "error: unsupported operation: integer-to-pointer casts and `ptr::with_exposed_provenance` are not supported with `-Zmiri-strict-provenance`",
+    "error: Undefined Behavior: attempting a write access using <1583> at alloc686[0x0], but that tag only grants SharedReadOnly permission for this location",
+    "PASS 513 tree 0",
+    "PASS 513 tree 1",
+    "PASS 513 tree 2",
+    "error: Undefined Behavior: memory access failed: attempting to access 8 bytes, but got alloc686+0x6f0 which is at or beyond the end of the allocation of size 16 bytes",
+    "error: Undefined Behavior: memory access failed: alloc686 has been freed, so this pointer is dangling",
+    "error: unsupported operation: integer-to-pointer casts and `ptr::with_exposed_provenance` are not supported with `-Zmiri-strict-provenance`",
+    "error: Undefined Behavior: write access through <1544> at alloc686[0x0] is forbidden"
+  ],
+  "symbolic": [
+    "Checking grow",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking vacant",
+    "VERIFICATION:- SUCCESSFUL"
+  ],
+  "scope": "Finite kernel certificates, bounded symbolic checks and conditional timestamp and loan models. No universal Rust or ISA refinement.",
+  "unresolved": [
+    {
+      "run": 50811853704,
+      "reason": "Path exploration of two symbolic keys exhausted its 1350-second budget."
+    },
+    {
+      "run": 50822527812,
+      "reason": "Additional two-key joint solver run received a runner shutdown signal. No verdict."
+    },
+    {
+      "run": 50816119495,
+      "reason": "Combined growth in-place in the map is an experiment outside the audited result."
+    }
+  ]
+}

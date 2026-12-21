@@ -99,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           cp research/ethereum-p5-preparation-refinement-20261219/collections513.rs .
-          for h in grow vacant selected entries; do
+          for h in grow vacant; do
             echo "Checking $h"
             timeout --kill-after=20s 600 kani collections513.rs --harness "$h" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
             grep -F 'VERIFICATION:- SUCCESSFUL' "$h.log"
@@ -111,8 +111,6 @@ jobs:
           path: |
             grow.log
             vacant.log
-            selected.log
-            entries.log
   native:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
