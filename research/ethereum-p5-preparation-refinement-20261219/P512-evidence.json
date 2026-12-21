@@ -1,0 +1,91 @@
+{
+  "tested_commit": "1fc1ad8bfccb3766b3b1f241d30b8cade80825d4",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50805424457",
+  "lean": "4.36.0",
+  "rust": "1.100.1",
+  "kani": "0.68.0",
+  "blobs": {
+    ".github/workflows/ethereum-p512-implementation.yml": "5c2dc0b98aa21582eee1ac6a941276d5f5051600",
+    "research/ethereum-p5-preparation-refinement-20261219/instrument512.py": "69393653cd1434e74e0509b27bb9a4b10f47e7cd",
+    "research/ethereum-p5-preparation-refinement-20261219/allocator512.rs": "0a8d2bac97ce0eab2df10beaf17ee69e3dc75b99",
+    "research/ethereum-p5-preparation-refinement-20261219/audit512.py": "b3bf4067bb524463b76bf765fbcc29695a858887",
+    "research/ethereum-p5-preparation-refinement-20261219/extract512.py": "e3238919b0c86eae22a872e81f2beb68c5f6739c",
+    "research/ethereum-p5-preparation-refinement-20261219/Implementation512.lean": "3de79c66321c103f57c84702d537fd89fb2b5877",
+    "research/ethereum-p5-preparation-refinement-20261219/race512.rs": "cd081ec5b3c7ad0032a2a03176757c38c21e6d53"
+  },
+  "std_blobs": {
+    "library/std/src/sys/sync/once/futex.rs": "8f17f065669a80c86fe5537061a093324e6c254b",
+    "library/std/src/sync/once_lock.rs": "e8e8f869dd0386ca404a0f58d1afde5d2ce41065",
+    "library/alloc/src/collections/btree/map.rs": "6b74024613deee198d60eb787ccad0e237a0f3b2",
+    "library/alloc/src/vec/mod.rs": "ddc65e17bae0ba0ce91c6d31821557a6247a4062",
+    "library/alloc/src/collections/btree/map/entry.rs": "3d5b4cf2b46f11e7560534056b2430425b2ef06d"
+  },
+  "artifacts": [
+    {
+      "name": "p512-contract",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50805424457/artifacts/17438464888",
+      "sha256": "d1381484ab5d936c749f21981404d72b1f81abbc3999e25efc63b19cee7be58d"
+    },
+    {
+      "name": "p512-observed",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50805424457/artifacts/17438519494",
+      "sha256": "70001f011ab4cbfd80e1b6301a03747d9b417c890f0fe1152e026fe43a865c93"
+    },
+    {
+      "name": "p510-kani",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50805424457/artifacts/17438399741",
+      "sha256": "2a8d6421cfa64268b5267e1ae6e69656aea011c79335ca8cd538da25ac008553"
+    }
+  ],
+  "audit_count": 147,
+  "axioms": [
+    "'P512.history' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.replay' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.source' does not depend on any axioms",
+    "'P512.append' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.grouping' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.winner' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.claim' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.enqueue' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.publish' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.poison' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.frame' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.unique_generation' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.protect' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P512.invocation' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "replay": [
+    "def observed512 : List Nat := [3, 1, 1, 2, 1, 1, 5, 5, 0, 0]",
+    "PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs",
+    "PASS executable Lean validator on 1024 observed blocks"
+  ],
+  "native": [
+    "rejected ties",
+    "rejected zero",
+    "rejected offset",
+    "rejected prepend",
+    "rejected descending",
+    "7378540cb21179920eaac7c4d46f50c121c489763fd6cd22c7b2c3090bd5a637  target/release/liblean_pq_native.so",
+    "TRACE512 seal 1 0x7fffedc00000 1150976",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "PASS 512 rejected writable control 0",
+    "PASS 512 read-only full allocation at entry and return 0",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS 512 rejected writable control 1",
+    "PASS 512 read-only full allocation at entry and return 1",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "input sha256 11b60dc963d683ceeb15a1182d2088aa1f446f3f9cd4919f3583da8e4938e796 prepared sha256 d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+    "rejected payload edit 4 header",
+    "rejected payload edit 198 key",
+    "rejected payload edit 199 stable order",
+    "rejected payload edit 200 offset",
+    "both collection stages [1024, 161100, 2419497] 943c651ae3ef1429d68506893fe7403ebd45977c19394852b9999d45e9c9b4c6",
+    "PASS 512 operations, vacant, occupied, capacity increases 2419497 161100 2258397 255584",
+    "PASS 512 two sealed calls, 15 rejected edits"
+  ],
+  "scope": "Conditional Lean theorems and instrumented x86-64 executions. The Rust memory model, std internals and allocator provenance remain open."
+}
