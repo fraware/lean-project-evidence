@@ -1,0 +1,158 @@
+{
+  "tested_commit": "05d1481cd5685613ed977d836024f514b7a42326",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50829370999",
+  "lean": "4.36.0",
+  "rust": "1.100.1",
+  "kani": "0.68.0",
+  "miri": "nightly-2026-03-01",
+  "blobs": {
+    ".github/workflows/ethereum-p514-bridge.yml": "effe9e1113d515a1f54e52b573975e3525bfe3c0",
+    "research/ethereum-p5-preparation-refinement-20261219/collections514.rs": "45c6002eff5730881287f396dc64b531c477e9a1",
+    "research/ethereum-p5-preparation-refinement-20261219/bridge514.rs": "66dc488705c2634f11c1d72217dbe2ec6ecd1219",
+    "research/ethereum-p5-preparation-refinement-20261219/tests514.rs.in": "1204d0597d1a1ddb9e39da7a35665beae7165828",
+    "research/ethereum-p5-preparation-refinement-20261219/install514.py": "e1f901ccd83fd89fcc180a673c3322d994a7b144",
+    "research/ethereum-p5-preparation-refinement-20261219/Bridge514.lean": "a041bbbe6a9b03c29bf468fe73bfd1752b5db85a"
+  },
+  "jobs": [
+    {
+      "name": "interpreter",
+      "id": 156872311294,
+      "result": "success"
+    },
+    {
+      "name": "independent",
+      "id": 156872311759,
+      "result": "success"
+    },
+    {
+      "name": "mir",
+      "id": 156872311910,
+      "result": "success"
+    },
+    {
+      "name": "native",
+      "id": 156872311945,
+      "result": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "p514-contract",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50829370999/artifacts/17448809123",
+      "sha256": "80fe16930430011211de674be5154c1b3088826854a213d4beb41f502f3be7f0"
+    },
+    {
+      "name": "p514-observed",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50829370999/artifacts/17450246795",
+      "sha256": "b75df84ee8450a731f011380dbaa64111503bdc0fcaf47dfa2e0c83ab9558db4"
+    },
+    {
+      "name": "p514-interpreter",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50829370999/artifacts/17449194519",
+      "sha256": "f50d9fe99330c7d5dcbb60a4c796859fcc9f07149d1e167586c6d981508b35c1"
+    },
+    {
+      "name": "p514-symbolic",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50829370999/artifacts/17449732111",
+      "sha256": "8249eeda1af30caff42786349c2e2ff3b92f0c4a295e1f1aeb899ebb0776d00d"
+    }
+  ],
+  "capture_sha256": "4edcca2483d9e84c0ab413c6ec49fa149241665db2e830d10cc25f68067d5054",
+  "audit_count": 183,
+  "axioms": [
+    "'P514.occupied' depends on axioms: [propext]",
+    "'P514.unrelated' depends on axioms: [propext]",
+    "'P514.keys' depends on axioms: [propext]",
+    "'P514.repeated' depends on axioms: [propext]",
+    "'P514.captured' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.observed_frame' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.follows' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.replay' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.released' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.joined' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.latest' depends on axioms: [propext]",
+    "'P514.retained' depends on axioms: [propext, Quot.sound]",
+    "'P514.reject_edit' depends on axioms: [propext, Quot.sound]",
+    "'P514.address_only' depends on axioms: [propext, Quot.sound]",
+    "'P514.counts' depends on axioms: [propext]",
+    "'P514.sampled' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.contention' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.context' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P514.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "replay": [
+    "semantic/Captured513.lean: OK",
+    "def observed512 : List Nat := [3, 1, 1, 2, 1, 1, 5, 5, 0, 0]",
+    "PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs",
+    "PASS executable Lean validator on 1024 observed blocks"
+  ],
+  "native": [
+    "0cad7c95a071bebc87f9612874aea62e8cc78a635fe56d91d53c2bbb9a733cf1  target/release/liblean_pq_native.so",
+    "TRACE510 alloc 0x7fffe04000c0 8388608 0x7fffedc00000 1021460 1150976",
+    "TRACE512 seal 1 0x7fffedc00000 1150976",
+    "TRACE510 cache 0 0x7fffe04000c0 0x7fffe04000c0 8388608 0x7ffff7364b08",
+    "TRACE510 use 0x7ffff7364b08 0x7fffedc00000 1021460",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "TRACE514 typed call 1",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "TRACE510 cache 1 0x7fffe04000c0 0x7fffe04000c0 8388608 0x7ffff7364b08",
+    "TRACE510 use 0x7ffff7364b08 0x7fffedc00000 1021460",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "TRACE514 typed call 1",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "PASS 512 rejected writable control 0",
+    "PASS 512 read-only full allocation at entry and return 0",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS 512 rejected writable control 1",
+    "PASS 512 read-only full allocation at entry and return 1",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "input sha256 11b60dc963d683ceeb15a1182d2088aa1f446f3f9cd4919f3583da8e4938e796 prepared sha256 d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+    "both collection stages [1024, 161100, 2419497] 943c651ae3ef1429d68506893fe7403ebd45977c19394852b9999d45e9c9b4c6",
+    "PASS 512 operations, vacant, occupied, capacity increases 2419497 161100 2258397 255584",
+    "PASS 512 two sealed calls, 15 rejected edits"
+  ],
+  "interpreter": [
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "Captured513.lean: OK",
+    "miri 0.1.0 (38c0de8dcb 2026-02-28)",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 0",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 1",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 2",
+    "error: Undefined Behavior: memory access failed: attempting to access 8 bytes, but got alloc715+0x6f0 which is at or beyond the end of the allocation of size 16 bytes",
+    "error: Undefined Behavior: memory access failed: alloc715 has been freed, so this pointer is dangling",
+    "error: unsupported operation: integer-to-pointer casts and `ptr::with_exposed_provenance` are not supported with `-Zmiri-strict-provenance`",
+    "error: Undefined Behavior: attempting a write access using <1583> at alloc715[0x0], but that tag only grants SharedReadOnly permission for this location",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 0",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 1",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 2",
+    "error: Undefined Behavior: memory access failed: attempting to access 8 bytes, but got alloc715+0x6f0 which is at or beyond the end of the allocation of size 16 bytes",
+    "error: Undefined Behavior: memory access failed: alloc715 has been freed, so this pointer is dangling",
+    "error: unsupported operation: integer-to-pointer casts and `ptr::with_exposed_provenance` are not supported with `-Zmiri-strict-provenance`",
+    "error: Undefined Behavior: write access through <1544> at alloc715[0x0] is forbidden"
+  ],
+  "symbolic": [
+    "Checking grow",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking vacant",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking frame",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking occupied",
+    "VERIFICATION:- SUCCESSFUL"
+  ],
+  "scope": "Compositional proofs, bounded Rust checks and instrumented execution. No universal Rust collection, memory model, compiler or ISA refinement."
+}
