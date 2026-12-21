@@ -30,6 +30,12 @@ pub mod pinned {
 fn main() {
     use pinned::{Once, snapshot};
     use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    // Exercise the exclusive API on a separate cell before the shared test.
+    use sync::once::OnceExclusiveState;
+    let mut exclusive = Once::new();
+    assert!(matches!(exclusive.state(), OnceExclusiveState::Incomplete));
+    exclusive.set_state(OnceExclusiveState::Poisoned);
+    assert_eq!(snapshot(&exclusive), 2);
     let once = Once::new();
     let mut trace = vec![snapshot(&once)];
     let payload = AtomicU64::new(0);
