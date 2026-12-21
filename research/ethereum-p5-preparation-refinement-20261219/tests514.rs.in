@@ -1,0 +1,58 @@
+mod bridge514;
+
+fn roundtrip(program: &[u64]) {
+    let proof = [4u8, 7, 9];
+    let public = [12, 34, 56, 78];
+    let mut work = [0u64; 23];
+    let words = [
+        proof.as_ptr().addr() as u64, proof.len() as u64,
+        program.as_ptr().addr() as u64, program.len() as u64,
+        public[0], public[1], public[2], public[3],
+        work.as_ptr().addr() as u64, work.len() as u64,
+    ];
+    for slot in 0..10 {
+        let mut edited = words;
+        edited[slot] ^= 1;
+        assert!(bridge514::dispatch(edited, &proof, program, public, &mut work,
+            |_| panic!("altered slot reached callback")).is_none());
+    }
+    let copy = program.to_vec();
+    assert!(bridge514::dispatch(words, &proof, &copy, public, &mut work,
+        |_| panic!("different storage reached callback")).is_none());
+    let accepted = bridge514::dispatch(words, &proof, program, public, &mut work, |ctx| {
+        // SAFETY: dispatch binds all three origins to live borrows for this call.
+        let p = unsafe { std::slice::from_raw_parts(ctx.proof, ctx.proof_len) };
+        let xs = unsafe { std::slice::from_raw_parts(ctx.program, ctx.program_len) };
+        let dst = unsafe { std::slice::from_raw_parts_mut(ctx.work, ctx.work_len) };
+        assert_eq!(p, proof);
+        assert_eq!(xs, program);
+        assert_eq!(ctx.public, public);
+        dst[0] = xs[0];
+        dst[22] = 514;
+        1
+    });
+    assert_eq!(accepted, Some(1));
+    assert_eq!(work[0], program[0]);
+    assert_eq!(work[22], 514);
+}
+
+fn occupied_updates() {
+    // All keys already present. Check every unrelated payload after each step.
+    let mut m: BTreeMap<u64, Vec<u64>> = (1..=16).map(|k| (k, vec![k])).collect();
+    for i in 0..96u64 {
+        let k = (i * 13) % 16 + 1;
+        let old = m.clone();
+        let other: Vec<_> = m.iter().filter(|(j,_)| **j != k)
+            .map(|(j,v)| (*j, v.as_ptr(), v.capacity())).collect();
+        m.entry(k).or_default().push(i);
+        assert_eq!(m.len(), old.len());
+        let mut expected = old[&k].clone();
+        expected.push(i);
+        assert_eq!(m[&k], expected);
+        for (j,p,cap) in other {
+            assert_eq!(m[&j], old[&j]);
+            assert_eq!(m[&j].as_ptr(), p);
+            assert_eq!(m[&j].capacity(), cap);
+        }
+    }
+}
