@@ -1,0 +1,58 @@
+name: Lean Ethereum P5.14 compositional bridge
+on:
+  push:
+    branches:
+      - research/ethereum-p514-bridge-20261221
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  independent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Verify Kani distribution
+        run: |
+          set -euo pipefail
+          v=0.68.0
+          tarball=kani-$v-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/model-checking/kani/releases/download/kani-$v/$tarball" -o "$tarball"
+          echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  $tarball" | sha256sum -c
+          cargo install --locked kani-verifier --version "=$v"
+          kani setup --use-local-bundle "$PWD/$tarball"
+          kani --version
+      - name: Symbolic standard collection operations
+        run: |
+          set -euo pipefail
+          cp research/ethereum-p5-preparation-refinement-20261219/collections513.rs .
+          cp research/ethereum-p5-preparation-refinement-20261219/collections514.rs .
+          for h in grow vacant frame occupied; do
+            file=collections513.rs
+            if [[ "$h" = frame || "$h" = occupied ]]; then file=collections514.rs; fi
+            echo "Checking $h"
+            timeout --kill-after=20s 480 kani "$file" --harness "$h" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
+            grep -F 'VERIFICATION:- SUCCESSFUL' "$h.log"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p514-symbolic
+          path: |
+            grow.log
+            vacant.log
+            frame.log
+            occupied.log
