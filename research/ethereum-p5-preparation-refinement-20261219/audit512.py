@@ -33,5 +33,7 @@ if len(steps)!=1024 or total!=2419497 or vacant!=161100 or growth<=vacant:
     raise ValueError("unexpected operation totals")
 if sum(s.startswith("PASS 512 read-only") for s in lines)!=2:
     raise ValueError("incomplete page checks")
+if sum(s.startswith("PASS 512 rejected writable control") for s in lines)!=2:
+    raise ValueError("writable control missing")
 print("PASS 512 operations, vacant, occupied, capacity increases",total,vacant,total-vacant,growth)
 print("PASS 512 two sealed calls, 15 rejected edits")

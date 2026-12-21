@@ -22,6 +22,7 @@ edit(vm, "    Prepared(v)", """
     eprintln!("TRACE512 seal {} {:p} {}", id, v.as_ptr(), v.capacity());
     Prepared(v)""")
 edit(vm, 'extern "C" {', """
+/// Disposable generation tracking for the P5.12 native evidence job.
 pub mod audit512;
 fn generation512(v: &Vec<u64>) -> usize {
     let id = audit512::lpe_generation_512(v.as_ptr().addr(), v.capacity() * 8);
@@ -80,6 +81,14 @@ def sealed(base):
 def mapped(""")
 edit(observer, "    entry_ctx = read(ctx_ptr, 80)", """
     sealed(program_ptr)
+    try:
+        sealed(work_ptr)
+    except RuntimeError as err:
+        if "wrong mapping" not in str(err):
+            raise
+        print("PASS 512 rejected writable control", i)
+    else:
+        raise RuntimeError("work buffer unexpectedly accepted as read-only")
     for address, size in [(proof_ptr, proof_len), (ctx_ptr, 80), (work_ptr, work_words * 8)]:
         check(address + size <= program_ptr or program_ptr + 9207808 <= address, "capacity overlap")
     entry_ctx = read(ctx_ptr, 80)""")

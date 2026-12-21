@@ -592,7 +592,7 @@ jobs:
           log = open(sys.argv[1]).read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in "history replay source append grouping winner claim enqueue publish poison protect invocation".split():
+          for name in "history replay source append grouping winner claim enqueue publish poison frame unique_generation protect invocation".split():
               matches = re.findall(rf"'P512\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("bad axiom report "+name)

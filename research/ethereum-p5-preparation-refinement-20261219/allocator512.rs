@@ -3,6 +3,7 @@
 use std::alloc::{GlobalAlloc, Layout};
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 
+/// Forward to the configured allocator, isolating the target capacity.
 pub struct Audit<A>(pub A);
 const SIZE: usize = 9_207_808;
 static NEXT: AtomicUsize = AtomicUsize::new(0);

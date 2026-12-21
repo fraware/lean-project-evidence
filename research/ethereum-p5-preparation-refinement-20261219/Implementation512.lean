@@ -139,9 +139,35 @@ def Frame (id : Nat) (a z : Heap) : Prop :=
   ∀ p, a.owner p = some id → a.writable p = false →
     z.owner p = some id ∧ z.writable p = false ∧ wordView z.mem p = wordView a.mem p
 
+-- Footprints contain all affected word windows, including partially
+-- overlapping stores. Mapping changes require authority over the old owner.
+inductive Effect (id : Nat) (a z : Heap) : Prop where
+  | write (touched : UInt64 → Prop)
+      (permit : ∀ p, touched p → a.writable p = true)
+      (same : ∀ p, ¬ touched p → wordView z.mem p = wordView a.mem p)
+      (owners : z.owner = a.owner) (permissions : z.writable = a.writable)
+  | remap (touched : UInt64 → Prop)
+      (lease : ∀ p, touched p → a.owner p ≠ some id)
+      (outside : ∀ p, ¬ touched p → z.owner p = a.owner p ∧
+        z.writable p = a.writable p ∧ wordView z.mem p = wordView a.mem p)
+
+theorem frame {id : Nat} {a z : Heap} (e : Effect id a z) : Frame id a z := by
+  intro p ho hw
+  cases e with
+  | write touched permit same owners permissions =>
+    have hn : ¬ touched p := by
+      intro h
+      have clash := permit p h
+      rw [hw] at clash
+      contradiction
+    exact ⟨by rw [owners, ho], by rw [permissions, hw], same p hn⟩
+  | remap touched lease outside =>
+    obtain ⟨ha, hp, hm⟩ := outside p (fun h => lease p h ho)
+    exact ⟨ha.trans ho, hp.trans hw, hm⟩
+
 inductive Run (id : Nat) : Heap → Heap → Prop where
   | stop (h : Heap) : Run id h h
-  | step {a m z : Heap} : Frame id a m → Run id m z → Run id a z
+  | step {a m z : Heap} : Effect id a m → Run id m z → Run id a z
 
 variable {b : Buffer} {id : Nat} {a z : Heap}
 
@@ -149,7 +175,8 @@ theorem protect (len : b.words.length ≤ b.capacity) (h : Sealed b id a)
     (r : Run id a z) : Sealed b id z := by
   induction r with
   | stop => exact h
-  | step f _ ih =>
+  | step e _ ih =>
+    have f := frame e
     apply ih
     refine ⟨h.1, ?_, ?_⟩
     · intro i hi
@@ -158,6 +185,11 @@ theorem protect (len : b.words.length ≤ b.capacity) (h : Sealed b id a)
     · intro i hi
       obtain ⟨ho, hw⟩ := h.2.1 i (Nat.lt_of_lt_of_le hi len)
       exact (f _ ho hw).2.2.trans (h.2.2 i hi)
+
+theorem unique_generation {other : Nat} (cap : 0 < b.capacity)
+    (len : b.words.length ≤ b.capacity) (h : Sealed b id a)
+    (r : Run id a z) (observed : z.owner (wd b.base 0) = some other) : other = id :=
+  Option.some.inj (observed.symm.trans (((protect len h r).2.1 0 cap).1))
 
 theorem invocation {g : Guest} {ops : Ops M} {s : Local} {past : List Event}
     (size : g.code.length ≤ 2^34) (tr : History g ops (.free false) past s)
@@ -216,6 +248,8 @@ theorem replay (g : Guest) (o : Ops M) (first last : Buffer)
 #print axioms enqueue
 #print axioms publish
 #print axioms poison
+#print axioms frame
+#print axioms unique_generation
 #print axioms protect
 #print axioms invocation
 end P512
