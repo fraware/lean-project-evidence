@@ -1,0 +1,61 @@
+
+// Independent arithmetic specification. Each base-65536 digit has disjoint support.
+#[kani::proof]
+#[kani::unwind(6)]
+fn packing() {
+    let a: [u16; 4] = kani::any();
+    let n: usize = kani::any();
+    kani::assume(n <= 4);
+    let words = [a[0] as u64, a[1] as u64, a[2] as u64, a[3] as u64];
+    let four = &words[..n];
+    let actual = @FOLD@;
+    let mut expected = 0u128;
+    for i in 0..n {
+        expected += (a[i] as u128) << (16 * i);
+    }
+    assert_eq!(actual as u128, expected, "lane polynomial");
+    kani::cover!(n == 4 && actual == u64::MAX, "all lanes maximal");
+    kani::cover!(n == 0, "empty fold");
+}
+
+#[kani::proof]
+fn header_arguments() {
+    let n: usize = kani::any();
+    kani::assume(n <= 1usize << 34);
+    let (count, bytes) = (@ARGS@);
+    assert_eq!(count as u128, (n as u128) + 2);
+    assert_eq!(bytes as u128, 9 + (n as u128) * 8);
+    assert!(bytes < (1usize << 63));
+    kani::cover!(n == 1usize << 34, "upper endpoint");
+}
+
+#[kani::proof]
+fn filter_word() {
+    let word: u64 = kani::any();
+    let index: usize = kani::any();
+    let filter: fn(&(usize, &u64)) -> bool = @PRED@;
+    assert_eq!(filter(&(index, &word)), word > 0);
+    kani::cover!(word == 0, "zero");
+    kani::cover!(word == u64::MAX, "maximum");
+}
+
+#[kani::proof]
+#[kani::unwind(10)]
+fn iv_bytes() {
+    let data: [u64; 4] = kani::any();
+    let n: usize = kani::any();
+    let k: usize = kani::any();
+    kani::assume(n <= 4 && k <= n + 1);
+    let word = iv_word(&data[..n], k);
+    let tag = b"leanvm-v1";
+    for i in 0..8 {
+        let j = 8 * k + i;
+        let byte = if j < 9 {
+            tag[j]
+        } else if j - 9 < 8 * n {
+            data[(j-9)/8].to_le_bytes()[(j-9)%8]
+        } else { 0 };
+        assert_eq!(word.to_le_bytes()[i], byte);
+    }
+    kani::cover!(n == 4 && k == 5, "tail");
+}

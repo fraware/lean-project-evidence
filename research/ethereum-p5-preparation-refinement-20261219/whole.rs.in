@@ -1,0 +1,34 @@
+extern crate alloc;
+
+// Isolate serialization from the digest. The callback is checked separately.
+mod keccak {
+    pub fn keccak256_words<F: Fn(usize) -> u64>(count: usize, bytes: usize, _: F) -> [u64; 4] {
+        assert!(count == 4 && bytes == 25);
+        [11, 12, 13, 14]
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(12)]
+fn two_words() {
+    let a: u64 = kani::any();
+    let b: u64 = kani::any();
+    let out = prepare(&[a, b]);
+    assert!(out[..5] == [11, 12, 13, 14, 2]);
+    let body = &out[5..];
+    if a == 0 && b == 0 {
+        assert!(body == [0]);
+    } else if a == 0 {
+        assert!(body == [1, b, 1, 1]);
+    } else if b == 0 {
+        assert!(body == [1, a, 1, 0]);
+    } else if a == b {
+        assert!(body == [1, a, 2, 65536]);
+    } else if a < b {
+        assert!(body == [2, a, 1, 0, b, 1, 1]);
+    } else {
+        assert!(body == [2, b, 1, 1, a, 1, 0]);
+    }
+    kani::cover!(a > b && b != 0, "descending tie");
+    kani::cover!(a == b && b != 0, "repeated word");
+}
