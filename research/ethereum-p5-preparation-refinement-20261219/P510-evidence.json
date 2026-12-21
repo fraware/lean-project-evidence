@@ -1,0 +1,76 @@
+{
+  "tested_commit": "6a4c3c0727c5f489ccc621b49ecd417a35552760",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "rustc_runtime": "1.100.1",
+  "lean": "4.36.0",
+  "kani": "0.68.0",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50780893253",
+  "artifacts": [
+    {
+      "name": "contract",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50780893253/artifacts/17428308371",
+      "sha256": "a75778bade08eb7db015db020ab3fabf776b3bde0e4beae017380285efd001d6"
+    },
+    {
+      "name": "observed",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50780893253/artifacts/17428814747",
+      "sha256": "fd67b2dadecc23361f1870791e74f38ec35d642da31ca37b863bcc3240b6f723"
+    },
+    {
+      "name": "kani",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50780893253/artifacts/17427364983",
+      "sha256": "8b6c08d0ceb884f402b9dd37e14554736cbfef2d4e9d7c6a73ce9fbe724a7beb"
+    }
+  ],
+  "blobs": {
+    ".github/workflows/ethereum-p510-composition.yml": "718da2451d9f81f82e960947129fd21fa96ab45d",
+    "research/ethereum-p5-preparation-refinement-20261219/observe510.py": "99c071f25bad33cb18aee6a535e368a99756f131",
+    "research/ethereum-p5-preparation-refinement-20261219/audit510.py": "c03babef0f7d181143371b086a0de0aa09d04a0b",
+    "research/ethereum-p5-preparation-refinement-20261219/stages510.rs.in": "f66784f5c1d29a99227afd563186d7ed85e44078",
+    "research/ethereum-p5-preparation-refinement-20261219/make_symbolic.py": "2dadc5d1b7c72c501178ee3fb7c7c027c36e6a04",
+    "research/ethereum-p5-preparation-refinement-20261219/rows510.rs": "f7c001ddf4efd7b12005c1e5ce22d073e4a0d694",
+    "research/ethereum-p5-preparation-refinement-20261219/Composition510.lean": "a5bca38fc95f3e3371f6167dce66eaa737de91c1",
+    "research/ethereum-p5-preparation-refinement-20261219/Export510.lean": "9007beea8aeed920de3212bb84a6d4cf2837f0a0",
+    "research/ethereum-p5-preparation-refinement-20261219/decode_guest510.py": "d2fec256825f3e054e525a38424f46db4737e93e",
+    "research/ethereum-p5-preparation-refinement-20261219/replay510.rs": "1ac62af387b942a207fa51db03e36be98c5f868e"
+  },
+  "audit_count": 108,
+  "axioms": [
+    "'P510.request_entry' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P510.contract' depends on axioms: [propext]",
+    "'P510.pair' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P510.reject' depends on axioms: [propext]",
+    "'P510.publish' depends on axioms: [propext]",
+    "'P510.reuse' depends on axioms: [propext]",
+    "'P510.invariant' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P510.entry' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "pairs": "two-word records 70756 {'zero': 1, 'left_zero': 265, 'right_zero': 265, 'same': 265, 'ascending': 34980, 'descending': 34980}",
+  "adapter": "adapter and pinned native_vm matched 70756 payloads",
+  "harnesses": 10,
+  "inputs": [
+    "f7d624fbf01221edddce9a00ee73adda4a6b8896dec46bedb2f546425dec3360  altered.rs",
+    "65d0d216b8f49b37dd5f65736378dddb68a84f96b8bf4cc95e54eac331c78f4f  bad_order.rs",
+    "96a9395953f4663c9135e1f5c1d7e6bb83084e165994d5a6fd35e9e85d9e507a  rows510.rs",
+    "7467e26c6e5da8600d56c88238d0d5721ab62d9823acb62d1ad588e09365f95c  scalar.rs",
+    "c56a44f7dc3546d0be110b05f9adcdc878e569a17b90884a06e8a1b07aa8a125  stages.rs",
+    "e85e087e3b2a6cdfe68b47b9893062c87d8216d03dc8efa484b9c838379eb637  whole.rs"
+  ],
+  "observations": [
+    "bc4e5ca09ab6360df1bff1f8421036752e2f911df9d074b5dd140658e671d042  target/release/liblean_pq_native.so",
+    "TRACE510 alloc 0x7fffe0c00780 8388608 0x7fffee4006c0 1021460 1150976",
+    "TRACE510 cache 0 0x7fffe0c00780 0x7fffe0c00780 8388608 0x7ffff7564d48",
+    "TRACE510 use 0x7ffff7564d48 0x7fffee4006c0 1021460",
+    "TRACE510 cache 1 0x7fffe0c00780 0x7fffe0c00780 8388608 0x7ffff7564d48",
+    "TRACE510 use 0x7ffff7564d48 0x7fffee4006c0 1021460",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "input sha256 11b60dc963d683ceeb15a1182d2088aa1f446f3f9cd4919f3583da8e4938e796 prepared sha256 d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+    "decoded blocks groups positions 1024 161100 2419497",
+    "rejected payload edit 4 header",
+    "rejected payload edit 198 key",
+    "rejected payload edit 199 stable order",
+    "rejected payload edit 200 offset"
+  ],
+  "scope": "Shared two-word table with separately checked semantics, conditional serial cache and entry theorem, instrumented x86-64 executions. Full std Rust caller symbolic verification open."
+}
