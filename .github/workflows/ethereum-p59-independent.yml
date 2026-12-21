@@ -48,7 +48,7 @@ jobs:
           tail -24 altered.log
           grep -F 'Failed Checks: "lane polynomial"' altered.log
           grep -F '4 successfully verified harnesses, 0 failures' scalar.log
-          timeout 360 kani whole.rs -Z unstable-options --cbmc-args --paths dfs > whole.log 2>&1 || { grep -E 'FAILURE|Failed Checks|unwinding assertion' whole.log | tail -15 || true; tail -12 whole.log | cut -c1-200; exit 1; }
+          timeout 360 kani whole.rs -Z unstable-options --cbmc-args --paths lifo > whole.log 2>&1 || { grep -E 'FAILURE|Failed Checks|unwinding assertion' whole.log | tail -15 || true; tail -36 whole.log | cut -c1-200; exit 1; }
           tail -26 whole.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
