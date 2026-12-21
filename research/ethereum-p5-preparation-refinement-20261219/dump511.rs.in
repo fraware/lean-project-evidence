@@ -1,0 +1,20 @@
+
+#[cfg(not(target_os = "none"))]
+fn dump_511(block: &[u64], rows: &[(u64, alloc::vec::Vec<u64>)], sorted: bool) {
+    extern crate std;
+    use std::io::Write;
+    let root = std::env::var_os("LPE_DUMP").expect("trace directory");
+    let path = std::path::PathBuf::from(root).join("groups.bin");
+    let mut f = std::io::BufWriter::new(std::fs::OpenOptions::new()
+        .append(true).create(true).open(path).unwrap());
+    let mut put = |x: u64| f.write_all(&x.to_le_bytes()).unwrap();
+    put(sorted as u64);
+    put(block.len() as u64);
+    put(rows.len() as u64);
+    for (key, at) in rows {
+        put(*key);
+        put(at.len() as u64);
+        for &p in at { put(p); }
+    }
+    f.flush().unwrap();
+}

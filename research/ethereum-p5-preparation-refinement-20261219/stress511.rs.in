@@ -1,0 +1,33 @@
+// Compiled with the exact production grouping and sorting statements.
+extern crate alloc;
+use alloc::collections::BTreeMap;
+use alloc::vec::Vec;
+
+fn check(block: &[u64]) {
+@LOOP@
+    assert!(check_groups_511(block, &members, false), "collection");
+@SORT@
+    assert!(check_groups_511(block, &members, true), "order");
+}
+
+fn main() {
+    // All lengths, including the empty iterator and full block.
+    let values: Vec<u64> = (0..8192u64).map(|i| match i % 11 {
+        0 => 0, 1 => u64::MAX, 2 => 1 << 63,
+        _ => i.wrapping_mul(0x9e3779b97f4a7c15) % 513,
+    }).collect();
+    for size in 0..=8192 { check(&values[..size]); }
+    let mut exhaustive = 0;
+    for len in 0..=7 {
+        for code in 0..4usize.pow(len) {
+            let xs: Vec<_> = (0..len).map(|i| [0,1,1<<63,u64::MAX][(code >> (2*i)) & 3]).collect();
+            check(&xs);
+            exhaustive += 1;
+        }
+    }
+    check(&[0;8192]);
+    check(&[u64::MAX;8192]);
+    check(&(1..=8192u64).rev().collect::<Vec<_>>());
+    assert_eq!(exhaustive, 21845);
+    println!("PASS 8193 prefix lengths, {exhaustive} exhaustive cases, 3 extremes");
+}
