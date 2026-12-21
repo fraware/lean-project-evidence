@@ -8,9 +8,9 @@ permissions:
   contents: read
   actions: read
 jobs:
-  checker-provenance:
+  native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Checkout evidence branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -25,8 +25,128 @@ jobs:
           path: upstream
           persist-credentials: false
 
-      - name: Inspect prepared buffer construction
+      - name: Install original pinned Rust toolchain and ELF tools
+        shell: bash
         run: |
-          cd upstream
-          git grep -n -E 'struct Prepared|type Prepared|fn verify_execution|native_vm::prepare\(' -- '*.rs' | head -60
-          cat bindings/native/scripts/aggregate-smoke.py | tail -70
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup component add llvm-tools --toolchain 1.100.1
+
+      - name: Apply exact fail-closed caller patch and preserve diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-p4-bound-program-caller-20261219/patch_caller.py \
+            --upstream upstream
+          git -C upstream diff --check
+          git -C upstream diff -- bindings/rust/src/aggregate.rs \
+            > p4-linked-review.patch
+          test -s p4-linked-review.patch
+
+          python3 research/ethereum-p5-preparation-refinement-20261219/observe510.py upstream/bindings research/ethereum-p4-bound-program-caller-20261219/
+          git -C upstream diff > observed.patch
+      - name: Rebuild original linked native library with patched caller
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          export RAYON_NUM_THREADS=2 LEANVM_TIER=base CARGO_INCREMENTAL=0
+          cargo +1.100.1 build --release --locked -p lean-pq-native
+          test -s target/release/liblean_pq_native.so
+          nm -an target/release/liblean_pq_native.so \
+            | grep -F '__leanvm_proved_vm_verify'
+          sha256sum target/release/liblean_pq_native.so \
+            | tee "$GITHUB_WORKSPACE/p4-elf-sha256.txt"
+
+      - name: Fetch previously verified upstream linked ELF checkers
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          repository: leanEthereum/leanVM
+          run-id: 50411596561
+          name: check-linked-elf-vm-bins
+          github-token: ${{ github.token }}
+          path: checked-tools
+
+      - name: Confirm checker artifact contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          find checked-tools -maxdepth 7 -type f -print | sort
+          find checked-tools -type f -name 'check-linked-elf-vm-x64' -print | grep -q .
+          echo "PASS: pinned upstream linked-ELF checker binaries retrievable"
+      - name: Match the proved ELF image and reject one instruction mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          checker=checked-tools/check-linked-elf-vm-x64
+          binary=upstream/bindings/target/release/liblean_pq_native.so
+          chmod +x "$checker"
+          "$checker" "$binary" 2>&1 | tee p4-elf-original-check.log
+          python3 research/ethereum-p4-bound-program-caller-20261219/mutate_elf_instruction.py \
+            --original "$binary" \
+            --mutated "$RUNNER_TEMP/liblean_pq_native_mutated.so"
+          if "$checker" "$RUNNER_TEMP/liblean_pq_native_mutated.so" \
+              > p4-elf-mutation-check.log 2>&1; then
+            echo "::error::Proved instruction matcher admitted altered verifier"
+            exit 1
+          fi
+          grep -Ei 'mismatch|invalid|fail|error|code|function' p4-elf-mutation-check.log | head -15 || true
+          echo "PASS: patched real linked ELF matches proved instructions; one-byte mutation rejected"
+
+      - name: Download independently prepared canonical aggregation guest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-guest-p1
+          run-id: 50495168217
+          github-token: ${{ github.token }}
+          path: fixtures
+
+      - name: Install GDB to capture the actual patched entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v gdb >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends gdb
+          fi
+
+      - name: Check full prepared-program identity and acceptance at patched linked entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LEANVM_TIER=base RAYON_NUM_THREADS=2
+          export LPE_EXPECTED_PREPARED="$GITHUB_WORKSPACE/fixtures/actual-guest.prepared.u64le"
+          export LPE_CAPTURE="$GITHUB_WORKSPACE/entry.json"
+          export LPE_LINKED_LIBRARY="$GITHUB_WORKSPACE/upstream/bindings/target/release/liblean_pq_native.so"
+          gdb --batch --quiet --nx \
+            -x "$GITHUB_WORKSPACE/observe.py" \
+            --args python3 "$GITHUB_WORKSPACE/upstream/bindings/native/scripts/aggregate-smoke.py" \
+              "$LPE_LINKED_LIBRARY" 2>&1 | tee trace.log
+          for i in 0 1; do
+          python3 research/ethereum-p4-bound-program-caller-20261219/verify_positive_capture.py \
+            --capture entry.$i.json \
+            --prepared fixtures/actual-guest.prepared.u64le \
+            --binary "$LPE_LINKED_LIBRARY"
+          done
+          python3 research/ethereum-p5-preparation-refinement-20261219/audit510.py | tee allocation.log
+          echo "PASS: exact canonical program at real patched ELF entry and accepting execution"
+
+      - name: Archive original/mutated ELF checks and patch provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p510-observed
+          path: |
+            p4-linked-review.patch
+            p4-elf-sha256.txt
+            p4-elf-original-check.log
+            p4-elf-mutation-check.log
+            entry.*.json
+            trace.log
+            allocation.log
+            observed.patch
+            observe.py
+          if-no-files-found: warn
+          retention-days: 30
+
