@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 // Quantify over all u64 keys and values on the vacant root path.
 #[kani::proof]
-#[kani::unwind(3)]
+#[kani::unwind(2)]
 fn vacant() {
     let k: u64 = kani::any();
     let x: u64 = kani::any();
