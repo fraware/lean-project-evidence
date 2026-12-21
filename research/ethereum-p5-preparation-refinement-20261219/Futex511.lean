@@ -88,8 +88,8 @@ theorem simulation (a : Action g ops s e z) : Step g ops (project s) e (project 
   | acquire t x b hc hs =>
     rw [completed hc hs]
     exact .read t b
-  | pause t x => exact .waitFor t (project x)
-  | reject t x => exact .reject t (project x)
+  | pause t _ => exact .waitFor t _
+  | reject t _ => exact .reject t _
 
 theorem refine_history (h : History g ops s es z) : Trace g ops (project s) es (project z) := by
   induction h with
