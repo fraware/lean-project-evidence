@@ -59,3 +59,34 @@ fn iv_bytes() {
     }
     kani::cover!(n == 4 && k == 5, "tail");
 }
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn two_row_iterator() {
+    let block: [u64; 2] = kani::any();
+    let mut it = @ITER@;
+    for i in 0..2 {
+        if block[i] > 0 {
+            let item = it.next().unwrap();
+            assert!(item.0 == i && *item.1 == block[i]);
+        }
+    }
+    assert!(it.next().is_none());
+    kani::cover!(block[0] == 0 && block[1] > 0, "offset after zero");
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn stable_two_keys() {
+    // Borrowed slices isolate the standard sorting operation from allocation.
+    let x: usize = kani::any();
+    let y: usize = kani::any();
+    kani::assume(x <= 4 && y <= 4);
+    let at = [0u64; 4];
+    let mut members = [(0u64, &at[..x]), (1u64, &at[..y])];
+    @SORT@
+    assert_eq!(members[0].0, u64::from(x > y));
+    assert_eq!(members[1].0, u64::from(x <= y));
+    kani::cover!(x == y && x == 4, "equal keys");
+    kani::cover!(x == 4 && y == 1, "swap");
+}

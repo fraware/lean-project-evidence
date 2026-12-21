@@ -18,9 +18,12 @@ def generate(src, dest):
     expr = one(r"\.map\(\|four\| (four\.iter\(\).*?)\)\);", prepare)
     pred = one(r"\.filter\((\|&\(_, &word\)\| [^)]+)\)", prepare)
     args = one(r"keccak256_words\(([^|]+), \|k\|", prepare)
+    iterator = one(r"for \(position, &word\) in (block\.iter\(\)\.enumerate\(\)\.filter\([^\n]+\)) \{", prepare)
+    sort = one(r"members\.sort_by_key\([^\n]+;", prepare)
     dest.mkdir(exist_ok=True)
     spec = Path(__file__).with_name("symbolic.rs.in").read_text()
     checks = spec.replace("@FOLD@", expr).replace("@PRED@", pred).replace("@ARGS@", args)
+    checks = checks.replace("@ITER@", iterator).replace("@SORT@", sort)
     (dest / "scalar.rs").write_text(constants + "\n" + iv + "\n" + checks)
     (dest / "altered.rs").write_text((dest / "scalar.rs").read_text().replace("w << 16", "w << 15"))
     (dest / "whole.rs").write_text(constants + "\n" + iv + "\n" + prepare + "\n" +
