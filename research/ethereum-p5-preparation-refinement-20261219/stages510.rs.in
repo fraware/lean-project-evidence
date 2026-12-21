@@ -40,6 +40,7 @@ fn contract(a: u64, b: u64) -> Output {
     out
 }
 
+#[cfg(kani)]
 #[kani::proof]
 #[kani::unwind(9)]
 fn agrees_with_prior_assertions() {
@@ -90,6 +91,7 @@ fn valid(g: &Groups, a: u64, b: u64) -> bool {
     true
 }
 
+#[cfg(kani)]
 #[kani::proof]
 #[kani::unwind(5)]
 fn grouping() {
@@ -121,6 +123,7 @@ fn emit(g: &Groups) -> Output {
     out
 }
 
+#[cfg(kani)]
 #[kani::proof]
 #[kani::unwind(9)]
 fn serialization() {
@@ -136,6 +139,7 @@ fn serialization() {
     kani::cover!(a == 0 && b == 0, "zeros");
 }
 
+#[cfg(kani)]
 #[kani::proof]
 #[kani::unwind(9)]
 fn composed() {
