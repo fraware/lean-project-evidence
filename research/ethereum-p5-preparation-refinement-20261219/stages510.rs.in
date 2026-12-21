@@ -86,9 +86,13 @@ fn emit(g: &Groups) -> Output {
     for j in 0..g.used {
         storage[j] = (g.keys[j], &g.at[j][..g.len[j]]);
     }
-    let members = &mut storage[..g.used];
-    @SORT@
-    for &(word, four) in members.iter() {
+    // Sorting zero or one record is the identity. Give the solver the
+    // exact two-element type on the only path with a comparison.
+    if g.used == 2 {
+        let members = &mut storage;
+        @SORT@
+    }
+    for &(word, four) in storage[..g.used].iter() {
         out.data[out.used] = word;
         out.data[out.used + 1] = four.len() as u64;
         out.data[out.used + 2] = @FOLD@;
@@ -110,4 +114,13 @@ fn serialization() {
     kani::cover!(a > b && b != 0, "descending");
     kani::cover!(a == b && b != 0, "repeat");
     kani::cover!(a == 0 && b == 0, "zeros");
+}
+
+#[kani::proof]
+#[kani::unwind(9)]
+fn composed() {
+    let [a,b]: [u64;2] = kani::any();
+    let groups = collect(&[a,b]);
+    assert!(emit(&groups) == contract(a,b), "composed contract");
+    kani::cover!(a != b && b != 0 && a != 0, "two distinct groups");
 }
