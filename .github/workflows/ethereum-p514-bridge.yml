@@ -251,38 +251,8 @@ jobs:
           done
           python3 research/ethereum-p5-preparation-refinement-20261219/audit510.py | tee allocation.log
           python3 research/ethereum-p5-preparation-refinement-20261219/audit512.py | tee lifetime.log
-          test "$(grep -c '^TRACE514 typed call 1 canonical program at real patched ELF entry and accepting execution"
-
-      - name: Archive original/mutated ELF checks and patch provenance
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: p514-observed
-          path: |
-            p4-linked-review.patch
-            p4-elf-sha256.txt
-            p4-elf-original-check.log
-            p4-elf-mutation-check.log
-            entry.*.json
-            trace.log
-            allocation.log
-            guest.log
-            binding.log
-            groups.log
-            groups.bin
-            guest
-            publication.log
-            observed.patch
-            audit512.rs
-            bridge514.rs
-            lifetime.log
-            observe.py
-          if-no-files-found: warn
-          retention-days: 30
-
- trace.log)" = 2
+          test "$(grep -c '^TRACE514 typed call 1$' trace.log)" = 2
           echo "PASS: exact canonical program at real patched ELF entry and accepting execution"
-
       - name: Archive original/mutated ELF checks and patch provenance
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
