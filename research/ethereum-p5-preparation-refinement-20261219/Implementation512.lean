@@ -162,7 +162,7 @@ theorem protect (len : b.words.length ≤ b.capacity) (h : Sealed b id a)
 theorem invocation {g : Guest} {ops : Ops M} {s : Local} {past : List Event}
     (size : g.code.length ≤ 2^34) (tr : History g ops (.free false) past s)
     (hc : word s = doneCode) (hs : slot s = some b)
-    {entry : Heap} (seal : Sealed b id a) (before : Run id a entry) (body : Run id entry z)
+    {entry : Heap} (hseal : Sealed b id a) (before : Run id a entry) (body : Run id entry z)
     (ctx : UInt64) (areas : NativeVm.Entry.Areas) (proof : List UInt8)
     (observed : List UInt64) (pub : Vector UInt64 4)
     (he : NativeVm.Entry.EntryPre entry.mem ctx areas proof observed pub)
@@ -170,9 +170,43 @@ theorem invocation {g : Guest} {ops : Ops M} {s : Local} {past : List Event}
     observed = NativeVm.Model.prepare g.code ∧ Sealed b id z := by
   have hv := (retention size tr hc hs (.nil _)).1
   have len := hv.1.2.2.2.1
-  have hm := protect len seal before
+  have hm := protect len hseal before
   exact ⟨P510.entry g b size hv entry.mem ctx areas proof observed pub he hp hl hm.2.2,
     protect len hm body⟩
+
+-- Sampled states of the two-thread forced-poison run. Intermediate local
+-- phases are annotations. The executable supplies only their atomic words.
+inductive Samples (g : Guest) (o : Ops M) : Local → List Nat → Local → Prop where
+  | endAt (s : Local) : Samples g o s [word s] s
+  | next {s m z : Local} {e : Event} {ws : List Nat} :
+      Action g o s e m → Samples g o m ws z → Samples g o s (word s :: ws) z
+
+theorem history {g : Guest} {o : Ops M} {s z : Local} {ws : List Nat}
+    (h : Samples g o s ws z) : ∃ es, History g o s es z := by
+  induction h with
+  | endAt s => exact ⟨[], .nil s⟩
+  | next a _ ih =>
+    obtain ⟨es, tr⟩ := ih
+    exact ⟨_, .cons a tr⟩
+
+theorem replay (g : Guest) (o : Ops M) (first last : Buffer)
+    (lf : Layout g first) (wf : first.words = P511.prepare o g.code)
+    (ll : Layout g last) (wl : last.words = P511.prepare o g.code) :
+    Samples g o (.free false) observed512 (.complete last) := by
+  have run : Samples g o (.free false) [3,1,1,2,1,1,5,5,0,0] (.complete last) := by
+    refine .next (.cas 0 false) ?_
+    refine .next (.alloc 0 false first lf wf) ?_
+    refine .next (.unwind 0 false first) ?_
+    refine .next (.cas 1 true) ?_
+    refine .next (.alloc 1 false last ll wl) ?_
+    refine .next (.queueAlloc 1 2 last) ?_
+    refine .next (.write 1 true last) ?_
+    refine .next (.release 1 true last) ?_
+    exact .next (.acquire 2 (.complete last) last rfl rfl) (.endAt _)
+  exact run
+
+#print axioms history
+#print axioms replay
 
 #print axioms source
 #print axioms append

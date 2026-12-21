@@ -117,7 +117,7 @@ jobs:
           python3 research/ethereum-p5-preparation-refinement-20261219/observe510.py upstream/bindings research/ethereum-p4-bound-program-caller-20261219/
           python3 research/ethereum-p5-preparation-refinement-20261219/instrument512.py upstream
           git -C upstream diff > observed.patch
-          cp upstream/bindings/rust/src/audit512.rs .
+          cp upstream/bindings/proved_vm/src/audit512.rs .
       - name: Rebuild original linked native library with patched caller
         shell: bash
         run: |
@@ -264,6 +264,11 @@ jobs:
           test "$(git hash-object "$src/library/alloc/src/vec/mod.rs")" = ddc65e17bae0ba0ce91c6d31821557a6247a4062
           test "$(git hash-object "$src/library/alloc/src/collections/btree/map/entry.rs")" = 3d5b4cf2b46f11e7560534056b2430425b2ef06d
           python3 research/ethereum-p5-preparation-refinement-20261219/extract512.py "$src/library" > Quoted512.lean
+          cp "$src/library/std/src/sys/sync/once/futex.rs" .
+          cp research/ethereum-p5-preparation-refinement-20261219/race512.rs .
+          rustc +1.100.1 -O -Dwarnings --edition=2021 race512.rs
+          timeout 30 ./race512 >> Quoted512.lean
+          tail -1 Quoted512.lean
           echo 'PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs'
           python3 research/ethereum-p5-preparation-refinement-20261219/extract.py upstream/formal/Bridge/rustc_vm/vm evidence
           sha256sum evidence/*.mir
@@ -587,7 +592,7 @@ jobs:
           log = open(sys.argv[1]).read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in "source append grouping winner claim enqueue publish poison protect invocation".split():
+          for name in "history replay source append grouping winner claim enqueue publish poison protect invocation".split():
               matches = re.findall(rf"'P512\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("bad axiom report "+name)
@@ -596,7 +601,7 @@ jobs:
           for i in 0 7 9 11 12; do
             python3 - "$i" "$evidence/Quoted512.lean" > Drift512.lean <<'PY'
           import json, sys
-          data = json.loads(open(sys.argv[2]).read().split(":=")[1])
+          data = json.loads(open(sys.argv[2]).readline().split(":=")[1])
           edited = data.copy()
           edited[int(sys.argv[1])] ^= 1
           print("def quoted512 : List Nat :=", edited)

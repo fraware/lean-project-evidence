@@ -6,8 +6,8 @@ import sys
 root = Path(sys.argv[1])
 lib = root / "bindings/rust/src/lib.rs"
 edit(lib, "static ALLOCATOR: allocator::Jemalloc = allocator::Jemalloc;",
-     "static ALLOCATOR: audit512::Audit = audit512::Audit;\nmod audit512;")
-lib.with_name("audit512.rs").write_text(Path(__file__).with_name("allocator512.rs").read_text())
+     "static ALLOCATOR: proved_vm::audit512::Audit<allocator::Jemalloc> = proved_vm::audit512::Audit(allocator::Jemalloc);")
+(root / "bindings/proved_vm/src/audit512.rs").write_text(Path(__file__).with_name("allocator512.rs").read_text())
 vm = root / "bindings/proved_vm/src/lib.rs"
 edit(vm, "    Prepared(v)", """
     let id = generation512(&v);
@@ -22,16 +22,16 @@ edit(vm, "    Prepared(v)", """
     eprintln!("TRACE512 seal {} {:p} {}", id, v.as_ptr(), v.capacity());
     Prepared(v)""")
 edit(vm, 'extern "C" {', """
+pub mod audit512;
 fn generation512(v: &Vec<u64>) -> usize {
-    let id = unsafe { lpe_generation_512(v.as_ptr().addr(), v.capacity() * 8) };
+    let id = audit512::lpe_generation_512(v.as_ptr().addr(), v.capacity() * 8);
     assert_ne!(id, 0);
     id
 }
 
 extern "C" {
     fn mprotect(base: *const u8, len: usize, prot: i32) -> i32;
-    fn getpagesize() -> i32;
-    fn lpe_generation_512(base: usize, size: usize) -> usize;""")
+    fn getpagesize() -> i32;""")
 edit(vm, "    unsafe { leanvm_verify(ctx.as_mut_ptr()) == 1 }", """
     let id = generation512(&prepared.0);
     eprintln!("TRACE512 enter {} {:p} {}", id, prepared.0.as_ptr(), prepared.0.capacity());
