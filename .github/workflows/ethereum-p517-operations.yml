@@ -519,14 +519,14 @@ jobs:
                   raise SystemExit("bad axiom report "+name)
               print("PASS KERNEL P516", name, matches)
           PY
-          cp "$p/Threads517.lean" .
-          check -o Threads517.olean Threads517.lean 2>&1 | tee "$evidence/Threads517.log"
-          python3 - "$evidence/Threads517.log" <<'PY'
+          cp "$p/Slots517.lean" .
+          check -o Slots517.olean Slots517.lean 2>&1 | tee "$evidence/Slots517.log"
+          python3 - "$evidence/Slots517.log" <<'PY'
           import re, sys
           log = open(sys.argv[1]).read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in "unowned spend simulate observed_zero".split():
+          for name in "shiftLaws uniqueShift indexLaw splitExact splitUnique".split():
               matches = re.findall(rf"'P517\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("bad axiom report "+name)
