@@ -147,10 +147,10 @@ theorem construct (h : Allocations l c b m) (len : b.words.length ≤ b.capacity
     omega
   · intro hn
     change 0 < c.count.toNat at hn
-    exact separate h.ctxRange h.workRange (by decide) (by decide) (by omega)
+    exact separate h.ctxRange h.workRange (by decide) (by decide) (Nat.mul_pos (by decide : 0 < 8) hn)
   · intro hp hn
     change 0 < c.count.toNat at hn
-    exact separate h.bytesRange h.workRange (by decide) hp (by omega)
+    exact separate h.bytesRange h.workRange (by decide) hp (Nat.mul_pos (by decide : 0 < 8) hn)
   · intro hn hw'
     change 0 < c.count.toNat at hw'
     have sep := separate h.dataRange h.workRange (by decide) (by omega) (by omega)
