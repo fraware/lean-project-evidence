@@ -1,4 +1,4 @@
-import Order516
+import Tickets516
 namespace P516
 open NativeRustcVm NativeVm.Transcript NativeVm.Entry
 open P510 P511 P511.Futex P512 P513 P514 P515
@@ -34,7 +34,9 @@ theorem decoded_words {base : UInt64} {ws : List UInt64}
     (raw : Raw m base chunks) (eq : ws.map octets = chunks) : Stored m base ws := by
   subst chunks
   intro i hi
-  simpa using raw i (by simpa using hi)
+  have hr := raw i (by simpa using hi)
+  rw [List.getElem_map] at hr
+  exact hr
 
 theorem allocate (bounds : Ranges c b)
     (raw : Raw m c.ctx chunks) (eq : (ten c b).map octets = chunks)
@@ -71,13 +73,13 @@ theorem first_frozen (p : Pointer) (inside : region b p.addr) :
     ¬ writeOK (borrow (startWorld m) b m) p := shared (first_fresh b m) inside
 
 variable {M : Type} {g : Guest} {ops : Ops M} {xs : List Rmw} {x : Nat}
-  {t : Option Nat} {w : Rmw} {z : World}
+  {tickets : List Nat} {w : Rmw} {z : World}
 
 -- A first program generation at the entry boundary. A reader has seen zero.
 -- No assumed EntryPre, publication replay, external ledger, clock bound or
 -- pre-entry steps. This specialization uses a synchronous initial snapshot.
 theorem entry516 (hl : Layout g b) (hw : b.words = P511.prepare ops g.code)
-    (size : g.code.length ≤ 2^34) (chain : Chain xs x t) (rf : w ∈ xs) (seen : w.new = 0)
+    (size : g.code.length ≤ 2^34) (execution : Exec xs x tickets) (rf : w ∈ xs) (seen : w.new = 0)
     (readerId : Nat) (bounds : Ranges c b)
     (raw : Raw m c.ctx chunks) (eq : (ten c b).map octets = chunks)
     (input : ∀ i (hi : i < c.bytes.length),
@@ -87,7 +89,7 @@ theorem entry516 (hl : Layout g b) (hw : b.words = P511.prepare ops g.code)
     (body : Steps (borrow (startWorld m) b m) z) :
     EntryPre m c.ctx (areas c b) c.bytes b.words c.pub ∧
     b.words = NativeVm.Model.prepare g.code ∧ Sealed b 1 (projectHeap z) := by
-  have replayed := (P516.project hl hw chain rf seen [readerId]).2
+  have replayed := (projection hl hw execution rf seen [readerId]).2.2
   exact fromOps hl hw (old := ⟨fun _ => 0,fun _ _ => 0⟩) (prior := fun _ => 0)
     replayed size (first_fresh b m) program (fun _ => Nat.le_refl _) (.stop _) body
     (allocate bounds raw eq input zero)
