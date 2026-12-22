@@ -425,6 +425,32 @@ jobs:
                   raise SystemExit("bad axiom report "+name)
               print("PASS KERNEL P515", name, matches)
           PY
+          cp "$p/Atomic515.lean" .
+          check -o Atomic515.olean Atomic515.lean 2>&1 | tee "$evidence/Atomic515.log"
+          python3 - "$evidence/Atomic515.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "decoded observed rejects_relaxed fromOps".split():
+              matches = re.findall(rf"'P515\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P515", name, matches)
+          PY
+          cp "$p/Tree515.lean" .
+          check -o Tree515.olean Tree515.lean 2>&1 | tee "$evidence/Tree515.log"
+          python3 - "$evidence/Tree515.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "cut_flat balance_flat splice_flat left_of past_keys descend_flat insert_flat absent above put_sorted hit miss member tree_sorted tree_lookup no_dups step fold universal".split():
+              matches = re.findall(rf"'P515\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P515", name, matches)
+          PY
           for test in 'case19.1, case19.2.1.reverse, case19.2.2' 'case19.1, case19.2.1, case19.2.2.reverse' 'case19.1.drop 1, case19.2.1, case19.2.2'; do
             echo 'import Semantics513' > Wrong513.lean
             echo "example : P513.accepts ($test) = true := by decide +kernel" >> Wrong513.lean

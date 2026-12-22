@@ -10,7 +10,7 @@ inductive Tree where
   | tip
   | edge (child : Tree)
   | slot (child : Tree) (e : Entry) (tail : Tree)
-open Tree
+open P515.Tree
 
 def flat : Tree → Rows
   | tip => []
@@ -64,7 +64,7 @@ theorem balance_flat (x : Change) : flat (rootOf (balance x)) = flat (rootOf x) 
   cases x with
   | up => rfl
   | stay n i =>
-    unfold balance
+    rw [balance]
     split
     · exact cut_flat _ _
     · rfl
@@ -111,13 +111,13 @@ theorem left_of (k p : Key) (l : Rows) (e : Entry) (r : Rows) (lt : k < e.1) :
   induction l with
   | nil => simp [put, lt]
   | cons a l ih =>
-    rw [List.cons_append, put, put k p (a :: l)]
+    simp only [List.cons_append, put]
     by_cases h : k < a.1
-    · rw [if_pos h, if_pos h] <;> rfl
-    · rw [if_neg h, if_neg h]
+    · rw [ite_eq_left h, ite_eq_left h] <;> rfl
+    · rw [ite_eq_right h, ite_eq_right h]
       by_cases eq : k = a.1
-      · rw [if_pos eq, if_pos eq] <;> rfl
-      · rw [if_neg eq, if_neg eq, ih] <;> rfl
+      · rw [ite_eq_left eq, ite_eq_left eq] <;> rfl
+      · rw [ite_eq_right eq, ite_eq_right eq, ih] <;> rfl
 
 theorem past_keys (k p : Key) (l r : Rows) (h : ∀ a ∈ l, a.1 < k) :
     put k p (l ++ r) = l ++ put k p r := by
@@ -126,8 +126,8 @@ theorem past_keys (k p : Key) (l r : Rows) (h : ∀ a ∈ l, a.1 < k) :
   | cons a l ih =>
     have lt := h a List.mem_cons_self
     have hh : ∀ b ∈ l, b.1 < k := fun b hb => h b (List.mem_cons_of_mem _ hb)
-    have hn : ¬ k < a.1 := by omega
-    have he : k ≠ a.1 := by omega
+    have hn : ¬ k < a.1 := not_lt_of_ge (le_of_lt lt)
+    have he : k ≠ a.1 := Ne.symm (ne_of_lt lt)
     simp [put, hn, he, ih hh]
 
 theorem descend_flat (k p : Key) (t : Tree) (h : Sorted (flat t)) :
@@ -149,11 +149,13 @@ theorem descend_flat (k p : Key) (t : Tree) (h : Sorted (flat t)) :
       have pre : ∀ a ∈ flat c, a.1 < k := by
         intro a ha
         have := cross a ha e List.mem_cons_self
-        omega
-      rw [past_keys _ _ _ _ pre, put, if_neg ge]
+        exact lt_of_lt_of_le this (le_of_not_gt ge)
+      rw [past_keys _ _ _ _ pre, put, ite_eq_right ge]
       by_cases eq : k = e.1
-      · rw [if_pos eq, if_pos eq] <;> rfl
-      · simp only [if_neg eq, rootOf, flat, it ht]
+      · rw [ite_eq_left eq, ite_eq_left eq] <;> rfl
+      · rw [ite_eq_right eq, ite_eq_right eq]
+        change flat c ++ e :: flat (rootOf (descend k p t)) = _
+        rw [it ht]
 
 theorem insert_flat (k p : Key) (t : Tree) (h : Sorted (flat t)) :
     flat (insert k p t) = put k p (flat t) :=
@@ -167,7 +169,7 @@ theorem absent (k : Key) (xs : Rows) (h : ∀ a ∈ xs, k < a.1) :
   | cons a xs ih =>
     rcases a with ⟨j,v⟩
     have lt : k < j := h _ List.mem_cons_self
-    have ne : k ≠ j := by omega
+    have ne : k ≠ j := ne_of_lt lt
     simpa [lookup, ne] using ih (fun b hb => h b (List.mem_cons_of_mem _ hb))
 
 theorem above (a k p : Key) (xs : Rows) (lt : a < k)
@@ -198,7 +200,7 @@ theorem put_sorted (k p : Key) (xs : Rows) (h : Sorted xs) : Sorted (put k p xs)
       rcases List.mem_cons.mp hb with rfl | hb
       · exact lt
       · have := le b hb
-        omega
+        exact lt_trans lt this
     next ge =>
       split
       next eq =>
@@ -207,7 +209,7 @@ theorem put_sorted (k p : Key) (xs : Rows) (h : Sorted xs) : Sorted (put k p xs)
         change k < b.1
         rw [eq]
         exact le b hb
-      next ne => exact List.pairwise_cons.mpr ⟨above _ _ _ _ (by omega) le,ih tail⟩
+      next ne => exact List.pairwise_cons.mpr ⟨above _ _ _ _ (lt_of_le_of_ne (le_of_not_gt ge) (Ne.symm ne)) le,ih tail⟩
 
 theorem hit (k p : Key) (xs : Rows) (h : Sorted xs) :
     lookup k (put k p xs) = some ((lookup k xs).getD [] ++ [p]) := by
@@ -217,11 +219,11 @@ theorem hit (k p : Key) (xs : Rows) (h : Sorted xs) :
     rcases e with ⟨a,v⟩
     obtain ⟨le,tail⟩ := List.pairwise_cons.mp h
     by_cases lt : k < a
-    · have ne : k ≠ a := by omega
+    · have ne : k ≠ a := ne_of_lt lt
       have ha := absent k xs (by
         intro b hb
         have hh : a < b.1 := le b hb
-        omega)
+        exact lt_trans lt hh)
       simp [lookup,put,lt,ne,ha]
     · by_cases eq : k = a
       · subst a
@@ -253,7 +255,7 @@ theorem member (j : Key) (v : List Key) (xs : Rows) (h : Sorted xs) :
       have ha : (a,v) ∉ xs := by
         intro hv
         have hn : a < a := le (a,v) hv
-        omega
+        exact lt_irrefl _ hn
       simp [lookup, ha, eq_comm]
     · simp [lookup, eq, ih tail]
 
@@ -276,7 +278,7 @@ theorem no_dups {xs : Rows} (h : Sorted xs) : xs.Nodup := by
   refine List.Pairwise.imp ?_ h
   intro a b lt eq
   subst b
-  omega
+  exact lt_irrefl _ lt
 
 theorem step (t : Tree) (m : P51.Groups) (h : flat t = m.toList) (k p : Key) :
     flat (insert k p t) = (m.insert k (m.getD k [] ++ [p])).toList := by
@@ -285,7 +287,7 @@ theorem step (t : Tree) (m : P51.Groups) (h : flat t = m.toList) (k p : Key) :
   have hs := put_sorted k p _ ht
   refine List.Perm.eq_of_pairwise ?_ hs (tree_sorted _) ?_
   · intro a _ b _ hab hba
-    omega
+    exact False.elim (lt_asymm hab hba)
   · apply (List.perm_ext_iff_of_nodup (no_dups hs) (no_dups (tree_sorted _))).mpr
     rintro ⟨j,v⟩
     rw [member j v _ hs, Std.TreeMap.mem_toList_iff_getElem?_eq_some]
@@ -313,7 +315,7 @@ theorem fold (rows : List P51.Row) (t : Tree) (m : P51.Groups) (h : flat t = m.t
 
 theorem universal (xs : List UInt64) :
     flat (xs.zipIdx.foldl addRow tip) = P51.entries xs :=
-  (fold xs.zipIdx tip ∅ (by simp [flat])).trans (P51.grouping xs)
+  (fold xs.zipIdx tip ∅ (by rfl)).trans (P51.grouping xs)
 
 #print axioms cut_flat
 #print axioms balance_flat
