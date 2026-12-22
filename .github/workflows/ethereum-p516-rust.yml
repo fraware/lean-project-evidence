@@ -8,6 +8,173 @@ permissions:
   contents: read
   actions: read
 jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout evidence branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout the exact upstream Rust and native-VM source revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install original pinned Rust toolchain and ELF tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup component add llvm-tools --toolchain 1.100.1
+
+      - name: Apply exact fail-closed caller patch and preserve diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ethereum-p4-bound-program-caller-20261219/patch_caller.py \
+            --upstream upstream
+          git -C upstream diff --check
+          git -C upstream diff -- bindings/rust/src/aggregate.rs \
+            > p4-linked-review.patch
+          test -s p4-linked-review.patch
+
+          (cd upstream/bindings && LEANVM_TIER=base RAYON_NUM_THREADS=2 cargo +1.100.1 test --release --locked -p lean-pq --lib prepared_guest_binding_tests -- --nocapture --test-threads=1) 2>&1 | tee binding.log
+          grep -F '3 passed; 0 failed' binding.log
+          LEANVM_TIER=base RAYON_NUM_THREADS=2 python3 research/ethereum-p5-preparation-refinement-20261219/instrument511.py upstream 2>&1 | tee publication.log
+          grep -F 'PASS 1 forced unwind' publication.log
+          python3 research/ethereum-p5-preparation-refinement-20261219/observe510.py upstream/bindings research/ethereum-p4-bound-program-caller-20261219/
+          python3 research/ethereum-p5-preparation-refinement-20261219/instrument512.py upstream
+          python3 research/ethereum-p5-preparation-refinement-20261219/install514.py native
+          python3 research/ethereum-p5-preparation-refinement-20261219/physical515.py
+          python3 research/ethereum-p5-preparation-refinement-20261219/capture516.py
+          cp upstream/bindings/proved_vm/src/bridge514.rs .
+          cmp upstream/bindings/proved_vm/src/bridge514.rs research/ethereum-p5-preparation-refinement-20261219/bridge514.rs
+          git -C upstream diff > observed.patch
+          cp upstream/bindings/proved_vm/src/audit512.rs .
+      - name: Rebuild original linked native library with patched caller
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream/bindings
+          export RAYON_NUM_THREADS=2 LEANVM_TIER=base CARGO_INCREMENTAL=0
+          cargo +1.100.1 build --release --locked -p lean-pq-native
+          test -s target/release/liblean_pq_native.so
+          nm -an target/release/liblean_pq_native.so \
+            | grep -F '__leanvm_proved_vm_verify'
+          sha256sum target/release/liblean_pq_native.so \
+            | tee "$GITHUB_WORKSPACE/p4-elf-sha256.txt"
+
+      - name: Fetch previously verified upstream linked ELF checkers
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          repository: leanEthereum/leanVM
+          run-id: 50411596561
+          name: check-linked-elf-vm-bins
+          github-token: ${{ github.token }}
+          path: checked-tools
+
+      - name: Confirm checker artifact contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          find checked-tools -maxdepth 7 -type f -print | sort
+          find checked-tools -type f -name 'check-linked-elf-vm-x64' -print | grep -q .
+          echo "PASS: pinned upstream linked-ELF checker binaries retrievable"
+      - name: Match the proved ELF image and reject one instruction mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          checker=checked-tools/check-linked-elf-vm-x64
+          binary=upstream/bindings/target/release/liblean_pq_native.so
+          chmod +x "$checker"
+          "$checker" "$binary" 2>&1 | tee p4-elf-original-check.log
+          python3 research/ethereum-p4-bound-program-caller-20261219/mutate_elf_instruction.py \
+            --original "$binary" \
+            --mutated "$RUNNER_TEMP/liblean_pq_native_mutated.so"
+          if "$checker" "$RUNNER_TEMP/liblean_pq_native_mutated.so" \
+              > p4-elf-mutation-check.log 2>&1; then
+            echo "::error::Proved instruction matcher admitted altered verifier"
+            exit 1
+          fi
+          grep -Ei 'mismatch|invalid|fail|error|code|function' p4-elf-mutation-check.log | head -15 || true
+          echo "PASS: patched real linked ELF matches proved instructions; one-byte mutation rejected"
+
+      - name: Download independently prepared canonical aggregation guest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-guest-p1
+          run-id: 50495168217
+          github-token: ${{ github.token }}
+          path: fixtures
+
+      - name: Install GDB to capture the actual patched entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v gdb >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends gdb
+          fi
+
+      - name: Check full prepared-program identity and acceptance at patched linked entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LEANVM_TIER=base RAYON_NUM_THREADS=2
+          export LPE_EXPECTED_PREPARED="$GITHUB_WORKSPACE/fixtures/actual-guest.prepared.u64le"
+          export LPE_DUMP="$GITHUB_WORKSPACE"
+          export LPE_CAPTURE="$GITHUB_WORKSPACE/entry.json"
+          export LPE_LINKED_LIBRARY="$GITHUB_WORKSPACE/upstream/bindings/target/release/liblean_pq_native.so"
+          gdb --batch --quiet --nx \
+            -x "$GITHUB_WORKSPACE/observe.py" \
+            --args python3 "$GITHUB_WORKSPACE/upstream/bindings/native/scripts/aggregate-smoke.py" \
+              "$LPE_LINKED_LIBRARY" 2>&1 | tee trace.log
+          python3 research/ethereum-p5-preparation-refinement-20261219/decode_guest510.py | tee guest.log
+          python3 research/ethereum-p5-preparation-refinement-20261219/check511.py | tee groups.log
+          for i in 0 1; do
+          python3 research/ethereum-p4-bound-program-caller-20261219/verify_positive_capture.py \
+            --capture entry.$i.json \
+            --prepared fixtures/actual-guest.prepared.u64le \
+            --binary "$LPE_LINKED_LIBRARY"
+          done
+          python3 research/ethereum-p5-preparation-refinement-20261219/audit510.py | tee allocation.log
+          python3 research/ethereum-p5-preparation-refinement-20261219/audit512.py | tee lifetime.log
+          test "$(grep -c '^PASS 515 proof bytes' trace.log)" = 2
+          test "$(grep -c '^TRACE514 typed call 1$' trace.log)" = 2
+          echo "PASS: exact canonical program at real patched ELF entry and accepting execution"
+      - name: Archive original/mutated ELF checks and patch provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p516-observed
+          path: |
+            p4-linked-review.patch
+            p4-elf-sha256.txt
+            p4-elf-original-check.log
+            p4-elf-mutation-check.log
+            entry.*.json
+            trace.log
+            allocation.log
+            guest.log
+            binding.log
+            groups.log
+            groups.bin
+            guest
+            publication.log
+            observed.patch
+            audit512.rs
+            bridge514.rs
+            lifetime.log
+            observe.py
+          if-no-files-found: warn
+          retention-days: 30
+
   mir:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -493,6 +660,19 @@ jobs:
                   raise SystemExit("bad axiom report "+name)
               print("PASS KERNEL P516", name, matches)
           PY
+          cp "$p/Arena516.lean" .
+          check -o Arena516.olean Arena516.lean 2>&1 | tee "$evidence/Arena516.log"
+          python3 - "$evidence/Arena516.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "decoded_words allocate first_fresh first_frozen entry516".split():
+              matches = re.findall(rf"'P516\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P516", name, matches)
+          PY
           for test in 'case19.1, case19.2.1.reverse, case19.2.2' 'case19.1, case19.2.1, case19.2.2.reverse' 'case19.1.drop 1, case19.2.1, case19.2.2'; do
             echo 'import Semantics513' > Wrong513.lean
             echo "example : P513.accepts ($test) = true := by decide +kernel" >> Wrong513.lean
@@ -512,3 +692,68 @@ jobs:
             if check Drift512.lean > "$evidence/drift-$i.log" 2>&1; then exit 1; fi
             grep -i 'false' "$evidence/drift-$i.log"
           done
+      - name: Wait for the matching native archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -Fxq p516-observed; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - name: Fetch this run's collection observations
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p516-observed
+          path: capture
+      - name: Check both stages of every observed block in Lean
+        run: |
+          set -euo pipefail
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          e="$GITHUB_WORKSPACE/evidence"
+          python3 "$p/quote516.py" "$GITHUB_WORKSPACE/capture/trace.log" > Captured516.lean
+          cp Captured516.lean "$e/"
+          lake env lean -DautoImplicit=false -DwarningAsError=true Captured516.lean | tee "$e/snapshots.log"
+          for i in 0 1; do
+            grep -Fx "'captured$i' does not depend on any axioms" "$e/snapshots.log"
+            echo "PASS 516 machine-entry layout and wire $i"
+          done
+          sed 's/^def bytes0 .*:= \[\[/def bytes0 : List (List UInt8) := [[0,/' Captured516.lean > Altered516.lean
+          if lake env lean Altered516.lean > "$e/altered516.log" 2>&1; then exit 1; fi
+          grep -i 'false' "$e/altered516.log"
+          (cd "$GITHUB_WORKSPACE/capture" && python3 "$p/frames511.py") |
+            lake env lean --run Replay511.lean | tee "$GITHUB_WORKSPACE/evidence/guest-replay.log"
+          grep -F 'PASS executable Lean validator on 1024 observed blocks' "$GITHUB_WORKSPACE/evidence/guest-replay.log"
+      - name: Run compiled Rust, model and independent IV controls
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          echo "dc45cf957c7bafa98925d8bece29320edc16c998a68da1c5d54eb507bd9242db  $p/iv-answers.txt" | sha256sum -c
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          python3 "$p/iv_tests.py" "$GITHUB_WORKSPACE/upstream" | tee "$GITHUB_WORKSPACE/iv-tests.log"
+          cat > counts.log <<'EOF'
+          IV stream and Lean reference: 68 cases, 17 tails
+          original: 0 differences / 68
+          tag: 68 differences / 68
+          truncate: 59 differences / 68
+          carry: 59 differences / 68
+          sha3: 68 differences / 68
+          EOF
+          diff -u counts.log "$GITHUB_WORKSPACE/iv-tests.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p516-contract
+          path: |
+            evidence/
+            grouping.log
+            sort.log
+            packing.log
+            iv.log
+            iv-tests.log
+            upstream/formal/Proofs/lean_vm_asm/IVLayout.lean
