@@ -1,0 +1,280 @@
+{
+  "tested_commit": "e318426c0aed9a6e49b27eb688adb9999cd66d88",
+  "base": "fed811e560c80cf240a583f5adae3b5c47cfd995",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/51118961919",
+  "lean": "4.36.0",
+  "rust": "1.100.1",
+  "kani": "0.68.0",
+  "miri": "nightly-2026-03-01",
+  "loom": "0.7.2",
+  "blobs": {
+    ".github/workflows/ethereum-p517-operations.yml": "c3d88ea5d721c4932ac9f5aab02bfb6f8010fc0f",
+    "research/ethereum-p5-preparation-refinement-20261219/extract517.py": "0b3c2db0e68f55a18d6d82323e4344aa2e0e795e",
+    "research/ethereum-p5-preparation-refinement-20261219/slots517.rs": "542aa96dc892b92a6c2aeaa78c44d94e82306045",
+    "research/ethereum-p5-preparation-refinement-20261219/loom517.rs": "ffd033c6b1e54251b021e636fdc413ae371ecbb8",
+    "research/ethereum-p5-preparation-refinement-20261219/Init517.lean": "ada9a9dbeb9e0db62c28eaa845ae255203587b8f",
+    "research/ethereum-p5-preparation-refinement-20261219/lifetime517.rs": "f28eda34dfd8833db6333bbaa62cdd5a0c92f887",
+    "research/ethereum-p5-preparation-refinement-20261219/repro517.rs": "cf568a41ade80bf1775ae311cfeb2c8a4b417dc9",
+    "research/ethereum-p5-preparation-refinement-20261219/Threads517.lean": "5de91aa8c8c00606b928a7a455266afbbe6968ab",
+    "research/ethereum-p5-preparation-refinement-20261219/Slots517.lean": "014a320b144660badbc9fc437f3947e59c49b64f",
+    "research/ethereum-p5-preparation-refinement-20261219/cases517.py": "fb216cd09fbf81b51d5dab4a1bb08350c761474b",
+    "research/ethereum-p5-preparation-refinement-20261219/traces517.py": "6a3ff169b9c5cba2e97ecc91297ac7945d0f69be",
+    "research/ethereum-p5-preparation-refinement-20261219/Caller517.lean": "eceab2cea99f6826dafd207c06ba166132cff5c3"
+  },
+  "jobs": [
+    {
+      "name": "weak",
+      "id": 157859157192,
+      "result": "success"
+    },
+    {
+      "name": "mir",
+      "id": 157859157566,
+      "result": "success"
+    },
+    {
+      "name": "interpreter",
+      "id": 157859157769,
+      "result": "success"
+    },
+    {
+      "name": "representation",
+      "id": 157859157801,
+      "result": "success"
+    },
+    {
+      "name": "native",
+      "id": 157859157808,
+      "result": "success"
+    },
+    {
+      "name": "independent",
+      "id": 157859157987,
+      "result": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "p517-contract",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51118961919/artifacts/17572323858",
+      "sha256": "17bcf548fbefc011d13192b35eca1c48f18b5e43d26fd0c5b3c9c6b09db0534a",
+      "download_confirmed": false,
+      "expires": "2027-03-22T17:09:21Z"
+    },
+    {
+      "name": "p517-observed",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51118961919/artifacts/17571218981",
+      "sha256": "789807bc67a405be5f68bd110fdd6e744b1700e13ac34d9a84c7bbcd27c0a0aa",
+      "download_confirmed": true,
+      "expires": "2027-01-21T17:12:47Z"
+    },
+    {
+      "name": "p517-interpreter",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51118961919/artifacts/17573735515",
+      "sha256": "965e4537b5f8aa3177c012d5270619740e2230649f46aaa6f7911096da8df628",
+      "download_confirmed": false,
+      "expires": "2027-03-22T17:09:21Z"
+    },
+    {
+      "name": "p517-symbolic",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51118961919/artifacts/17572258775",
+      "sha256": "55b3337aab32627a9070b5d69a86fcceafe13fd9c942daddfe25f14769b506b0",
+      "download_confirmed": false,
+      "expires": "2027-03-22T17:09:21Z"
+    },
+    {
+      "name": "p517-representation",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51118961919/artifacts/17572424798",
+      "sha256": "36c9c8a1dee95725f37049acede284b569d138077bffeb40caab7bc3a757d72d",
+      "download_confirmed": true,
+      "expires": "2027-03-22T17:09:21Z"
+    },
+    {
+      "name": "p517-weak",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51118961919/artifacts/17573745003",
+      "sha256": "2ba91e1ff746fe09fb0b01cd233b577537401770a537b6907a83173022dba276",
+      "download_confirmed": true,
+      "expires": "2027-03-22T17:09:21Z"
+    }
+  ],
+  "audit_count": 243,
+  "axioms": [
+    "'P517.written' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.at_byte' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.read_all' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.stored' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.initialized_entry' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.unowned' depends on axioms: [propext]",
+    "'P517.spend' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.simulate' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.observed_zero' depends on axioms: [propext]",
+    "'P517.caller517' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.shiftLaws' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.uniqueShift' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.indexLaw' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.splitExact' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.splitUnique' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P517.trace0' depends on axioms: [propext]",
+    "'P517.trace1' depends on axioms: [propext]",
+    "'P517.trace2' depends on axioms: [propext]",
+    "'P517.trace3' depends on axioms: [propext]",
+    "'captured0' depends on axioms: [propext]",
+    "'captured1' depends on axioms: [propext]"
+  ],
+  "replay": [
+    "PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs",
+    "8bf4a70cd0ea2c10850844bb802a3534706ff5e3d9ddaaaaab89ca3e33346b57  lean515.txt",
+    "8bf4a70cd0ea2c10850844bb802a3534706ff5e3d9ddaaaaab89ca3e33346b57  /home/runner/work/lean-project-evidence/lean-project-evidence/rust515.txt",
+    "PASS 515 every prefix of four 512-row BTreeMap workloads",
+    "PASS 517 observed RMW witness 0",
+    "PASS 517 observed RMW witness 1",
+    "PASS 517 observed RMW witness 2",
+    "PASS 517 observed RMW witness 3",
+    "5a57fbd38d98088e6f249d1511155d896940a31f505ce44418229a8e355a7276  lean-pages.txt",
+    "5a57fbd38d98088e6f249d1511155d896940a31f505ce44418229a8e355a7276  /home/runner/work/lean-project-evidence/lean-project-evidence/page-archive/witness/shapes.txt",
+    "PASS 516 all 6144 page shapes",
+    "PASS 516 machine-entry layout and wire 0",
+    "PASS 516 machine-entry layout and wire 1",
+    "PASS 516 rejected single-bit context edit",
+    "PASS executable Lean validator on 1024 observed blocks"
+  ],
+  "native": [
+    "54c6902a25975787cb2c083cf15fd22ecf6334e124e9a4a2874924b2046556c4  target/release/liblean_pq_native.so",
+    "PASS: patched real linked ELF matches proved instructions; one-byte mutation rejected",
+    "TRACE510 alloc 0x7fffe1400e00 8388608 0x7fffedc00000 1021460 1150976",
+    "TRACE512 seal 1 0x7fffedc00000 1150976",
+    "TRACE510 cache 0 0x7fffe1400e00 0x7fffe1400e00 8388608 0x7ffff7364d28",
+    "TRACE510 use 0x7ffff7364d28 0x7fffedc00000 1021460",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "WIRE516 [140736821482624, 189840, 140737182171136, 1021460, 11575549540935370687, 574684532678870666, 16114407778594842624, 18354477248759561101, 140736818840640, 100196]",
+    "TRACE514 typed call 1",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "TRACE510 cache 1 0x7fffe1400e00 0x7fffe1400e00 8388608 0x7ffff7364d28",
+    "TRACE510 use 0x7ffff7364d28 0x7fffedc00000 1021460",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "WIRE516 [140736821482624, 189840, 140737182171136, 1021460, 11575549540935370687, 574684532678870666, 16114407778594842624, 18354477248759561101, 140736821738048, 100196]",
+    "TRACE514 typed call 1",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "PASS 512 rejected writable control 0",
+    "RAW516 140736836135208 805440d8ff7f000090e50200000000000000c0edff7f000014960f0000000000bf876343fa9ca4a08a463ca489b0f90700e8ef307fe0a1df8d7b4dc2cf33b8fe400418d8ff7f00006487010000000000",
+    "PASS 515 proof bytes 189840 scratch zero words 100196 proof unchanged on return",
+    "PASS 512 read-only full allocation at entry and return 0",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS 512 rejected writable control 1",
+    "RAW516 140736836135208 805440d8ff7f000090e50200000000000000c0edff7f000014960f0000000000bf876343fa9ca4a08a463ca489b0f90700e8ef307fe0a1df8d7b4dc2cf33b8fe403a44d8ff7f00006487010000000000",
+    "PASS 515 proof bytes 189840 scratch zero words 100196 proof unchanged on return",
+    "PASS 512 read-only full allocation at entry and return 1",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS 512 operations, vacant, occupied, capacity increases 2419497 161100 2258397 255584",
+    "PASS 512 two sealed calls, 15 rejected edits"
+  ],
+  "symbolic": [
+    "PASS 517 native replay two prior inputs and minimal raw-copy witness",
+    "Complete - 169 successfully verified harnesses, 0 failures, 169 total.",
+    "PASS 517 78 overlapping shifts and 91 disjoint transfers",
+    "Checking dispatch516",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking grow",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking vacant",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking frame",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking occupied",
+    "VERIFICATION:- SUCCESSFUL"
+  ],
+  "interpreter": [
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 517 twelve Vec splits, one preparation, three synchronous calls and teardown, 169 slot cases and direct copy",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 517 twelve Vec splits, one preparation, three synchronous calls and teardown, 169 slot cases and direct copy",
+    "PASS 513 stacked 0",
+    "PASS 517 twelve Vec splits, one preparation, three synchronous calls and teardown, 169 slot cases and direct copy",
+    "PASS 513 stacked 1",
+    "PASS 517 twelve Vec splits, one preparation, three synchronous calls and teardown, 169 slot cases and direct copy",
+    "PASS 513 stacked 2",
+    "PASS 517 twelve Vec splits, one preparation, three synchronous calls and teardown, 169 slot cases and direct copy",
+    "PASS 513 tree 0",
+    "PASS 517 twelve Vec splits, one preparation, three synchronous calls and teardown, 169 slot cases and direct copy",
+    "PASS 513 tree 1",
+    "PASS 517 twelve Vec splits, one preparation, three synchronous calls and teardown, 169 slot cases and direct copy",
+    "PASS 513 tree 2"
+  ],
+  "pages": [
+    "PASS 516 mode=0 height=3 nodes=171 multiple_growth=21",
+    "PASS 516 mode=1 height=3 nodes=171 multiple_growth=21",
+    "PASS 516 mode=2 height=3 nodes=139 multiple_growth=13"
+  ],
+  "atomic": [
+    "EXEC517 [[1, 3, 1], [1, 1, 0]]",
+    "EXEC517 [[1, 3, 1], [2, 1, 5], [1, 5, 0]]",
+    "EXEC517 [[2, 3, 1], [1, 1, 5], [2, 5, 0]]",
+    "EXEC517 [[2, 3, 1], [2, 1, 0]]",
+    "28 all.log",
+    "PASS 517 observed stale payload under no_release",
+    "PASS 517 observed stale payload under no_acquire"
+  ],
+  "diagnostics": [
+    {
+      "id": 51116023923,
+      "findings": [
+        "Checking shift517",
+        "Failed Checks: assertion failed: unsafe { page[j].assume_init() } == expected",
+        "VERIFICATION:- FAILED"
+      ]
+    },
+    {
+      "id": 51116602901,
+      "findings": [
+        "Checking transfer517",
+        "Checking shift517",
+        "Failed Checks: assertion failed: unsafe { page[j].assume_init() } == expected",
+        "VERIFICATION:- FAILED"
+      ]
+    },
+    {
+      "id": 51117136796,
+      "findings": [
+        "PASS 517 native replay both prior Kani inputs",
+        "Checking transfer517",
+        "Failed Checks: assertion failed: unsafe { right[j].assume_init() } == expected",
+        "Checking shift517",
+        "Failed Checks: assertion failed: unsafe { page[j].assume_init() } == expected",
+        "Failed Checks: assertion failed: unsafe { page[j].assume_init() } == expected",
+        "VERIFICATION:- FAILED",
+        "Checking map517",
+        "VERIFICATION:- SUCCESSFUL"
+      ]
+    },
+    {
+      "id": 51117625215,
+      "findings": [
+        "PASS 517 native replay both prior Kani inputs",
+        "Checking single517",
+        "VERIFICATION:- SUCCESSFUL",
+        "Checking direct517",
+        "Failed Checks: assertion failed: dst[n-1]==a[n-1]",
+        "Failed Checks: assertion failed: dst[n-1]==a[n-1]",
+        "VERIFICATION:- FAILED",
+        "Checking transfer517",
+        "Failed Checks: assertion failed: right[j] == expected",
+        "Checking shift517",
+        "Failed Checks: assertion failed: page[j] == expected",
+        "Failed Checks: assertion failed: page[j] == expected",
+        "VERIFICATION:- FAILED"
+      ]
+    }
+  ],
+  "digest_scope": "All six artifact IDs and SHA-256 values matched Actions metadata and upload logs. Download logs matched the three inputs consumed by the Lean job.",
+  "general_new": 15,
+  "capture_count": 6,
+  "symbolic_count_warning": "The variable-count diagnostic remains unresolved. The 169 successful harnesses cover all legal fixed index combinations for the audited shapes, with symbolic values.",
+  "audit_local": {
+    "generated_cases": 169,
+    "checked_assertions": 2756
+  }
+}
