@@ -35,4 +35,8 @@ fn transfer517() {
     }
 }
 
-fn main() { shift517(); transfer517(); println!("PASS 517 native replay both prior Kani inputs"); }
+fn main() { shift517(); transfer517();
+    let a = [u64::MAX; 12];
+    let mut dst = [0u64; 12];
+    unsafe { ptr::copy_nonoverlapping(a.as_ptr(),dst.as_mut_ptr(),7); }
+    assert_eq!(dst[6],a[6]); println!("PASS 517 native replay two prior inputs and minimal raw-copy witness"); }

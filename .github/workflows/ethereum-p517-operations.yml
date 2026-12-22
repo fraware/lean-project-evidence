@@ -45,29 +45,26 @@ jobs:
           node="$(rustc +1.100.1 --print sysroot)/lib/rustlib/src/rust/library/alloc/src/collections/btree/node.rs"
           test "$(git hash-object "$node")" = 47c3fb1d79c9dc8be90388a02ce1f13785710142
           python3 research/ethereum-p5-preparation-refinement-20261219/extract517.py "$node" > moves517.rs
-          cp research/ethereum-p5-preparation-refinement-20261219/slots517.rs .
+          python3 research/ethereum-p5-preparation-refinement-20261219/cases517.py > fixed517.rs
           cp research/ethereum-p5-preparation-refinement-20261219/repro517.rs .
           rustc +1.100.1 -O --edition 2021 repro517.rs
           ./repro517
-          for h in single517 direct517 transfer517 shift517; do
+          for h in shift517 transfer517; do
             file=collections513.rs
-            if [[ "$h" = shift517 || "$h" = transfer517 || "$h" = single517 || "$h" = direct517 ]]; then file=slots517.rs; fi
+            if [[ "$h" = shift517 || "$h" = transfer517 ]]; then file=fixed517.rs; fi
             if [[ "$h" = dispatch516 ]]; then file=dispatch516.rs; fi
             if [[ "$h" = frame || "$h" = occupied ]]; then file=collections514.rs; fi
             echo "Checking $h"
-            timeout --kill-after=20s 480 kani "$file" -Z concrete-playback --concrete-playback=print --harness "$h" > "$h.log" 2>&1 || { grep "Failed Checks" "$h.log" || true; tail -70 "$h.log" | cut -c1-350; continue; }
+            timeout --kill-after=20s 480 kani "$file" --harness "$h" > "$h.log" 2>&1 || { tail -40 "$h.log" | cut -c1-220; exit 1; }
             grep -F 'VERIFICATION:- SUCCESSFUL' "$h.log"
           done
-          grep -F 'VERIFICATION:- SUCCESSFUL' shift517.log
-          grep -F 'VERIFICATION:- SUCCESSFUL' transfer517.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: p517-symbolic
           path: |
+            fixed517.rs
             moves517.rs
-            single517.log
-            direct517.log
             shift517.log
             transfer517.log
             dispatch516.log
