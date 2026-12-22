@@ -1,5 +1,6 @@
 //! Symbolic bridge call. All three logical lengths range independently
 //! from zero to four. Model a synchronous callee writing only scratch.
+extern crate core;
 mod bridge514;
 
 #[kani::proof]
