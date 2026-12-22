@@ -1,4 +1,4 @@
-#![feature(audit516, allocator_api)]
+#![feature(audit516, allocator_ext, btreemap_alloc)]
 //! Exercise unmodified insertion paths while observing pages after every update.
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -39,7 +39,8 @@ fn main() {
     let mut shapes = std::io::BufWriter::new(std::fs::File::create("shapes.txt").unwrap());
     for mode in 0..3 {
         let tracker = RefCell::new(Pages::default());
-        let mut m = BTreeMap::<u64,Vec<u64>,_>::new_in(Tracked(&tracker));
+        let allocator = Tracked(&tracker);
+        let mut m = BTreeMap::<u64,Vec<u64>,_>::new_in(&allocator);
         let mut nodes = BTreeSet::new();
         let mut payloads = vec![None; 1024];
         let mut reference = vec![Vec::new(); 1024];
