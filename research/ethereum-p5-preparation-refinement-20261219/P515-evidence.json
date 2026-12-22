@@ -1,0 +1,177 @@
+{
+  "tested_commit": "d25c850441acb151e7e19022d2db0cbe9a5a1a6a",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/50998634377",
+  "lean": "4.36.0",
+  "rust": "1.100.1",
+  "kani": "0.68.0",
+  "miri": "nightly-2026-03-01",
+  "blobs": {
+    ".github/workflows/ethereum-p515-entry.yml": "3c9f27fb835beb15f59912d618cd29537eb16630",
+    "research/ethereum-p5-preparation-refinement-20261219/Entry515.lean": "a9524bfc49f3bf24d4136cb25e3c6b94dbbdb3a4",
+    "research/ethereum-p5-preparation-refinement-20261219/Tree515.lean": "7aba92b2fa602d2105b10b8c6b13785f6aa0e219",
+    "research/ethereum-p5-preparation-refinement-20261219/atomic515.rs": "50d4e936fa38c6a47fe44ff90dbca4cebd91225e",
+    "research/ethereum-p5-preparation-refinement-20261219/race515.rs": "e9d9c5c089938b62a39e14d79d61ecacef744905",
+    "research/ethereum-p5-preparation-refinement-20261219/quote515.py": "31a6f919b46d525881c4e48c6c441cdced3d083b",
+    "research/ethereum-p5-preparation-refinement-20261219/Atomic515.lean": "1e440017bfbd531530bfb1819f8109649461557d",
+    "research/ethereum-p5-preparation-refinement-20261219/split515.py": "f461a7ec9953f0e94db129faf0b5c788775c053f",
+    "research/ethereum-p5-preparation-refinement-20261219/driver515.rs": "de3610325716c9e353515d4a8f15c42c4f5fc06d",
+    "research/ethereum-p5-preparation-refinement-20261219/Compare515.lean": "de12a715106b16c7315ef0f38d952695318810f1",
+    "research/ethereum-p5-preparation-refinement-20261219/Split515.lean": "6600c0512cceea1494be1641d1a2169b71a8ed48",
+    "research/ethereum-p5-preparation-refinement-20261219/physical515.py": "732798a0d0a63a85a5b023ba84cbd41409022973"
+  },
+  "jobs": [
+    {
+      "name": "mir",
+      "id": 157446095172,
+      "result": "success"
+    },
+    {
+      "name": "independent",
+      "id": 157446095563,
+      "result": "success"
+    },
+    {
+      "name": "native",
+      "id": 157446095675,
+      "result": "success"
+    },
+    {
+      "name": "interpreter",
+      "id": 157446096017,
+      "result": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "p515-contract",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50998634377/artifacts/17522053128",
+      "sha256": "995a0d4ed1c3afb4ed10618c5dba5cc73a3ef177c76510eeb4a6d9ed2f666ed8"
+    },
+    {
+      "name": "p515-observed",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50998634377/artifacts/17522100876",
+      "sha256": "896c3333459c907f01c9305569791abe267f48c99860a699adb52baa83e0bd97"
+    },
+    {
+      "name": "p515-interpreter",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50998634377/artifacts/17522705057",
+      "sha256": "3d447de32d500a10fd34004df62704f395c8819e9b736cd9d61335bf10c1e6ed"
+    },
+    {
+      "name": "p515-symbolic",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/50998634377/artifacts/17520304657",
+      "sha256": "5f64caeb28eb8db2e403ab60b3a7e69b4b78f2f0634ca3fdde1b5e23bf25d650"
+    }
+  ],
+  "audit_count": 215,
+  "axioms": [
+    "'P515.separate' depends on axioms: [propext, Quot.sound]",
+    "'P515.little' depends on axioms: [propext, Quot.sound]",
+    "'P515.read' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.header' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.construct' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.realizes' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.caller' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.decoded' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.observed' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.rejects_relaxed' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.fromOps' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.visibility515' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.cut_flat' depends on axioms: [propext]",
+    "'P515.balance_flat' depends on axioms: [propext]",
+    "'P515.splice_flat' depends on axioms: [propext]",
+    "'P515.left_of' depends on axioms: [propext]",
+    "'P515.past_keys' depends on axioms: [propext]",
+    "'P515.descend_flat' depends on axioms: [propext, Quot.sound]",
+    "'P515.insert_flat' depends on axioms: [propext, Quot.sound]",
+    "'P515.absent' depends on axioms: [propext]",
+    "'P515.above' depends on axioms: [propext, Quot.sound]",
+    "'P515.put_sorted' depends on axioms: [propext, Quot.sound]",
+    "'P515.hit' depends on axioms: [propext]",
+    "'P515.miss' depends on axioms: [propext]",
+    "'P515.member' depends on axioms: [propext]",
+    "'P515.tree_sorted' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.tree_lookup' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.no_dups' depends on axioms: [propext]",
+    "'P515.step' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.fold' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.universal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P515.split_agreement' does not depend on any axioms"
+  ],
+  "replay": [
+    "def observed512 : List Nat := [3, 1, 1, 2, 1, 1, 5, 5, 0, 0]",
+    "def ops515 : List (List Nat) := [[0, 1, 3, 1, 1, 1], [0, 2, 1, 2, 2, 0], [1, 1, 2, 1, 1, 1], [1, 3, 1, 1, 0, 0], [2, 1, 1, 5, 0, 1], [1, 4, 5, 5, 0, 0], [1, 2, 5, 0, 2, 0], [2, 6, 0, 0, 1, 0], [2, 6, 0, 0, 1, 0]]",
+    "def promoted515 : List Nat := [5, 5, 5, 5, 5, 6, 5, 6, 6, 6, 6, 6]",
+    "PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs",
+    "8bf4a70cd0ea2c10850844bb802a3534706ff5e3d9ddaaaaab89ca3e33346b57  lean515.txt",
+    "8bf4a70cd0ea2c10850844bb802a3534706ff5e3d9ddaaaaab89ca3e33346b57  /home/runner/work/lean-project-evidence/lean-project-evidence/rust515.txt",
+    "PASS 515 every prefix of four 512-row BTreeMap workloads",
+    "PASS executable Lean validator on 1024 observed blocks"
+  ],
+  "native": [
+    "0cad7c95a071bebc87f9612874aea62e8cc78a635fe56d91d53c2bbb9a733cf1  target/release/liblean_pq_native.so",
+    "TRACE510 alloc 0x7fffe0400940 8388608 0x7fffedc00000 1021460 1150976",
+    "TRACE512 seal 1 0x7fffedc00000 1150976",
+    "TRACE510 cache 0 0x7fffe0400940 0x7fffe0400940 8388608 0x7ffff7364b08",
+    "TRACE510 use 0x7ffff7364b08 0x7fffedc00000 1021460",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "TRACE514 typed call 1",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "TRACE510 cache 1 0x7fffe0400940 0x7fffe0400940 8388608 0x7ffff7364b08",
+    "TRACE510 use 0x7ffff7364b08 0x7fffedc00000 1021460",
+    "TRACE512 enter 1 0x7fffedc00000 1150976",
+    "TRACE514 typed call 1",
+    "TRACE512 leave 1 0x7fffedc00000 1150976",
+    "PASS 512 rejected writable control 0",
+    "PASS 515 proof bytes 189840 scratch zero words 100196 proof unchanged on return",
+    "PASS 512 read-only full allocation at entry and return 0",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS 512 rejected writable control 1",
+    "PASS 515 proof bytes 189840 scratch zero words 100196 proof unchanged on return",
+    "PASS 512 read-only full allocation at entry and return 1",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "input sha256 11b60dc963d683ceeb15a1182d2088aa1f446f3f9cd4919f3583da8e4938e796 prepared sha256 d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+    "both collection stages [1024, 161100, 2419497] 943c651ae3ef1429d68506893fe7403ebd45977c19394852b9999d45e9c9b4c6",
+    "PASS 512 operations, vacant, occupied, capacity increases 2419497 161100 2258397 255584",
+    "PASS 512 two sealed calls, 15 rejected edits",
+    "PASS: patched real linked ELF matches proved instructions; one-byte mutation rejected"
+  ],
+  "symbolic": [
+    "Checking grow",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking vacant",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking frame",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking occupied",
+    "VERIFICATION:- SUCCESSFUL"
+  ],
+  "interpreter": [
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 0",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 1",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 2",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 0",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 1",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 2"
+  ],
+  "native_digest_checked": true,
+  "source_blobs": {
+    "rust-lang/rust@1.100.1/library/alloc/src/collections/btree/node.rs": "47c3fb1d79c9dc8be90388a02ce1f13785710142",
+    "rust-lang/rust@1.100.1/library/std/src/sys/sync/once/futex.rs": "8f17f065669a80c86fe5537061a093324e6c254b"
+  }
+}
