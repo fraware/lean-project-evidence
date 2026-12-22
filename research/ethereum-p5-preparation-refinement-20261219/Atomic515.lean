@@ -40,7 +40,7 @@ def replayOps (hl : Layout g b) (hw : b.words = P511.prepare ops g.code) (s : Lo
   | op :: rest =>
     match decodeOp hl hw s op with
     | none => none
-    | some r => replayOps r.val.2 rest
+    | some r => replayOps hl hw r.val.2 rest
 
 theorem decoded {s z : Local} {xs : List (List Nat)}
     (ok : replayOps hl hw s xs = some z) : ∃ es, History g ops s es z := by
@@ -79,8 +79,37 @@ theorem fromOps {xs : List (List Nat)}
   obtain ⟨_, tr⟩ := decoded hl hw ok
   exact caller size tr fresh initial bound pre body alloc
 
+
+-- A successful terminal replay supplies a publication packet. Every
+-- permitted read of a covered location sees its initialized value.
+theorem visibility515 (old : Versions) (id : Nat) (prior : View)
+    (bound : ∀ i, prior i ≤ old.last i) {xs : List (List Nat)}
+    (ok : replayOps hl hw (.free false) xs = some (.complete b)) :
+    ∃ log : List (Event × Local),
+      History g ops (.free false) (log.map Prod.fst) (.complete b) ∧
+      loadPacket prior (log.foldl (tick old id) .empty) =
+        some (packetFor old id b, reader old id b prior) ∧
+      ∀ i (hi : i < b.words.length) (x : UInt64),
+        Read (fill old b).versions (reader old id b prior) i x ↔ x = b.words[i] := by
+  obtain ⟨es, hist⟩ := decoded hl hw ok
+  obtain ⟨log, he, packetEq⟩ := released old id prior hist
+  refine ⟨log, he.symm ▸ hist, packetEq, ?_⟩
+  intro i hi x
+  have eq : reader old id b prior i = (fill old b).versions.last i := by
+    rw [joined old id b prior i (bound i) hi]
+    simp [fill, hi]
+  constructor
+  · rintro ⟨ts, lo, high, value⟩
+    rw [eq] at lo
+    have tsEq := Nat.le_antisymm high lo
+    rw [tsEq, latest old b i hi] at value
+    exact value.symm
+  · intro hx
+    exact ⟨_, Nat.le_of_eq eq, Nat.le_refl _, (latest old b i hi).trans hx.symm⟩
+
 #print axioms decoded
 #print axioms observed
 #print axioms rejects_relaxed
 #print axioms fromOps
+#print axioms visibility515
 end P515
