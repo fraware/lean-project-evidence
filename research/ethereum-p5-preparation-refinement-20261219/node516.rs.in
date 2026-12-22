@@ -1,0 +1,31 @@
+
+impl<'a, K: 'a, V: 'a> NodeRef<marker::Immut<'a>, K, V, marker::LeafOrInternal> {
+    pub(super) fn visit516(self, parent: Option<(usize, usize)>,
+                          out: &mut crate::vec::Vec<(usize, usize, usize)>) -> usize {
+        let n = self.len();
+        let addr = self.node.as_ptr().addr();
+        assert!(n <= CAPACITY);
+        match parent {
+            None => {
+                assert!(self.ascend().is_err());
+                assert!(self.height() == 0 || n > 0);
+            }
+            Some((p, i)) => {
+                assert!(n >= MIN_LEN_AFTER_SPLIT);
+                let back = self.ascend().ok().unwrap();
+                assert_eq!(back.idx(), i);
+                assert_eq!(back.into_node().node.as_ptr().addr(), p);
+            }
+        }
+        out.push((addr, self.height(), n));
+        let mut total = n;
+        if let ForceResult::Internal(page) = self.force() {
+            for i in 0..=n {
+                // SAFETY: immutable internal page and an initialized edge index.
+                let child = unsafe { Handle::new_edge(page, i) }.descend();
+                total += child.visit516(Some((addr, i)), out);
+            }
+        }
+        total
+    }
+}

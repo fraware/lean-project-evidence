@@ -1,0 +1,14 @@
+
+impl<K, V> BTreeMap<K, V> {
+    /// Observe the representation under an immutable borrow for P5.16.
+    #[unstable(feature = "audit516", issue = "none")]
+    pub fn pages516(&self) -> crate::vec::Vec<(usize, usize, usize)> {
+        let mut out = crate::vec::Vec::new();
+        if let Some(r) = &self.root {
+            assert_eq!(r.reborrow().visit516(None, &mut out), self.length);
+        } else {
+            assert_eq!(self.length, 0);
+        }
+        out
+    }
+}

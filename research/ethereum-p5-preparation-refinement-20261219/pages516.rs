@@ -1,0 +1,42 @@
+#![feature(audit516)]
+//! Exercise unmodified insertion paths while observing pages after every update.
+use std::collections::{BTreeMap, BTreeSet};
+
+fn main() {
+    for mode in 0..3 {
+        let mut m = BTreeMap::<u64,Vec<u64>>::new();
+        let mut nodes = BTreeSet::new();
+        let mut payloads = vec![None; 1024];
+        let mut reference = vec![Vec::new(); 1024];
+        let mut height = 0;
+        let mut cascades = 0;
+        for i in 0..2048_u64 {
+            let key = match mode { 0 => i%1024, 1 => 1023-i%1024, _ => (i*397)%1024 };
+            let slot = key as usize;
+            m.entry(key+1).or_default().push(i);
+            reference[slot].push(i);
+            let pages = m.pages516();
+            height = height.max(pages[0].1);
+            let now: BTreeSet<_> = pages.iter().map(|&(addr,h,_)| (addr,h)).collect();
+            assert_eq!(pages.len(), now.len());
+            assert_eq!(pages.len(), pages.iter().map(|p| p.0).collect::<BTreeSet<_>>().len());
+            assert!(nodes.is_subset(&now));
+            if now.len() > nodes.len()+1 { cascades += 1; }
+            if i>=1024 { assert_eq!(nodes,now); }
+            nodes = now;
+            assert_eq!(m.len(), (i+1).min(1024) as usize);
+            let mut last = 0;
+            for (&k,v) in &m {
+                assert!(k > last);
+                last = k;
+                let j = (k-1) as usize;
+                assert_eq!(v, &reference[j]);
+                let token = (v.as_ptr().addr(),v.capacity());
+                if j != slot { assert_eq!(payloads[j],Some(token)); }
+                payloads[j] = Some(token);
+            }
+        }
+        assert!(height >= 2 && cascades >= 2);
+        println!("PASS 516 mode={mode} height={height} nodes={} multiple_growth={cascades}",nodes.len());
+    }
+}

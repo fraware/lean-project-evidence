@@ -1,0 +1,39 @@
+name: Lean Ethereum P5.16 Rust implementation evidence
+on:
+  push:
+    branches:
+      - research/ethereum-p516-rust-20261221
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  representation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Rebuild disposable standard library with read-only page observer
+        run: |
+          set -euo pipefail
+          p="$PWD/research/ethereum-p5-preparation-refinement-20261219"
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
+          export RUSTUP_TOOLCHAIN=1.100.1
+          rustc -vV
+          tree="$(rustc --print sysroot)/lib/rustlib/src/rust/library/alloc/src/collections/btree"
+          test "$(git hash-object "$tree/node.rs")" = 47c3fb1d79c9dc8be90388a02ce1f13785710142
+          test "$(git hash-object "$tree/map.rs")" = 6b74024613deee198d60eb787ccad0e237a0f3b2
+          for unit in node map; do
+            cat "$p/${unit}516.rs.in" >> "$tree/$unit.rs"
+          done
+          cargo new --vcs none --bin witness
+          cp "$p/pages516.rs" witness/src/main.rs
+          cd witness
+          RUSTC_BOOTSTRAP=1 cargo -Zbuild-std=std,panic_abort run --release --target x86_64-unknown-linux-gnu 2>&1 | tee ../pages.log
+          test "$(grep -c '^PASS 516 mode=' ../pages.log)" = 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p516-representation
+          path: pages.log
