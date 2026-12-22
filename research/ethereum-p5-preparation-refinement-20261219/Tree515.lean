@@ -155,6 +155,7 @@ theorem descend_flat (k p : Key) (t : Tree) (h : Sorted (flat t)) :
       rw [past_keys _ _ _ _ pre, put, ite_eq_right ge]
       by_cases eq : k = e.1
       · rw [ite_eq_left eq, ite_eq_left eq]
+        rfl
       · rw [ite_eq_right eq, ite_eq_right eq]
         change flat c ++ e :: flat (rootOf (descend k p t)) = _
         rw [it ht]
