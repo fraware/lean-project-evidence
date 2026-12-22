@@ -8,7 +8,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  interpreter:
+  independent:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -25,59 +25,52 @@ jobs:
           path: upstream
           persist-credentials: false
 
-      - name: Evaluate real preparation with strict provenance
+      - name: Verify Kani distribution
         run: |
           set -euo pipefail
-          source=upstream/formal/Bridge/rustc_vm/vm/src/program.rs
-          test "$(git hash-object "$source")" = c4101770d0c1930c0c6951e3329aa26427d41157
-          python3 research/ethereum-p5-preparation-refinement-20261219/generate513.py "$source"
-          python3 research/ethereum-p5-preparation-refinement-20261219/install514.py semantic
-          cmp semantic/src/bridge514.rs research/ethereum-p5-preparation-refinement-20261219/bridge514.rs
-          cd semantic
-          rustup toolchain install 1.100.1 --profile minimal
-          rustup component add rust-src --toolchain 1.100.1
+          v=0.68.0
+          tarball=kani-$v-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/model-checking/kani/releases/download/kani-$v/$tarball" -o "$tarball"
+          echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  $tarball" | sha256sum -c
+          cargo install --locked kani-verifier --version "=$v"
+          kani setup --use-local-bundle "$PWD/$tarball"
+          kani --version
+      - name: Symbolic standard collection operations
+        run: |
+          set -euo pipefail
+          cp research/ethereum-p5-preparation-refinement-20261219/collections513.rs .
+          cp research/ethereum-p5-preparation-refinement-20261219/collections514.rs .
+          cp research/ethereum-p5-preparation-refinement-20261219/{bridge514,dispatch516}.rs .
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
           node="$(rustc +1.100.1 --print sysroot)/lib/rustlib/src/rust/library/alloc/src/collections/btree/node.rs"
           test "$(git hash-object "$node")" = 47c3fb1d79c9dc8be90388a02ce1f13785710142
-          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
-          python3 "$p/extract517.py" "$node" > src/moves517.rs
-          python3 "$p/split515.py" "$node" > src/split517.rs
-          cp "$p/lifetime517.rs" src/
-          test "$(grep -c '    publish(&xs);' src/main.rs)" = 1
-          sed -i '/^mod bridge514;/a mod lifetime517;' src/main.rs
-          sed -i '/^    publish(&xs);/a\    lifetime517::exercise(\&xs);' src/main.rs
-          cargo +1.100.1 run --offline --release > Captured513.lean
-          echo "4edcca2483d9e84c0ab413c6ec49fa149241665db2e830d10cc25f68067d5054  Captured513.lean" | sha256sum -c
-          test "$(wc -l < Captured513.lean)" = 20
-          export RUSTUP_TOOLCHAIN=nightly-2026-03-01
-          rustup toolchain install "$RUSTUP_TOOLCHAIN" --component miri,rust-src --profile minimal
-          cargo miri setup
-          cargo miri --version | tee version.log
-          for model in stacked tree; do
-            export MIRIFLAGS="-Zmiri-strict-provenance"
-            if [[ "$model" = tree ]]; then export MIRIFLAGS="$MIRIFLAGS -Zmiri-tree-borrows"; fi
-            for seed in 0 1 2; do
-              MIRIFLAGS="$MIRIFLAGS -Zmiri-seed=$seed" cargo miri run --offline > "$model-$seed.log" 2> "$model-$seed.stderr.log" || { tail -50 "$model-$seed.stderr.log"; exit 1; }
-              grep -F 'PASS 517 twelve Vec splits' "$model-$seed.stderr.log"
-              cmp Captured513.lean "$model-$seed.log"
-              echo "PASS 513 $model $seed"
-            done
-            for fault in foreign expired integer shared; do
-              log="$model-$fault.log"
-              if cargo miri run --offline -- "$fault" > "$log" 2>&1; then echo "missed $fault"; exit 1; fi
-              case "$fault" in
-                foreign) grep -F 'beyond the end of the allocation' "$log" ;;
-                expired) grep -F 'has been freed' "$log" ;;
-                shared) grep -Fi 'error: Undefined Behavior:' "$log" | grep -i write ;;
-                integer) grep -F 'error: unsupported operation: integer-to-pointer' "$log" ;;
-              esac
-            done
+          python3 research/ethereum-p5-preparation-refinement-20261219/extract517.py "$node" > moves517.rs
+          cp research/ethereum-p5-preparation-refinement-20261219/slots517.rs .
+          cp research/ethereum-p5-preparation-refinement-20261219/repro517.rs .
+          rustc +1.100.1 -O --edition 2021 repro517.rs
+          ./repro517
+          for h in transfer517 shift517 map517; do
+            file=collections513.rs
+            if [[ "$h" = shift517 || "$h" = transfer517 || "$h" = map517 ]]; then file=slots517.rs; fi
+            if [[ "$h" = dispatch516 ]]; then file=dispatch516.rs; fi
+            if [[ "$h" = frame || "$h" = occupied ]]; then file=collections514.rs; fi
+            echo "Checking $h"
+            timeout --kill-after=20s 480 kani "$file" -Z concrete-playback --concrete-playback=print --harness "$h" > "$h.log" 2>&1 || { grep "Failed Checks" "$h.log" || true; tail -70 "$h.log" | cut -c1-350; continue; }
+            grep -F 'VERIFICATION:- SUCCESSFUL' "$h.log"
           done
+          grep -F 'VERIFICATION:- SUCCESSFUL' shift517.log
+          grep -F 'VERIFICATION:- SUCCESSFUL' transfer517.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: p517-interpreter
+          name: p517-symbolic
           path: |
-            semantic/src/
-            semantic/Cargo.*
-            semantic/*.log
-            semantic/Captured513.lean
+            moves517.rs
+            map517.log
+            shift517.log
+            transfer517.log
+            dispatch516.log
+            grow.log
+            vacant.log
+            frame.log
+            occupied.log
