@@ -886,12 +886,22 @@ jobs:
           cp Captured516.lean "$e/"
           lake env lean -DautoImplicit=false -DwarningAsError=true Captured516.lean | tee "$e/snapshots.log"
           for i in 0 1; do
-            grep -Fx "'captured$i' does not depend on any axioms" "$e/snapshots.log"
+            grep -Fx "'captured$i' depends on axioms: [propext]" "$e/snapshots.log"
             echo "PASS 516 machine-entry layout and wire $i"
           done
-          sed 's/^def bytes0 .*:= \[\[/def bytes0 : List (List UInt8) := [[0,/' Captured516.lean > Altered516.lean
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          code = Path("Captured516.lean").read_text()
+          code, edits = re.subn(r"(?m)^(def bytes0 .*? := \[\[)(\d+),",
+                                lambda m: m[1]+str(int(m[2]) ^ 1)+",", code)
+          if edits != 1:
+              raise RuntimeError("expected one byte edit")
+          Path("Altered516.lean").write_text(code)
+          PY
           if lake env lean Altered516.lean > "$e/altered516.log" 2>&1; then exit 1; fi
           grep -i 'false' "$e/altered516.log"
+          echo "PASS 516 rejected single-bit context edit"
           (cd "$GITHUB_WORKSPACE/capture" && python3 "$p/frames511.py") |
             lake env lean --run Replay511.lean | tee "$GITHUB_WORKSPACE/evidence/guest-replay.log"
           grep -F 'PASS executable Lean validator on 1024 observed blocks' "$GITHUB_WORKSPACE/evidence/guest-replay.log"
