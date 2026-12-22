@@ -1,0 +1,189 @@
+{
+  "tested_commit": "63c92d82d8772ba050aba4dfb72d517554ce340c",
+  "base": "bd74ac3903485bd230b5ca69b95bc179f3ac8104",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/51004867865",
+  "lean": "4.36.0",
+  "rust": "1.100.1",
+  "kani": "0.68.0",
+  "miri": "nightly-2026-03-01",
+  "blobs": {
+    ".github/workflows/ethereum-p516-rust.yml": "21b9ad615c361dd6c840579dae367c97a27c2cc7",
+    "research/ethereum-p5-preparation-refinement-20261219/node516.rs.in": "d9c0dde374a7df0a9cb1079d187088585b263ecb",
+    "research/ethereum-p5-preparation-refinement-20261219/map516.rs.in": "f24a073ddc985f53c19cd6bdb31694d2462d09ce",
+    "research/ethereum-p5-preparation-refinement-20261219/pages516.rs": "6a3b62712325e4d57d063b29fe64c3b9ee78cb0c",
+    "research/ethereum-p5-preparation-refinement-20261219/dispatch516.rs": "7cb9ea4e9f9b20ac1961d10b8dea3baa10c8b2aa",
+    "research/ethereum-p5-preparation-refinement-20261219/Order516.lean": "83220fd86e3e3dad6b99df2793960ffc94f67b16",
+    "research/ethereum-p5-preparation-refinement-20261219/capture516.py": "da8cb04b564866a52aa5bf4b34396bd6f7513176",
+    "research/ethereum-p5-preparation-refinement-20261219/quote516.py": "6214e42b9b505819df555fae5eca25e329b4c88f",
+    "research/ethereum-p5-preparation-refinement-20261219/Arena516.lean": "536c97d6e7e73d40ca78c16aadbed34f36c356f8",
+    "research/ethereum-p5-preparation-refinement-20261219/Shapes516.lean": "2be7271a4697d0db4d1f1eec970fa959c75bd8ca",
+    "research/ethereum-p5-preparation-refinement-20261219/Tickets516.lean": "5cafe54a0590e95d49e99ac85ac0f6277fad7e4c"
+  },
+  "jobs": [
+    {
+      "name": "mir",
+      "id": 157466512921,
+      "result": "success"
+    },
+    {
+      "name": "representation",
+      "id": 157466513243,
+      "result": "success"
+    },
+    {
+      "name": "independent",
+      "id": 157466513346,
+      "result": "success"
+    },
+    {
+      "name": "interpreter",
+      "id": 157466513461,
+      "result": "success"
+    },
+    {
+      "name": "native",
+      "id": 157466513615,
+      "result": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "p516-contract",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51004867865/artifacts/17525345258",
+      "sha256": "6a4d346d234d2a52b5b70844ca796c186b17e733a034b14d574e5bdf04caeb0d",
+      "download_confirmed": false,
+      "expires": "2027-03-22T07:54:38Z"
+    },
+    {
+      "name": "p516-observed",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51004867865/artifacts/17523474232",
+      "sha256": "09453855a94d0b835ccb5c93dd4de85abd8149e8913eb737d7d9a109d9d4bdd5",
+      "download_confirmed": true,
+      "expires": "2027-01-21T07:58:49Z"
+    },
+    {
+      "name": "p516-interpreter",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51004867865/artifacts/17524471872",
+      "sha256": "a355c6e2cb4ed16c7b5296b9ec7542bb34b1740d47266779ff498b13621f59ab",
+      "download_confirmed": false,
+      "expires": "2027-03-22T07:54:38Z"
+    },
+    {
+      "name": "p516-symbolic",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51004867865/artifacts/17524860735",
+      "sha256": "c4f5b8f74814ffe94b0f8d2bab77cde2ba0775687acb54181d2d149cd266724e",
+      "download_confirmed": false,
+      "expires": "2027-03-22T07:54:38Z"
+    },
+    {
+      "name": "p516-representation",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51004867865/artifacts/17523243103",
+      "sha256": "80c75555a6b10ead4def562164a23e14ce92358ca6a824b3058281d8c81dc36d",
+      "download_confirmed": true,
+      "expires": "2027-03-22T07:54:38Z"
+    }
+  ],
+  "audit_count": 228,
+  "axioms": [
+    "'P516.unique_source' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.append_run' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.normalize' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.loads' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.project' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.guard_shape' depends on axioms: [propext, Quot.sound]",
+    "'P516.exclusion' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.projection' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.decoded_words' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.allocate' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.first_fresh' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.first_frozen' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P516.entry516' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'captured0' depends on axioms: [propext]",
+    "'captured1' depends on axioms: [propext]"
+  ],
+  "replay": [
+    "PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs",
+    "8bf4a70cd0ea2c10850844bb802a3534706ff5e3d9ddaaaaab89ca3e33346b57  lean515.txt",
+    "8bf4a70cd0ea2c10850844bb802a3534706ff5e3d9ddaaaaab89ca3e33346b57  /home/runner/work/lean-project-evidence/lean-project-evidence/rust515.txt",
+    "PASS 515 every prefix of four 512-row BTreeMap workloads",
+    "5a57fbd38d98088e6f249d1511155d896940a31f505ce44418229a8e355a7276  lean-pages.txt",
+    "PASS 516 all 6144 page shapes",
+    "PASS 516 machine-entry layout and wire 0",
+    "PASS 516 machine-entry layout and wire 1",
+    "PASS 516 rejected single-bit context edit",
+    "PASS executable Lean validator on 1024 observed blocks",
+    "5a57fbd38d98088e6f249d1511155d896940a31f505ce44418229a8e355a7276  /home/runner/work/lean-project-evidence/lean-project-evidence/page-archive/witness/shapes.txt"
+  ],
+  "native": [
+    "470ff5cf04be3fba98caf1be2066c56534735c37b8190165365877e39476f923  target/release/liblean_pq_native.so",
+    "PASS: patched real linked ELF matches proved instructions; one-byte mutation rejected",
+    "TRACE510 alloc 0x7fffe0c00d00 8388608 0x7fffee400000 1021460 1150976",
+    "TRACE512 seal 1 0x7fffee400000 1150976",
+    "TRACE510 cache 0 0x7fffe0c00d00 0x7fffe0c00d00 8388608 0x7ffff7564d48",
+    "TRACE510 use 0x7ffff7564d48 0x7fffee400000 1021460",
+    "TRACE512 enter 1 0x7fffee400000 1150976",
+    "WIRE516 [140736825676928, 189840, 140737190559744, 1021460, 11575549540935370687, 574684532678870666, 16114407778594842624, 18354477248759561101, 140736823034816, 100196]",
+    "TRACE514 typed call 1",
+    "TRACE512 leave 1 0x7fffee400000 1150976",
+    "TRACE510 cache 1 0x7fffe0c00d00 0x7fffe0c00d00 8388608 0x7ffff7564d48",
+    "TRACE510 use 0x7ffff7564d48 0x7fffee400000 1021460",
+    "TRACE512 enter 1 0x7fffee400000 1150976",
+    "WIRE516 [140736825676928, 189840, 140737190559744, 1021460, 11575549540935370687, 574684532678870666, 16114407778594842624, 18354477248759561101, 140736825932352, 100196]",
+    "TRACE514 typed call 1",
+    "TRACE512 leave 1 0x7fffee400000 1150976",
+    "PASS 512 rejected writable control 0",
+    "RAW516 140736840329512 805480d8ff7f000090e5020000000000000040eeff7f000014960f0000000000bf876343fa9ca4a08a463ca489b0f90700e8ef307fe0a1df8d7b4dc2cf33b8fec00358d8ff7f00006487010000000000",
+    "PASS 515 proof bytes 189840 scratch zero words 100196 proof unchanged on return",
+    "PASS 512 read-only full allocation at entry and return 0",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS 512 rejected writable control 1",
+    "RAW516 140736840329512 805480d8ff7f000090e5020000000000000040eeff7f000014960f0000000000bf876343fa9ca4a08a463ca489b0f90700e8ef307fe0a1df8d7b4dc2cf33b8fe403a84d8ff7f00006487010000000000",
+    "PASS 515 proof bytes 189840 scratch zero words 100196 proof unchanged on return",
+    "PASS 512 read-only full allocation at entry and return 1",
+    "PASS POSITIVE LINKED VM ENTRY: valid execution proof accepted; complete program buffer and tested ABI unchanged",
+    "PASS 512 operations, vacant, occupied, capacity increases 2419497 161100 2258397 255584",
+    "PASS 512 two sealed calls, 15 rejected edits"
+  ],
+  "symbolic": [
+    "Checking dispatch516",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking grow",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking vacant",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking frame",
+    "VERIFICATION:- SUCCESSFUL",
+    "Checking occupied",
+    "VERIFICATION:- SUCCESSFUL"
+  ],
+  "interpreter": [
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 0",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 1",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 stacked 2",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 0",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 1",
+    "PASS 514 96 occupied updates and 1440 unrelated payload checks",
+    "PASS 514 typed context, 10 slot edits and one copied allocation rejected",
+    "PASS 513 tree 2"
+  ],
+  "pages": [
+    "PASS 516 mode=0 height=3 nodes=171 multiple_growth=21",
+    "PASS 516 mode=1 height=3 nodes=171 multiple_growth=21",
+    "PASS 516 mode=2 height=3 nodes=139 multiple_growth=13"
+  ],
+  "closed_capture_count": 2,
+  "artifact_verification": "All five upload IDs and SHA-256 digests matched GitHub artifact metadata. The native and representation archives were also verified in the download transcript."
+}
