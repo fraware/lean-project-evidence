@@ -12,13 +12,13 @@ shifts = [(n,i) for n in range(12) for i in range(n+1)]
 transfers = list(combinations_with_replacement(range(13),2))
 assert len(shifts) == 78 and len(transfers) == 91
 for name, cases in [('shift517', shifts), ('transfer517', transfers)]:
-    print(f"#[kani::proof]\n#[kani::unwind(15)]\nfn {name}() {{")
-    print("    let a: [u64;12] = kani::any();")
-    if name == 'shift517':
-        print("    let v: u64 = kani::any();")
-    else:
-        print("    let b: [u64;12] = kani::any();")
     for x,y in cases:
+        print(f"#[kani::proof]\n#[kani::unwind(15)]\nfn {name}_{x}_{y}() {{")
+        print("    let a: [u64;12] = kani::any();")
+        if name == 'shift517':
+            print("    let v: u64 = kani::any();")
+        else:
+            print("    let b: [u64;12] = kani::any();")
         print("    {")
         print(f"        let mut src = {array('a')};")
         if name == 'shift517':
@@ -34,4 +34,4 @@ for name, cases in [('shift517', shifts), ('transfer517', transfers)]:
                 if not x <= j < y:
                     check("src",j,f"a[{j}]")
         print("    }")
-    print("}")
+        print("}")
