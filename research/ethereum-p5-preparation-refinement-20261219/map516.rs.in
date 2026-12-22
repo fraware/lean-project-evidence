@@ -1,5 +1,5 @@
 
-impl<K, V> BTreeMap<K, V> {
+impl<K, V, A: AllocatorClone> BTreeMap<K, V, A> {
     /// Observe the representation under an immutable borrow for P5.16.
     #[unstable(feature = "audit516", issue = "none")]
     pub fn pages516(&self) -> crate::vec::Vec<(usize, usize, usize)> {
