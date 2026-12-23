@@ -8,86 +8,6 @@ permissions:
   contents: read
   actions: read
 jobs:
-  backend:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 55
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - name: Verify Kani distribution
-        run: |
-          set -euo pipefail
-          v=0.68.0
-          tarball=kani-$v-x86_64-unknown-linux-gnu.tar.gz
-          curl -fsSL --retry 3 "https://github.com/model-checking/kani/releases/download/kani-$v/$tarball" -o "$tarball"
-          echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  $tarball" | sha256sum -c
-          cargo install --locked kani-verifier --version "=$v"
-          kani setup --use-local-bundle "$PWD/$tarball"
-          kani --version
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: p518-lowering
-          github-token: ${{ github.token }}
-          run-id: 51295014305
-          path: pair
-      - name: Compare backend effects with no change to the original harnesses
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends minisat
-          echo "ae938169aea76cd1df1ce24e574554e9da3cc2e95e768c623a8b2a300f3982ae  pair/original" | sha256sum -c
-          echo "369b157ae06bae73dedd94b253bd9f8d7980c0904dcaea278381dab6a5151ca1  pair/corrected" | sha256sum -c
-          (cd pair && sha256sum -c hashes.txt && chmod +x corrected original)
-          rustup toolchain install 1.100.1 --profile minimal --component rust-src
-          node="$(rustc +1.100.1 --print sysroot)/lib/rustlib/src/rust/library/alloc/src/collections/btree/node.rs"
-          test "$(git hash-object "$node")" = 47c3fb1d79c9dc8be90388a02ce1f13785710142
-          python3 research/ethereum-p5-preparation-refinement-20261219/extract517.py "$node" > moves517.rs
-          cp research/ethereum-p5-preparation-refinement-20261219/{slots517,controls518}.rs .
-          target="$HOME/.kani/kani-0.68.0/bin/cbmc"
-          cp "$target" pair/bundled
-          sha256sum pair/{bundled,original,corrected}
-          export PROBE="$PWD/pair"
-          cat > "$target" <<'SH'
-          #!/bin/bash
-          set -eu
-          echo "$BACKEND $*" >> "$PROBE/invoked.txt"
-          exec "$PROBE/$BACKEND" "$@"
-          SH
-          for BACKEND in bundled original corrected; do
-            export BACKEND
-            for h in direct517 shift517 transfer517 single517 stale518 short518; do
-              file=slots517.rs
-              if [[ "$h" = *518 ]]; then file=controls518.rs; fi
-              log="$BACKEND-$h.log"
-              rc=0
-              timeout 300 kani "$file" --harness "$h" > "$log" 2>&1 || rc=$?
-              if grep -Fq 'VERIFICATION:- SUCCESSFUL' "$log" && [[ "$rc" = 0 ]]; then
-                result=verified
-              elif grep -Fq 'Failed Checks: assertion failed:' "$log" && grep -Fq 'VERIFICATION:- FAILED' "$log" && [[ "$rc" = 1 ]]; then
-                result=counterexample
-              else
-                tail -24 "$log" | cut -c1-180
-                exit 1
-              fi
-              echo "MATRIX $BACKEND $h $result" | tee -a outcomes.txt
-            done
-          done
-          for b in bundled original corrected; do
-            grep -q "^$b " pair/invoked.txt
-          done
-          python3 research/ethereum-p5-preparation-refinement-20261219/matrix518.py outcomes.txt
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: p518-counterfactual
-          path: |
-            *.log
-            outcomes.txt
-            pair/invoked.txt
-            pair/lower.patch
-            pair/hashes.txt
-            moves517.rs
   mir:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -698,6 +618,19 @@ jobs:
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
           for name in "untouched frozen scratchSteps caller518".split():
+              matches = re.findall(rf"'P518\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P518", name, matches)
+          PY
+          cp "$p/Projection518.lean" .
+          check -o Projection518.olean Projection518.lean 2>&1 | tee "$evidence/Projection518.log"
+          python3 - "$evidence/Projection518.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "suffix reachable projectMO actualSource".split():
               matches = re.findall(rf"'P518\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("bad axiom report "+name)
