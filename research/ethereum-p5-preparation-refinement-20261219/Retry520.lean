@@ -78,7 +78,7 @@ theorem writeLaw {r : Row} {rs : List Row} (h : accepts (r :: rs) = true)
     (w : change r = true) :
     r.id = (mo rs).length + 1 ∧ admissible (update r) (mo rs) := by
   have source := stamp h
-  simp only [accepts,checkRow,w,if_true,Bool.and_eq_true_iff,beq_iff_eq] at h
+  simp only [accepts,checkRow,w,ite_true,Bool.and_eq_true_iff,beq_iff_eq] at h
   obtain ⟨⟨⟨num,old⟩,tab⟩,guard⟩ := h.2.1.2
   refine ⟨num.trans (congrArg (fun n => n+1) source),old,?_⟩
   simp only [change,Bool.or_eq_true,beq_iff_eq] at w
@@ -109,14 +109,14 @@ theorem projection {rs : List Row} (h : accepts rs = true) :
     obtain ⟨ok,eq⟩ := ih prev
     by_cases w : change r = true
     · obtain ⟨id,step⟩ := writeLaw h w
-      rw [mo,ids,if_pos w,if_pos w]
+      rw [mo,ids,ite_eq_left w,ite_eq_left w]
       refine ⟨⟨ok,step⟩,?_⟩
       have z (n : Nat) : List.range' 1 (n+1) = List.range' 1 n ++ List.range' (1+n) 1 := by
         rw [List.range'_append_1]
       rw [List.length_cons,z,List.reverse_append,eq,id]
       rw [Nat.add_comm (mo rs).length 1]
       rfl
-    · simpa only [mo,ids,if_neg w] using And.intro ok eq
+    · simpa only [mo,ids,ite_eq_right w] using And.intro ok eq
 
 theorem fresh {rs : List Row} (h : accepts rs = true) : (ids rs).Nodup := by
   rw [(projection h).2,List.nodup_reverse]
@@ -146,7 +146,7 @@ theorem stable {k : Nat} {xs : List Rmw} (le : k ≤ xs.length) (ys : List Rmw) 
   | nil => rfl
   | cons a ys ih =>
     have ne : k ≠ (ys ++ xs).length + 1 := by rw [List.length_append]; omega
-    rw [List.cons_append,sourceAt,if_neg ne,ih]
+    rw [List.cons_append,sourceAt,ite_eq_right ne,ih]
 
 theorem uniquePublication {rs : List Row} (h : accepts rs = true)
     (done : current (mo rs) = 0) :
@@ -184,7 +184,8 @@ theorem observed {u a : Row} {rs : List Row} (h : terminal u a rs = true) :
   have seen := located prev (by simp [reads,load])
   have zero : a.seen = 0 := by
     rw [src] at seen
-    cases e : mo rs <;> rw [e] at seen done <;> simp [current,sourceAt] at seen done <;> omega
+    cases e : mo rs <;> rw [e] at seen done <;> simp [current,sourceAt] at seen done
+    omega
   refine ⟨zero,ord,src,?_⟩
   have validHistory := (projection (Bool.and_eq_true_iff.mp prev).1).1
   apply completed_read validHistory

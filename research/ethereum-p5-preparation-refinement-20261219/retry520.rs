@@ -137,6 +137,7 @@ impl Payload {
         let generation = allocation520::live(base, capacity*8);
         #[cfg(miri)]
         let generation = 0;
+        println!("CREATE520 {} {generation} {base} {} {capacity} {words:?}", TID.with(Cell::get),words.len());
         Self { words, base, capacity, generation }
     }
     fn check(&self) {
