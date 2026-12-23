@@ -227,6 +227,7 @@ theorem finalWrite (v : valid g = true) (nr : noReset g = true)
   intro later
   have above : finish x ≤ y.src := by
     unfold finish at later ⊢
+    rw [ite_eq_left wy] at later
     omega
   have next : ∃ t ∈ g, t.writes = true ∧ t.src = finish x := by
     by_cases eq : y.src = finish x
@@ -259,6 +260,39 @@ theorem samePublication (v : valid g = true) (nr : noReset g = true)
   subst w
   exact ⟨ru.2.1.symm.trans both.2.1,u,hu,ru,both,hbu,hbw⟩
 
+namespace Controls
+-- Uncontended failure, retry and waiter queue. A fourth thread reads
+-- the queued RMW, so the poison release also synchronizes with it.
+def claim : Event := ⟨0,1,0,true,true,false,3,1⟩
+def poison : Event := ⟨1,1,1,true,false,true,1,2⟩
+def retry : Event := ⟨2,2,2,true,true,false,2,1⟩
+def queue : Event := ⟨3,3,3,true,false,false,1,5⟩
+def waiter : Event := ⟨4,4,4,false,true,false,5,0⟩
+def done : Event := ⟨5,2,4,true,false,true,5,0⟩
+def reader : Event := ⟨6,5,5,false,true,false,0,0⟩
+def path := [claim,poison,retry,queue,waiter,done,reader]
+end Controls
+open Controls
+
+theorem sequenceExample : valid path = true ∧ HB path poison waiter := by
+  refine ⟨by decide +kernel,sequenceHB (w := queue) ?_ ?_ ?_ ?_ rfl rfl⟩
+  · decide +kernel
+  · decide +kernel
+  · exact ⟨rfl,rfl,by decide +kernel⟩
+  · exact ⟨rfl,rfl,rfl⟩
+
+theorem missingOrders :
+    protocol [{reader with acquire := false}] = false ∧
+    protocol [{done with release := false}] = false := by decide +kernel
+
+theorem invalidGraphs :
+    valid [claim, {claim with tick := 7}] = false ∧
+    valid [claim, retry] = false ∧
+    valid [claim, {poison with seen := 3}] = false ∧
+    valid [claim, {poison with tick := 0}] = false ∧
+    valid [claim, {poison with tick := 2}, {retry with tick := 1, tid := 1}] = false := by
+  decide +kernel
+
 end P521
 #print axioms P521.localLaw
 #print axioms P521.interval
@@ -276,3 +310,6 @@ end P521
 #print axioms P521.latest
 #print axioms P521.finalWrite
 #print axioms P521.samePublication
+#print axioms P521.sequenceExample
+#print axioms P521.missingOrders
+#print axioms P521.invalidGraphs
