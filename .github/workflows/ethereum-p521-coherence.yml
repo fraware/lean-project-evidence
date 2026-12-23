@@ -1,0 +1,28 @@
+name: Lean Ethereum P5.21 coherence
+on:
+  push:
+    branches:
+      - research/ethereum-p521-coherence-20261223
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  graph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check single-location coherence
+        run: |
+          set -euo pipefail
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          lean --version
+          lean -DautoImplicit=false -DwarningAsError=true -o Graph521.olean Graph521.lean | tee Graph521.log
