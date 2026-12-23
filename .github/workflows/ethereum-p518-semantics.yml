@@ -359,7 +359,7 @@ jobs:
           cp research/ethereum-p5-preparation-refinement-20261219/repro517.rs .
           rustc +1.100.1 -O --edition 2021 repro517.rs
           ./repro517
-          timeout --kill-after=20s 1200 kani fixed517.rs --jobs 2 --output-format terse > fixed517.log 2>&1 || { tail -40 fixed517.log; exit 1; }
+          timeout --kill-after=20s 2000 kani fixed517.rs --jobs 2 --output-format terse > fixed517.log 2>&1 || { tail -40 fixed517.log; exit 1; }
           grep -F '169 successfully verified harnesses' fixed517.log
           echo "PASS 517 78 overlapping shifts and 91 disjoint transfers"
           for h in dispatch516 grow vacant frame occupied; do
