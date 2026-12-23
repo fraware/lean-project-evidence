@@ -16,6 +16,10 @@ for i, line in enumerate(lines):
         raise ValueError("expected exactly one final publication")
     if rows[-1][0] == int(reader):
         raise ValueError("initializer and reader confused")
+    participants = {t for t, _, _ in rows}
+    if not participants <= {1, 2}:
+        raise ValueError("unexpected participant")
+    facts = ",".join(name for t, name in [(1, "h"), (2, "k")] if t in participants)
     literal = ", ".join(f"⟨{t},{x},{y}⟩" for t,x,y in reversed(rows))
     print(f"""def mo{i} : List Rmw := [{literal}]
 theorem observed{i} :
@@ -26,7 +30,7 @@ theorem observed{i} :
     · subst u; decide +kernel
     by_cases k : 2 = u
     · subst u; decide +kernel
-    simp [thread,mo{i},h,k,runThread]
+    simp [thread,mo{i},{facts},runThread]
   have ord : predecessor mo{i} := by simp [predecessor,mo{i},current]
   exact (actualSource (r := ⟨{reader},0,0⟩) ord ok ⟨_,rfl,rfl⟩ rfl).2
 #print axioms observed{i}""")
