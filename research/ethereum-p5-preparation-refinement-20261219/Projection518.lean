@@ -72,7 +72,7 @@ theorem projectMO {xs : List Rmw} (ord : predecessor xs) (ctrl : LocalOK xs) :
           · simp [eq,win,noQ,mark] at ok
       | true =>
         by_cases out : a.new = 0 ∨ a.new = 2
-        · rcases out with e|e <;> simp [eq,e,old]
+        · rcases out with e|e <;> simp [e,old]
         · simp [eq,out] at ok
     refine ⟨⟨v,step.1⟩,?_⟩
     intro u
@@ -116,8 +116,10 @@ theorem actualSource {xs : List Rmw} {r : Observation}
         rcases unique_source chain with ⟨z,rfl,_⟩ | ⟨_,empty⟩
         · have free : ¬ owns (p a.tid) := by rw [hm,ht]; simp
           have no : pending a.tid xs ≠ true := fun e => free (.inl ((hs _).mpr e))
-          unfold admissible at v
-          omega
+          obtain ⟨pred,branches⟩ := v.2
+          rcases branches with ⟨_,action⟩ | ⟨owned,_⟩
+          · omega
+          · exact False.elim (no owned)
         · rw [empty] at found
           contradiction
   · rw [done]

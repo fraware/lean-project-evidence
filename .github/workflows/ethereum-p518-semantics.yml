@@ -258,7 +258,7 @@ jobs:
           cp "$p/lifetime517.rs" "$p/holes518.rs" src/
           sed -i '/^mod bridge514;/a mod holes518;' src/main.rs
           sed -i '/^    publish(&xs);/a\    holes518::exercise();' src/main.rs
-          sed -i '/^fn main() {/a\    #[cfg(miri)] if std::env::var_os("HOLE_CONTROL").is_some() { holes518::invalid_read(); }' src/main.rs
+          sed -i '/^fn main() {/a\    #[cfg(miri)] if std::env::args().nth(1).as_deref() == Some("HOLE_CONTROL") { holes518::invalid_read(); }' src/main.rs
           grep -F 'HOLE_CONTROL' src/main.rs
           test "$(grep -c '    publish(&xs);' src/main.rs)" = 1
           sed -i '/^mod bridge514;/a mod lifetime517;' src/main.rs
@@ -280,8 +280,10 @@ jobs:
               cmp Captured513.lean "$model-$seed.log"
               echo "PASS 513 $model $seed"
             done
-            if HOLE_CONTROL=1 cargo miri run --offline > "$model-hole.log" 2>&1; then exit 1; fi
-            grep -i 'error: Undefined Behavior:.*uninitialized' "$model-hole.log"
+            if cargo miri run --offline -- HOLE_CONTROL > "$model-hole.log" 2>&1; then exit 1; fi
+            tail -35 "$model-hole.log"
+            grep -i 'error: Undefined Behavior:' "$model-hole.log"
+            grep -Ei 'uninit|uninitiali[sz]ed' "$model-hole.log"
             grep -F 'holes518.rs' "$model-hole.log"
             for fault in foreign expired integer shared; do
               log="$model-$fault.log"
