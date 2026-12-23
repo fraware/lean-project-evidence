@@ -157,12 +157,21 @@ fn consume(cell:&OnceLock<Payload>, v:&Payload, expected:&[u64]) {
     let words = [proof.as_ptr().addr() as u64,3,p.addr() as u64,expected.len() as u64,
                  0,0,0,0,scratch.as_ptr().addr() as u64,8];
     let answer = bridge514::dispatch(words,&proof,&v.words,[0;4],&mut scratch,|ctx|{
+        let frame = std::ptr::from_ref(&*ctx).addr();
+        let object = std::ptr::from_ref(&v.words).addr();
         assert_eq!(ctx.program,p);
+        assert_eq!(ctx.proof,proof.as_ptr());
+        assert_eq!(ctx.proof_len,3);
+        assert_eq!(ctx.public,[0;4]);
+        assert_eq!(ctx.work_len,8);
+        assert_eq!(ctx.work.addr() as u64,words[8]);
+        println!("FRAME520 {} {object} {frame} {words:?}", TID.with(Cell::get));
         assert_eq!(ctx.program_len,expected.len());
         // SAFETY: dispatch retains the shared program and exclusive scratch
         // borrows for this synchronous call. No integer is cast to a pointer.
         unsafe {
             assert_eq!(std::slice::from_raw_parts(ctx.program,ctx.program_len),expected);
+            assert!(std::slice::from_raw_parts(ctx.work,ctx.work_len).iter().all(|w| *w==0));
             ctx.work.write(520);
         }
         1
@@ -186,13 +195,19 @@ fn main() {
     assert!(lock.get_or_try_init(|| Err(())).is_err());
     assert!(lock.get().is_none());
     word.note(6);
+    let discarded = Cell::new((0usize,0usize));
     let failed = catch_unwind(AssertUnwindSafe(|| {
         let _ = lock.get_or_try_init(|| -> Result<Payload,()> {
             let _retired = Payload::prepare(&xs);
+            discarded.set((_retired.generation,_retired.base));
             panic!("intentional pre-publication unwind");
         });
     }));
     assert!(failed.is_err() && lock.get().is_none());
+    let (old_id, old_base) = discarded.get();
+    #[cfg(not(miri))]
+    allocation520::retired(old_id,old_base);
+    println!("DISCARD520 {old_id} {old_base}");
     thread::scope(|s| {
         let child = s.spawn(|| {
             TID.with(|t|t.set(2));
@@ -221,6 +236,9 @@ fn main() {
     word.note(6);
     let v = lock.get_or_try_init(|| -> Result<Payload,()> { panic!("duplicate") }).unwrap();
     consume(&lock,v,&expected);
+    println!("DATA520 {} {xs:?} {:?}",xs.as_ptr().addr(),v.words);
+    #[cfg(not(miri))]
+    assert_ne!(old_id,v.generation);
     let base = v.base;
     let generation = v.generation;
     let log = word.log.lock().unwrap();
