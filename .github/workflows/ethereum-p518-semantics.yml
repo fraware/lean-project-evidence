@@ -8,63 +8,91 @@ permissions:
   contents: read
   actions: read
 jobs:
-  lower:
+  backend:
     runs-on: ubuntu-24.04
-    timeout-minutes: 85
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: diffblue/cbmc
-          ref: cbmc-6.11.0
-          path: cb
-          persist-credentials: false
-      - name: Matched source builds
+      - name: Verify Kani distribution
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ninja-build flex bison minisat
-          git -C cb rev-parse HEAD | tee revision.txt
-          test "$(git hash-object cb/src/util/lower_byte_operators.cpp)" = 20ab57db6099098231009ac4a495e49eb38421fa
-          sed -i 's/-Werror -pedantic/-Werror -Wno-error=pointer-bool-conversion -pedantic/' cb/src/ansi-c/library_check.sh
-          cmake -S cb -B out -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DWITH_JBMC=OFF -DWITH_MEMORY_ANALYZER=OFF -Dsat_impl=system-minisat2 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O0 -DNDEBUG" -DCMAKE_C_FLAGS_RELEASE="-O0 -DNDEBUG"
-          cmake --build out --target cbmc -j 4 > build.log 2>&1 || { tail -60 build.log; exit 1; }
-          cp out/bin/cbmc original
-          strip original
-          git -C cb fetch --depth=1 origin fd35aa4c89d0283b44c84490eac3e38df56b93b7
-          git -C cb show FETCH_HEAD:src/util/lower_byte_operators.cpp > upstream.cpp
-          test "$(git hash-object upstream.cpp)" = 86fc3b2e95457e5558c9ed532098108d329f5611
-          python3 research/ethereum-p5-preparation-refinement-20261219/backport518.py cb/src/util/lower_byte_operators.cpp upstream.cpp
-          git -C cb diff -- src/util/lower_byte_operators.cpp > lower.patch
-          cmake --build out --target cbmc -j 4
-          cp out/bin/cbmc corrected
-          strip corrected
-          sha256sum original corrected | tee hashes.txt
-          for bin in original corrected; do
-            ./$bin --version
-            for mod in 0 1 2 6 7 8 9; do
+          v=0.68.0
+          tarball=kani-$v-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/model-checking/kani/releases/download/kani-$v/$tarball" -o "$tarball"
+          echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  $tarball" | sha256sum -c
+          cargo install --locked kani-verifier --version "=$v"
+          kani setup --use-local-bundle "$PWD/$tarball"
+          kani --version
+      - name: Wait for the matched backend artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..100}; do
+            result=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/51295014305 --jq '.conclusion // "pending"')
+            if [[ "$result" = success ]]; then exit 0; fi
+            if [[ "$result" != pending ]]; then echo "$result"; exit 1; fi
+            sleep 15
+          done
+          exit 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p518-lowering
+          github-token: ${{ github.token }}
+          run-id: 51295014305
+          path: pair
+      - name: Compare backend effects with no change to the original harnesses
+        run: |
+          set -euo pipefail
+          (cd pair && sha256sum -c hashes.txt && chmod +x corrected original)
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
+          node="$(rustc +1.100.1 --print sysroot)/lib/rustlib/src/rust/library/alloc/src/collections/btree/node.rs"
+          test "$(git hash-object "$node")" = 47c3fb1d79c9dc8be90388a02ce1f13785710142
+          python3 research/ethereum-p5-preparation-refinement-20261219/extract517.py "$node" > moves517.rs
+          cp research/ethereum-p5-preparation-refinement-20261219/{slots517,controls518}.rs .
+          target="$HOME/.kani/kani-0.68.0/bin/cbmc"
+          cp "$target" pair/bundled
+          sha256sum pair/{bundled,original,corrected}
+          export PROBE="$PWD/pair"
+          cat > "$target" <<'SH'
+          #!/bin/bash
+          set -eu
+          echo "$BACKEND $*" >> "$PROBE/invoked.txt"
+          exec "$PROBE/$BACKEND" "$@"
+          SH
+          for BACKEND in bundled original corrected; do
+            export BACKEND
+            for h in direct517 shift517 transfer517 single517 stale518 short518; do
+              file=slots517.rs
+              if [[ "$h" = *518 ]]; then file=controls518.rs; fi
+              log="$BACKEND-$h.log"
               rc=0
-              ./$bin research/ethereum-p5-preparation-refinement-20261219/probe518.c -DTYPE=uint64_t -DMODE="$mod" --unwind 15 > "$bin-$mod.log" 2>&1 || rc=$?
-              echo "MATRIX $bin $mod $rc"
-              if [[ "$bin" = original && "$mod" =~ ^(0|1|2|6)$ ]]; then
-                test "$rc" = 10
-                grep -F 'assertion dst[n-1] == src[n-1]: FAILURE' "$bin-$mod.log"
+              timeout 300 kani "$file" --harness "$h" > "$log" 2>&1 || rc=$?
+              if grep -Fq 'VERIFICATION:- SUCCESSFUL' "$log" && [[ "$rc" = 0 ]]; then
+                result=verified
+              elif grep -Fq 'Failed Checks: assertion failed:' "$log" && grep -Fq 'VERIFICATION:- FAILED' "$log" && [[ "$rc" = 1 ]]; then
+                result=counterexample
               else
-                test "$rc" = 0
-                grep -F 'VERIFICATION SUCCESSFUL' "$bin-$mod.log"
+                tail -24 "$log" | cut -c1-180
+                exit 1
               fi
+              echo "MATRIX $BACKEND $h $result" | tee -a outcomes.txt
             done
           done
+          for b in bundled original corrected; do
+            grep -q "^$b " pair/invoked.txt
+          done
+          python3 research/ethereum-p5-preparation-refinement-20261219/matrix518.py outcomes.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: p518-lowering
+          name: p518-counterfactual
           path: |
-            original
-            corrected
             *.log
-            hashes.txt
-            revision.txt
-            lower.patch
+            outcomes.txt
+            pair/invoked.txt
+            pair/lower.patch
+            pair/hashes.txt
+            moves517.rs
