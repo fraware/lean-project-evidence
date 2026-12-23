@@ -90,7 +90,7 @@ def main():
         require(oracle(events), "original graph")
         count = list(data["runs"].values()).count(n)
         print(f"def g{n} : List Event := [" + ",".join(map(quote,events)) + "]")
-        print(f"theorem original{n} : valid g{n} = true ∧ protocol g{n} = true := by decide +kernel")
+        print(f"theorem original{n} : valid g{n} = true ∧ locked g{n} = true ∧ protocol g{n} = true := by decide +kernel")
         print(f"#print axioms original{n}")
         values = [3]
         tests = []
@@ -101,6 +101,7 @@ def main():
                 if values[k] != seen:
                     continue
                 if write:
+                    require(k+1 != rows[e[0]][6], "RMW ordinal")
                     totals[2] += count
                     continue
                 trial = events.copy()
@@ -116,12 +117,14 @@ def main():
         for i,k in positives:
             print(f"theorem older{n}_{k} : valid (g{n}.modify {i} (fun e => {{ e with src := {k} }})) = true := by decide +kernel")
             print(f"#print axioms older{n}_{k}")
+            print(f"theorem serialized{n}_{k} : locked (g{n}.modify {i} (fun e => {{ e with src := {k} }})) = false := by decide +kernel")
+            print(f"#print axioms serialized{n}_{k}")
             print(f"theorem regression{n}_{k} : valid (g{n}.modify {i+1} (fun e => {{ e with src := {k} }})) = false := by decide +kernel")
             print(f"#print axioms regression{n}_{k}")
         print(f"def cases{n} : List (Nat × Nat × Bool) := [" + ",".join(tests) + "]")
         print(f"def matches{n} := cases{n}.all fun (i,k,b) =>")
         print(f"  let g := g{n}.modify i fun e => {{ e with src := k }}")
-        print("  (valid g && protocol g) == b")
+        print("  !locked g && ((valid g && protocol g) == b)")
         print(f'#eval if matches{n} then "PASS 521 oracle {n}" else "FAIL"')
     print("end P521")
     print("Rejected reads, admissible reads, RMW predecessor violations:",totals,file=sys.stderr)

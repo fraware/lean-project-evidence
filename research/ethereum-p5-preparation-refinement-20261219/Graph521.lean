@@ -123,8 +123,8 @@ theorem sourced (v : valid g = true) (a : y ∈ g) :
     obtain ⟨w,hw,⟨a,b⟩,c⟩ := t
     exact .inr ⟨w,hw,a,b,c⟩
 
-theorem injectiveOn {xs : List Event} {a b : Event} (nd : (xs.map finish).Nodup)
-    (ha : a ∈ xs) (hb : b ∈ xs) (e : finish a = finish b) : a = b := by
+theorem uniqueKey (key : Event → Nat) {xs : List Event} {a b : Event} (nd : (xs.map key).Nodup)
+    (ha : a ∈ xs) (hb : b ∈ xs) (e : key a = key b) : a = b := by
   induction xs with
   | nil => cases ha
   | cons c cs ih =>
@@ -138,7 +138,7 @@ theorem injectiveOn {xs : List Event} {a b : Event} (nd : (xs.map finish).Nodup)
 theorem uniqueRF (v : valid g = true) {a b : Event}
     (ha : a ∈ g) (hb : b ∈ g) (ra : rf a y) (rb : rf b y) : a = b := by
   have nd := of_decide_eq_true (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp v).1).2
-  exact injectiveOn nd (List.mem_filter.mpr ⟨ha,ra.1⟩)
+  exact uniqueKey finish nd (List.mem_filter.mpr ⟨ha,ra.1⟩)
     (List.mem_filter.mpr ⟨hb,rb.1⟩) (ra.2.1.trans rb.2.1.symm)
 
 def protocol (g : List Event) : Bool :=
@@ -177,6 +177,43 @@ theorem sequenceHB {w : Event} (a : x ∈ g) (b : y ∈ g)
   apply HB.sync a b
   exact ⟨order.1,rel,acq,by rw [← sourceWrite.2.1]; exact Nat.le_of_lt order.2.2⟩
 
+-- The recorder totally orders its logged operations with a single
+-- mutex. Collapsing thread labels here encodes just that extra order.
+def serialize (a : Event) : Event := { a with tid := 0 }
+def locked (xs : List Event) : Bool := localOrder (xs.map serialize)
+
+theorem lockBound (ok : locked g = true) (a : x ∈ g) (b : y ∈ g)
+    (earlier : x.tick < y.tick) : finish x ≤ y.src :=
+  localLaw ok (List.mem_map.mpr ⟨x,a,rfl⟩ : serialize x ∈ g.map serialize)
+    (List.mem_map.mpr ⟨y,b,rfl⟩ : serialize y ∈ g.map serialize) ⟨rfl,earlier⟩
+
+theorem excludesOlder (a : x ∈ g) (b : y ∈ g)
+    (earlier : x.tick < y.tick) (stale : y.src < finish x) : locked g = false := by
+  cases h : locked g with
+  | false => rfl
+  | true => exact False.elim (Nat.not_lt_of_ge (lockBound h a b earlier) stale)
+
+theorem latest (v : valid g = true) (ok : locked g = true) (a : y ∈ g) :
+    (∀ z ∈ g, z.tick < y.tick → z.writes = true → finish z ≤ y.src) ∧
+    ((y.src = 0 ∧ y.seen = 3) ∨ ∃ w ∈ g, rf w y ∧ w.tick < y.tick) := by
+  refine ⟨fun _ h e _ => lockBound ok h a e,?_⟩
+  rcases sourced v a with z | ⟨w,hw,r⟩
+  · exact .inl z
+  refine .inr ⟨w,hw,r,?_⟩
+  have e := r.2.1
+  rw [finish,ite_eq_left r.1] at e
+  have ne : w.tick ≠ y.tick := by
+    intro same
+    have nd := of_decide_eq_true (Bool.and_eq_true_iff.mp
+      (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp v).1).1).2
+    have eq := uniqueKey Event.tick nd hw a same
+    subst w
+    omega
+  by_contra later
+  have bound := lockBound ok a hw (by omega)
+  have mid : y.src ≤ finish y := Nat.le_add_right _ _
+  omega
+
 end P521
 #print axioms P521.localLaw
 #print axioms P521.interval
@@ -184,8 +221,11 @@ end P521
 #print axioms P521.exactCheck
 #print axioms P521.acyclic
 #print axioms P521.sourced
-#print axioms P521.injectiveOn
+#print axioms P521.uniqueKey
 #print axioms P521.uniqueRF
 #print axioms P521.publication
 #print axioms P521.prefixExists
 #print axioms P521.sequenceHB
+#print axioms P521.lockBound
+#print axioms P521.excludesOlder
+#print axioms P521.latest
