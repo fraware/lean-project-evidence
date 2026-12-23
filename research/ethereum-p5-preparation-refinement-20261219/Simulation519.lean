@@ -84,6 +84,84 @@ theorem refineEpoch {g : Graph} (p : Permitted g) : Valid g := by
   refine ⟨?_,threads⟩
   simp [boundary,eq,diff,other,w,r]
 
+theorem extractEpoch {g : Graph} (v : Valid g) : Permitted g := by
+  obtain ⟨eq,diff,other,w,r⟩ := shape v
+  obtain ⟨ord,_,projs,_⟩ := simulateGraph v
+  refine ⟨ord,?_,diff,other,w,r,v.2⟩
+  intro u a mem
+  rw [projs] at mem
+  have inside := (List.mem_filter.mp mem).1
+  rw [eq] at inside
+  cases h : g.waiter with
+  | none =>
+    rw [h] at inside
+    simp [order] at inside
+    rcases inside with pub | claim
+    · exact .inr (.inr pub)
+    · exact .inl claim
+  | some t =>
+    rw [h] at inside
+    simp [order] at inside
+    rcases inside with pub | queue | claim
+    · exact .inr (.inr pub)
+    · exact .inr (.inl ⟨t,rfl,queue⟩)
+    · exact .inl claim
+
+-- A read of 3 uses the initialization. All other reads identify
+-- a write in the same word's modification order.
+theorem everyRead {g : Graph} (v : Valid g) (u : Nat) (a : Action) (value : Nat)
+    (mem : a ∈ g.events u) (read : acquired a = some value) :
+    value = 3 ∨ ∃ w ∈ g.mo, w.new = value := by
+  have ok := (Bool.and_eq_true_iff.mp (v.2 u)).1
+  have enabledAt : ∀ xs, legal g u xs = true → a ∈ xs → ∃ ys, enabled g u ys a = true := by
+    intro xs
+    induction xs with
+    | nil => simp
+    | cons b xs ih =>
+      rw [legal,Bool.and_eq_true_iff]
+      intro h m
+      rcases List.mem_cons.mp m with rfl | tail
+      · exact ⟨xs,h.2⟩
+      · exact ih h.1 tail
+  obtain ⟨ys,can⟩ := enabledAt _ ok mem
+  have observed : visibleValue g.waiter value = true := by
+    cases a with
+    | load n acq =>
+      cases acq with
+      | false => cases read
+      | true =>
+        have e : n = value := Option.some.inj read
+        subst n
+        exact (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp can).1).2
+    | fail x n acq =>
+      cases acq with
+      | false => cases read
+      | true =>
+        have e : n = value := Option.some.inj read
+        subst n
+        exact (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp can).1).2
+    | _ => cases read
+  rw [(shape v).1]
+  cases h : g.waiter with
+  | none =>
+    rw [h] at observed
+    simp [visibleValue] at observed
+    by_cases three : value = 3
+    · exact .inl three
+    by_cases one : value = 1
+    · exact .inr ⟨⟨g.owner,3,1⟩,by simp [order],one.symm⟩
+    exact .inr ⟨⟨g.owner,1,0⟩,List.mem_cons_self,show 0 = value by omega⟩
+  | some t =>
+    rw [h] at observed
+    simp [visibleValue] at observed
+    by_cases three : value = 3
+    · exact .inl three
+    by_cases one : value = 1
+    · exact .inr ⟨⟨g.owner,3,1⟩,by simp [order],one.symm⟩
+    by_cases five : value = 5
+    · exact .inr ⟨⟨t,1,5⟩,by simp [order],five.symm⟩
+    exact .inr ⟨⟨g.owner,5,0⟩,List.mem_cons_self,show 0 = value by omega⟩
+
 -- The terminal acquire supplies the P5.18 observation and its source.
 theorem readerRun {g : Graph} (v : Valid g) :
     Published g ∧ ∃ p, Runs g.mo.reverse (current g.mo) p ∧ p g.reader = .loaded 0 := by
@@ -124,16 +202,20 @@ theorem visibility {g : Graph} {s : Source} (v : Valid g)
 theorem graphCaller {b : Buffer} {c : Call} {xs : Writes} {graph : Graph}
     {M : Type} {g : Guest} {ops : Ops M}
     (m : Mem 64) (hl : Layout g b) (hw : b.words = P511.prepare ops g.code)
-    (size : g.code.length ≤ 2^34) (v : Valid graph)
+    (size : g.code.length ≤ 2^34) (epoch : Permitted graph)
     (bounds : Ranges c b) (safe : Scratch c xs) :
     Published graph ∧
+    (∀ s, WriteReadCoherent graph (locations graph) (graph.reader,0) s → s = .payload) ∧
     EntryPre (install m (P517.init c b)) c.ctx (areas c b) c.bytes b.words c.pub ∧
     b.words = NativeVm.Model.prepare g.code ∧
     Sealed b 1 (projectHeap (held b (install (install m (P517.init c b)) xs))) := by
+  have v := refineEpoch epoch
   obtain ⟨pub,p,h,read⟩ := readerRun v
-  exact ⟨pub,caller517 hl hw size h graph.reader read bounds (distinct bounds hl.2.2.2.1)
+  exact ⟨pub,fun _ => visibility v,caller517 hl hw size h graph.reader read bounds (distinct bounds hl.2.2.2.1)
     (scratchSteps bounds safe)⟩
 
+#print axioms extractEpoch
+#print axioms everyRead
 #print axioms prefixes
 #print axioms refineEpoch
 #print axioms readerRun

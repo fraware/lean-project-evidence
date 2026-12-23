@@ -705,7 +705,20 @@ jobs:
           log = open(sys.argv[1]).read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in "prefixes refineEpoch readerRun visibility graphCaller".split():
+          for name in "prefixes refineEpoch extractEpoch everyRead readerRun visibility graphCaller".split():
+              matches = re.findall(rf"'P519\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P519", name, matches)
+          PY
+          cp "$p/Certificates519.lean" .
+          check -o Certificates519.olean Certificates519.lean 2>&1 | tee "$evidence/Certificates519.log"
+          python3 - "$evidence/Certificates519.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "certify reject".split():
               matches = re.findall(rf"'P519\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("bad axiom report "+name)
@@ -730,6 +743,38 @@ jobs:
             if check Drift512.lean > "$evidence/drift-$i.log" 2>&1; then exit 1; fi
             grep -i 'false' "$evidence/drift-$i.log"
           done
+      - name: Fetch complete thread captures
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p519-weak
+          path: capture
+      - name: Check every observed history and adversarial certificate
+        run: |
+          set -euo pipefail
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          e="$GITHUB_WORKSPACE/evidence"
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          python3 "$p/events519.py" "$GITHUB_WORKSPACE/capture/events.log" > Captured519.lean
+          cp Captured519.lean "$e/"
+          lake env lean -DautoImplicit=false -DwarningAsError=true Captured519.lean 2>&1 | tee "$e/Captured519.log"
+          python3 - "$e/Captured519.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          src = open("Captured519.lean").read()
+          names = re.findall(r"^theorem (\w+)",src,re.M)
+          if "sorryAx" in log or len(set(names)) != len(names):
+              raise SystemExit("invalid proof report")
+          for name in names:
+              reports = re.findall(rf"'P519\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(reports) != 1 or set(filter(None,map(str.strip,reports[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("axiom report "+name)
+          n = sum(x.startswith("witness") for x in names)
+          rejected = sum(x.startswith("reject") for x in names)
+          if n < 2 or rejected != 13 or "baseline" not in names:
+              raise SystemExit("missing coverage")
+          print("PASS 519 histories",n,"negative controls",rejected)
+          PY
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
