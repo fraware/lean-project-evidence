@@ -57,7 +57,7 @@ theorem interval (ok : localOrder g = true) (h : HB g x y) :
   | sync _ _ s => exact s.2.2.2
   | @chain a b c _ _ ab bc =>
     have mid : b.src ≤ finish b := Nat.le_add_right _ _
-    exact ab.trans (mid.trans bc)
+    exact Nat.le_trans ab (Nat.le_trans mid bc)
 
 -- Each RMW has both a read and a write half.
 def Four (g : List Event) : Prop :=
@@ -69,11 +69,11 @@ def Four (g : List Event) : Prop :=
 theorem coherence (ok : localOrder g = true) : Four g := by
   intro a b h
   have bound := interval ok h
-  have rr : a.src ≤ b.src := (Nat.le_add_right _ _).trans bound
+  have rr : a.src ≤ b.src := Nat.le_trans (Nat.le_add_right _ _) bound
   refine ⟨fun wa wb => ⟨wa,wb,?_⟩,fun _ => bound,fun wb => ?_,rr⟩
-  · rw [finish,ite_eq_left wb]
+  · rw [finish b,ite_eq_left wb]
     omega
-  · rw [finish,ite_eq_left wb]
+  · rw [finish b,ite_eq_left wb]
     omega
 
 theorem exactCheck : localOrder g = true ↔ Four g := by
@@ -111,7 +111,7 @@ theorem acyclic (ok : localOrder g = true) (h : HB g x y) :
     · rw [ite_eq_left w] at right
       omega
     · rw [ite_eq_right w] at right
-      grind
+      rcases ih with l|l|l <;> rcases jh with r|r|r <;> first | contradiction | exact .inr (.inl l) | omega
 
 theorem sourced (v : valid g = true) (a : y ∈ g) :
     (y.src = 0 ∧ y.seen = 3) ∨ ∃ w ∈ g, rf w y := by
@@ -122,10 +122,22 @@ theorem sourced (v : valid g = true) (a : y ∈ g) :
     obtain ⟨w,hw,⟨a,b⟩,c⟩ := t
     exact .inr ⟨w,hw,a,b,c⟩
 
+theorem injectiveOn {xs : List Event} {a b : Event} (nd : (xs.map finish).Nodup)
+    (ha : a ∈ xs) (hb : b ∈ xs) (e : finish a = finish b) : a = b := by
+  induction xs with
+  | nil => cases ha
+  | cons c cs ih =>
+    rw [List.map_cons,List.nodup_cons] at nd
+    rcases List.mem_cons.mp ha with rfl | ha <;> rcases List.mem_cons.mp hb with rfl | hb
+    · rfl
+    · exact False.elim (nd.1 (List.mem_map.mpr ⟨b,hb,e.symm⟩))
+    · exact False.elim (nd.1 (List.mem_map.mpr ⟨a,ha,e⟩))
+    · exact ih nd.2 ha hb
+
 theorem uniqueRF (v : valid g = true) {a b : Event}
     (ha : a ∈ g) (hb : b ∈ g) (ra : rf a y) (rb : rf b y) : a = b := by
   have nd := of_decide_eq_true (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp v).1).2
-  exact List.inj_on_of_nodup_map nd (List.mem_filter.mpr ⟨ha,ra.1⟩)
+  exact injectiveOn nd (List.mem_filter.mpr ⟨ha,ra.1⟩)
     (List.mem_filter.mpr ⟨hb,rb.1⟩) (ra.2.1.trans rb.2.1.symm)
 
 def protocol (g : List Event) : Bool :=
@@ -142,7 +154,7 @@ theorem publication (v : valid g = true) (p : protocol g = true)
   have rel := (Bool.and_eq_true_iff.mp (List.all_eq_true.mp p w hw)).1
   have acq := (Bool.and_eq_true_iff.mp (List.all_eq_true.mp p y a)).2
   have s : sw w y := ⟨r.1,by simpa [r.1,zero] using rel,
-    by simpa [done] using acq,r.2.1.le⟩
+    by simpa [done] using acq,Nat.le_of_eq r.2.1⟩
   exact ⟨w,hw,r,zero,s,.sync hw a s,fun _ hz rz => uniqueRF v hz hw rz r⟩
 
 end P521
@@ -152,5 +164,6 @@ end P521
 #print axioms P521.exactCheck
 #print axioms P521.acyclic
 #print axioms P521.sourced
+#print axioms P521.injectiveOn
 #print axioms P521.uniqueRF
 #print axioms P521.publication
