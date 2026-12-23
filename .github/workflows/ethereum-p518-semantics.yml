@@ -27,15 +27,21 @@ jobs:
           "$cb" --version
           cp research/ethereum-p5-preparation-refinement-20261219/probe518.c .
           for type in uint8_t uint64_t; do
-            for mod in 0 1 2 3 4 5 6; do
+            for mod in 0 1 2 6 7 8 9; do
               log=$type-$mod.log
               rc=0
               timeout 45 "$cb" probe518.c -DTYPE="$type" -DMODE="$mod" --unwind 99 --trace > "$log" 2>&1 || rc=$?
               echo "MATRIX $type $mod $rc"
+              grep FAILURE "$log" | cut -c1-160 | head -3 || true
               if [[ "$rc" != 0 && "$rc" != 10 ]]; then tail -8 "$log"; fi
             done
           done
-          tail -45 uint64_t-2.log | cut -c1-180
+          grep -E '  (n|tmp|size|dst\\[0)' uint64_t-2.log | tail -10 | cut -c1-160 || true
+          for opt in --arrays-uf-never --arrays-uf-always --no-array-field-sensitivity --no-simplify; do
+            rc=0
+            timeout 15 "$cb" probe518.c -DTYPE=uint64_t -DMODE=0 "$opt" > alt.log 2>&1 || rc=$?
+            echo MATRIX "$opt $rc"; tail -3 alt.log
+          done
           "$cb" probe518.c -DTYPE=uint64_t -DMODE=2 --show-vcc > vcc.log
-          grep -E 'dst!|tmp!' vcc.log | tail -10 | cut -c1-300 || true
+          grep -E 'tmp!' vcc.log | head -2 | cut -c1-300 || true
           "$cb" probe518.c -DTYPE=uint64_t -DMODE=0 -DFIX | tail -4
