@@ -63,7 +63,7 @@ theorem conservation {rs : List Row} (h : linear rs = true) :
       rfl
     · rw [ite_eq_right wrote,ite_eq_right wrote,old]
       by_cases pub : r.op = 3 ∧ r.dst = 0
-      · simp [safeSlot,wrote,pub] at ok
+      · simp [safeSlot,pub] at ok
         rw [ite_eq_left pub,ok]
         rfl
       · rw [ite_eq_right pub]

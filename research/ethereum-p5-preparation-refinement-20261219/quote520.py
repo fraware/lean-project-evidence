@@ -18,7 +18,7 @@ def quote(rows):
     return "[" + ",".join(row(r) for r in reversed(rows)) + "]"
 
 
-def frame(i, log):
+def frame(i, log, history):
     match = re.search(r"^DATA520 (\d+) (\[.*?\]) (\[.*\])$", log, re.M)
     guest, code, words = match.groups()
     loans = re.findall(r"^BORROW520 (\d+) (\d+) (\d+) (\d+) (\d+)$", log, re.M)
@@ -61,7 +61,16 @@ theorem frame{i} (m : Mem 64) :
         print(f"""theorem loan{i} (m : Mem 64) :
     Protected {old} {generation} buffer{i} (install m (P517.init call{i} buffer{i})) :=
   protectedLoan (by decide +kernel) _ _
-#print axioms loan{i}""")
+#print axioms loan{i}
+theorem payload{i} (m : Mem 64) :
+    phase (acquireRow{history} :: prior{history}) = .sealedBy {made[1][0]} useRow{history}.src ∧
+    fills (useRow{history} :: acquireRow{history} :: prior{history}) = [{made[1][0]}] ∧
+    useRow{history}.tid = 3 ∧ useRow{history}.src = 10 ∧
+    Protected {old} {generation} buffer{i} (install m (P517.init call{i} buffer{i})) ∧
+    EntryPre (install m (P517.init call{i} buffer{i})) call{i}.ctx
+      (areas call{i} buffer{i}) call{i}.bytes buffer{i}.words call{i}.pub :=
+  ⟨by decide +kernel,by decide +kernel,rfl,rfl,loan{i} m,(frame{i} m).2.2⟩
+#print axioms payload{i}""")
 
 
 root = Path(sys.argv[1])
@@ -74,14 +83,16 @@ open P510 P511 P511.Futex P512 P513 P514 P515 P516 P517 P518
 set_option maxRecDepth 16384
 set_option maxHeartbeats 6000000""")
 seen = {}
+frames = []
 for i, path in enumerate(logs):
     log = path.read_text()
     events = [json.loads(x) for x in re.findall(r"^EVENT520 (.*)$",log,re.M)]
     require(all(len(r)==9 and all(type(n) is int and n>=0 for n in r) for r in events),path)
     require([r[5] for r in events if r[6]] == [1,2,1,2,1,5,2,1,5,0],path)
     require([r[0] for r in events if r[5]==2 and r[6]] == [3,7,3],path)
-    frame(i,log)
-    seen.setdefault(quote(events),events)
+    key = quote(events)
+    seen.setdefault(key,events)
+    frames.append((i,log,list(seen).index(key)))
 for i, events in enumerate(seen.values()):
     a, u = map(row,events[-2:])
     print(f"""def prior{i} : List Row := {quote(events[:-2])}
@@ -95,6 +106,9 @@ theorem link{i} :
       fills (useRow{i} :: acquireRow{i} :: prior{i}) = [t] :=
   singleOwner history{i}.2 rfl
 #print axioms link{i}""")
+
+for args in frames:
+    frame(*args)
 
 base = next(iter(seen.values()))
 def altered(name, pred, column, value):
