@@ -123,6 +123,21 @@ theorem actualSource {xs : List Rmw} {r : Observation}
   · rw [done]
     exact completed_read v ⟨w,mem,zero⟩ r.tid
 
+theorem observedCaller {b : Buffer} {c : Call} {xs : Writes} {r : Observation} {M : Type} {g : Guest} {ops : Ops M} {events : List Rmw}
+    (m : Mem 64) (hl : Layout g b) (hw : b.words = P511.prepare ops g.code)
+    (size : g.code.length ≤ 2^34) (ord : predecessor events) (ctrl : LocalOK events)
+    (rf : ReadsFrom events r) (done : r.value = 0)
+    (bounds : Ranges c b) (safe : Scratch c xs) :
+    r.index = 0 ∧
+    EntryPre (install m (P517.init c b)) c.ctx (areas c b) c.bytes b.words c.pub ∧
+    b.words = NativeVm.Model.prepare g.code ∧
+    Sealed b 1 (projectHeap (held b (install (install m (P517.init c b)) xs))) := by
+  obtain ⟨idx,p,h,read⟩ := actualSource ord ctrl rf done
+  rw [done] at read
+  exact ⟨idx,caller517 hl hw size h r.tid read bounds (distinct bounds hl.2.2.2.1)
+    (scratchSteps bounds safe)⟩
+
+#print axioms observedCaller
 #print axioms suffix
 #print axioms reachable
 #print axioms projectMO
