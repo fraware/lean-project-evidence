@@ -8,6 +8,55 @@ permissions:
   contents: read
   actions: read
 jobs:
+  weak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Explore the pinned futex call and weaken each synchronization endpoint
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
+          export RUSTUP_TOOLCHAIN=1.100.1
+          src="$(rustc --print sysroot)/lib/rustlib/src/rust/library/std/src/sys/sync/once/futex.rs"
+          test "$(git hash-object "$src")" = 8f17f065669a80c86fe5537061a093324e6c254b
+          cargo new --vcs none --bin model517
+          cp research/ethereum-p5-preparation-refinement-20261219/loom519.rs model517/src/main.rs
+          cd model517
+          sed 's/pub const fn new/pub fn new/g' "$src" > src/futex.rs
+          cat >> Cargo.toml <<'EOF'
+          loom = "=0.7.2"
+          [features]
+          no_release = []
+          no_acquire = []
+          EOF
+          cargo generate-lockfile
+          timeout 300 cargo run --release --locked > all.log
+          grep '^EXEC517 ' all.log | sort -u > traces.log
+          grep '^READ518 ' all.log | sort -u > readers.log
+          test "$(grep -c '^READ518 ' all.log)" = "$(grep -c '^EXEC517 ' all.log)"
+          grep '^GRAPH519 ' all.log > events.log
+          test "$(wc -l < events.log)" = "$(grep -c '^EXEC517 ' all.log)"
+          sort -u events.log
+          cat readers.log
+          cat traces.log
+          wc -l all.log
+          test "$(wc -l < traces.log)" = 4
+          for fault in no_release no_acquire; do
+            if timeout 90 cargo run --release --locked --features "$fault" > "$fault.log" 2>&1; then exit 1; fi
+            grep 'stale payload' "$fault.log"
+            echo "PASS 517 observed stale payload under $fault"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p519-weak
+          path: |
+            model517/*.log
+            model517/Cargo.*
+            model517/src/
   outer:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -61,3 +110,732 @@ jobs:
             model517/*.log
             model517/Cargo.*
             model517/src/
+  mir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Match compiler output and recompile controls
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc +1.100.1 -vV
+          python3 research/ethereum-p5-preparation-refinement-20261219/generate513.py upstream/formal/Bridge/rustc_vm/vm/src/program.rs
+          (cd semantic && cargo +1.100.1 run --offline --release > Captured513.lean)
+          echo "4edcca2483d9e84c0ab413c6ec49fa149241665db2e830d10cc25f68067d5054  semantic/Captured513.lean" | sha256sum -c
+          rustup component add rust-src --toolchain 1.100.1
+          src="$(rustc +1.100.1 --print sysroot)/lib/rustlib/src/rust"
+          test "$(git hash-object "$src/library/std/src/sys/sync/once/futex.rs")" = 8f17f065669a80c86fe5537061a093324e6c254b
+          test "$(git hash-object "$src/library/std/src/sync/once_lock.rs")" = e8e8f869dd0386ca404a0f58d1afde5d2ce41065
+          test "$(git hash-object "$src/library/alloc/src/collections/btree/map.rs")" = 6b74024613deee198d60eb787ccad0e237a0f3b2
+          test "$(git hash-object "$src/library/alloc/src/vec/mod.rs")" = ddc65e17bae0ba0ce91c6d31821557a6247a4062
+          test "$(git hash-object "$src/library/alloc/src/collections/btree/map/entry.rs")" = 3d5b4cf2b46f11e7560534056b2430425b2ef06d
+          python3 research/ethereum-p5-preparation-refinement-20261219/extract512.py "$src/library" > Quoted512.lean
+          cp "$src/library/std/src/sys/sync/once/futex.rs" .
+          cp research/ethereum-p5-preparation-refinement-20261219/race512.rs .
+          rustc +1.100.1 -O -Dwarnings --edition=2021 race512.rs
+          timeout 30 ./race512 >> Quoted512.lean
+          tail -1 Quoted512.lean
+          cp research/ethereum-p5-preparation-refinement-20261219/{race515,atomic515}.rs .
+          rustc +1.100.1 -O -Dwarnings --edition=2021 race515.rs
+          timeout 30 ./race515 > state515.lean 2> events515.log || { tail -30 events515.log; exit 1; }
+          tail -1 Quoted512.lean | cmp - state515.lean
+          python3 research/ethereum-p5-preparation-refinement-20261219/quote515.py events515.log > AtomicData515.lean
+          cat AtomicData515.lean
+          node="$src/library/alloc/src/collections/btree/node.rs"
+          test "$(git hash-object "$node")" = 47c3fb1d79c9dc8be90388a02ce1f13785710142
+          python3 research/ethereum-p5-preparation-refinement-20261219/split515.py "$node" > split515.rs
+          cp research/ethereum-p5-preparation-refinement-20261219/driver515.rs .
+          rustc +1.100.1 -Dwarnings --edition=2021 driver515.rs
+          ./driver515 > rust515.txt
+          cat SplitData515.lean
+          echo 'PASS rust-src exact OnceLock, futex, BTreeMap, Vec blobs'
+          python3 research/ethereum-p5-preparation-refinement-20261219/extract.py upstream/formal/Bridge/rustc_vm/vm evidence
+          sha256sum evidence/*.mir
+      - name: Install pinned Lean dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - name: Check upstream source pins and isolate IV layout lemmas
+        run: |
+          set -euo pipefail
+          cd upstream/formal
+          test "$(git hash-object Bridge/rustc_vm/vm/src/keccak.rs)" = 249fdd3eb10d7f892a93b7428c2a04de8754ce29
+          test "$(git hash-object Bridge/rustc_vm/vm/src/data.rs)" = 978829d79804faaede701d847a80cf043aee2c7e
+          python3 - "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/IV.lean" <<'PY'
+          import re, sys
+          rs = open('Bridge/rustc_vm/vm/src/data.rs').read()
+          lean = open(sys.argv[1]).read()
+          for name, count in [('rc',24),('rho',25)]:
+              a = rs.split("pub const KECCAK_"+name.upper()+":")[1].split('= [')[1].split('];')[0]
+              b = lean.split('def '+name+' : List ')[1].split(':= [')[1].split(']')[0]
+              values = lambda s: [int(x.strip(),0) for x in s.split(',')]
+              if len(values(a)) != count or values(a) != values(b):
+                  raise SystemExit("constant drift "+name)
+          PY
+          test "$(git hash-object Spec/Keccak.lean)" = 5b2d77ae6f4de5bbb8879ff583a8fe6fa9883b86
+          cd Proofs/lean_vm_asm
+          test "$(git hash-object NativeRustcVm/Keccak/Words.lean)" = 91a45cfba85a9c948dd07025ee550c5c663e482c
+          test "$(git hash-object NativeVm/Equiv/Verify.lean)" = ff8d2b1d4e6ead3e9fe9b6703f609de8df215e07
+          cat > IVLayout.lean <<'EOF'
+          import Bridge.NativeVm.Model.Program.Prepare
+          import NativeRustcVm.Keccak.Words
+          import Mathlib.Tactic.IntervalCases
+          namespace IVLayout
+          open NativeVm.Model LeanVM.Protocol.KeccakHash
+          EOF
+          sed -n '35,112p' NativeVm/Equiv/Verify.lean >> IVLayout.lean
+          echo 'end IVLayout' >> IVLayout.lean
+      - name: Check preparation dependencies
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          test "$(git -C upstream hash-object formal/Bridge/rustc_vm/vm/src/program.rs)" = c4101770d0c1930c0c6951e3329aa26427d41157
+          test "$(git -C upstream hash-object formal/Bridge/NativeVm/Model/Program/Prepare.lean)" = d0c4dd541d069ea916ed9abb3d6f6cb3260d9fd0
+          cp research/ethereum-p5-preparation-refinement-20261219/Grouping.lean upstream/formal/Proofs/lean_vm_asm/
+          cd upstream/formal/Proofs/lean_vm_asm
+          lake build +Bridge.NativeVm.Model.Program.Prepare
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Grouping.olean Grouping.lean 2>&1 | tee "$GITHUB_WORKSPACE/grouping.log"
+          python3 - "$GITHUB_WORKSPACE/grouping.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("lookup_fold", "domain_fold", "domain", "keys_eq", "grouping", "position_fits", "decoded_grouping", "members_eq", "grouped_prepare_eq"):
+              pattern = rf"'P51\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/StableSort.lean" .
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o StableSort.olean StableSort.lean 2>&1 | tee "$GITHUB_WORKSPACE/sort.log"
+          python3 - "$GITHUB_WORKSPACE/sort.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("reference_stable", "stable_unique", "sort_eq", "block_eq", "prepared_eq", "ascending_ties", "stable_of_order", "unstable_witness"):
+              pattern = rf"'P52\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/Packing.lean" .
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Packing.olean Packing.lean 2>&1 | tee "$GITHUB_WORKSPACE/packing.log"
+          python3 - "$GITHUB_WORKSPACE/packing.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("pack_ref", "value_bound", "pack_exact", "read_pack", "slices_eq", "stream_roundtrip", "encode_eq", "entry_bounds", "entry_roundtrip", "member_count_exact", "block_eq", "prepare_eq", "candidate_eq", "packed_length", "raw_count_exact", "count_needed", "local_offset"):
+              pattern = rf"'P53\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+      - name: Compare co-emitted Rust libraries against Lean
+        run: |
+          set -euo pipefail
+          cd upstream/formal/Proofs/lean_vm_asm
+          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/coemit.py" "$GITHUB_WORKSPACE/evidence" | tee "$GITHUB_WORKSPACE/evidence/runtime.log"
+      - name: Build pinned word sponge and check layout
+        run: |
+          set -euo pipefail
+          cd upstream/formal/Proofs/lean_vm_asm
+          lake build +NativeRustcVm.Keccak.Words
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o IVLayout.olean IVLayout.lean
+      - name: Check IV composition and audit axioms
+        run: |
+          set -euo pipefail
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/IV.lean" .
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o IV.olean IV.lean 2>&1 | tee "$GITHUB_WORKSPACE/iv.log"
+          python3 - "$GITHUB_WORKSPACE/iv.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("tag_exact", "stream_length", "callback", "stream_bytes", "live_length", "held", "digest_bytes", "digest_eq", "arithmetic", "prepared_eq", "Scalar.tables", "Scalar.index_safe", "Scalar.linear_eq", "Scalar.round_eq", "Scalar.permute_eq", "blocks_eq", "pad_eq", "sponge_eq", "digest_words"):
+              pattern = rf"'P54\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+      - name: Check MIR model and negative controls
+        run: |
+          set -euo pipefail
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          evidence="$GITHUB_WORKSPACE/evidence"
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp "$p/RustMir.lean" .
+          check() { lake env lean -DautoImplicit=false -DwarningAsError=true "$@"; }
+          cp "$evidence/MirData.lean" .
+          check -o MirData.olean MirData.lean
+          check -o RustMir.olean RustMir.lean 2>&1 | tee "$evidence/kernel.log"
+          python3 - "$evidence/kernel.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("parameters","rows_eq","pack_eq","xor_step","xor_pack","entries_eq","blocks_eq","iv_eq","refinement"):
+              pattern = rf"'P55\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          sed '/^def rows/,$d' RustMir.lean > Certificate.lean
+          echo 'end P55' >> Certificate.lean
+          check Certificate.lean
+          for variant in shift seed skipWord tag; do
+            cp "$evidence/$variant/MirData.lean" .
+            check -o MirData.olean MirData.lean
+            log="$evidence/$variant/rejection.log"
+            if check Certificate.lean > "$log" 2>&1; then exit 1; fi
+            grep -i 'decide' "$log"
+            grep -i 'false' "$log"
+          done
+          cp "$evidence/MirData.lean" .
+          check -o MirData.olean MirData.lean
+      - name: Check typed witnesses against compiled closure text
+        run: |
+          set -euo pipefail
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          evidence="$GITHUB_WORKSPACE/evidence"
+          python3 "$p/quote_mir.py" "$evidence"
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp "$evidence/Printed.lean" "$p/TypedMir.lean" .
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Printed.olean Printed.lean
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o TypedMir.olean TypedMir.lean 2>&1 | tee "$evidence/typed.log"
+          python3 - "$evidence/typed.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("sound","original","controls","packed","equivalent","witnesses","refinement","certified"):
+              pattern = rf"'P56\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          cat > WrongWitness.lean <<'EOF'
+          import TypedMir
+          example : Printed.shift = P56.listing false false false false := by rfl
+          EOF
+          if lake env lean WrongWitness.lean > "$evidence/wrong-witness.log" 2>&1; then
+            exit 1
+          fi
+          grep -i 'rfl' "$evidence/wrong-witness.log"
+      - name: Check enclosing loops, branch targets and return value
+        run: |
+          set -euo pipefail
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          evidence="$GITHUB_WORKSPACE/evidence"
+          python3 "$p/caller.py" "$evidence"
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp "$evidence/Caller.lean" "$p/Expected.lean" "$p/PrepareCFG.lean" .
+          check() { lake env lean -DautoImplicit=false -DwarningAsError=true "$@"; }
+          check -o Caller.olean Caller.lean
+          check -o Expected.olean Expected.lean
+          check -o PrepareCFG.olean PrepareCFG.lean 2>&1 | tee "$evidence/caller.log"
+          python3 - "$evidence/caller.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("graph_ok","exact_args","header_eq","grouping","stable","ties","suffix_eq","before","entries","rows","blocks","finish","unique","execution","certified"):
+              pattern = rf"'P57\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          cat > WrongEdge.lean <<'EOF'
+          import PrepareCFG
+          def redirected (i : Nat) := if i = 48 then [6] else Caller.edges i
+          example : P57.routes redirected = true := by decide
+          EOF
+          if check WrongEdge.lean > "$evidence/wrong-edge.log" 2>&1; then exit 1; fi
+          grep -i 'decide' "$evidence/wrong-edge.log"
+          grep -i 'false' "$evidence/wrong-edge.log"
+          python3 "$p/run_cfg.py" "$evidence" | tee "$evidence/cfg-runtime.log"
+          python3 "$p/differential.py" "$GITHUB_WORKSPACE/upstream" | tee "$evidence/optimized.log"
+      - name: Execute decoded blocks and check simulation
+        run: |
+          set -euo pipefail
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          evidence="$GITHUB_WORKSPACE/evidence"
+          python3 "$p/decode58.py" "$evidence"
+          python3 "$p/deletions.py" "$evidence/prepare.mir" | tee "$evidence/deletions.log"
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp "$evidence/Program58.lean" "$p/BlockVM.lean" "$p/Simulation.lean" .
+          check() { lake env lean -DautoImplicit=false -DwarningAsError=true "$@"; }
+          check -o BlockVM.olean BlockVM.lean
+          check -o Program58.olean Program58.lean
+          check -o Simulation.olean Simulation.lean 2>&1 | tee "$evidence/simulation.log"
+          python3 - "$evidence/simulation.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("segment","span_bounds","run_add","simulation","cost_bounds","finish","unique","execution","transfer","wrong_edge","good_edge"):
+              pattern = rf"'P58\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          python3 "$p/run58.py" "$evidence" | tee "$evidence/block-runtime.log"
+          cmp "$evidence/block-output.txt" "$evidence/cfg-output.txt"
+          cp "$p/Contract59.lean" .
+          check -o Contract59.olean Contract59.lean 2>&1 | tee "$evidence/contract.log"
+          python3 - "$evidence/contract.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("members","serialization","two_words","transfer"):
+              pattern = rf"'P59\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          python3 "$p/pairs59.py" "$evidence" | tee "$evidence/pairs.log"
+          lake build +Bridge.NativeVm.Entry
+          cp "$GITHUB_WORKSPACE/research/ethereum-p4-bound-program-caller-20261219/CallerBinding.lean" "$p/Composition510.lean" .
+          check -o CallerBinding.olean CallerBinding.lean
+          check -o Composition510.olean Composition510.lean 2>&1 | tee "$evidence/composition.log"
+          python3 - "$evidence/composition.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("contract","pair","reject","publish","reuse","invariant","entry","request_entry"):
+              pattern = rf"'P510\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          lake env lean --run "$p/Export510.lean" > "$evidence/rows510.rs"
+          cmp "$p/rows510.rs" "$evidence/rows510.rs"
+          sha256sum "$evidence/rows510.rs"
+          python3 "$p/make_symbolic.py" "$GITHUB_WORKSPACE/upstream/formal/Bridge/rustc_vm/vm/src/program.rs" "$evidence/adapter"
+          cp "$p/replay510.rs" "$evidence/adapter/"
+          sha256sum "$evidence/adapter/stages.rs"
+          rustc +1.100.1 -O --edition=2024 -D warnings "$evidence/adapter/replay510.rs" --extern "native_vm=$evidence/libnative_vm.rlib" -o "$evidence/adapter/run"
+          "$evidence/adapter/run" | tee "$evidence/adapter.log"
+          cp "$p/Publication511.lean" "$p/Checker511.lean" "$p/Replay511.lean" .
+          check -o Checker511.olean Checker511.lean 2>&1 | tee "$evidence/checker.log"
+          check Replay511.lean
+          check -o Publication511.olean Publication511.lean 2>&1 | tee "$evidence/publication.log"
+          cp "$p/Futex511.lean" .
+          check -o Futex511.olean Futex511.lean 2>&1 | tee "$evidence/futex.log"
+          cat "$evidence/checker.log" "$evidence/futex.log" >> "$evidence/publication.log"
+          python3 - "$evidence/publication.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1], encoding="utf-8").read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in ("check_iff","fold_view","collection","establish","consume","canonical","recover","independent","all_blocks","realized","preservation","trace_safe","pinned","lifetime","acquired","readers","linearize","retry","concurrent_entry","Futex.visibility","Futex.completed","Futex.simulation","Futex.refine_history","Futex.retention","Futex.early_read_impossible"):
+              pattern = rf"'P511\.{re.escape(name)}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              matches = re.findall(pattern, log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext", "Classical.choice", "Quot.sound"}:
+                  raise SystemExit(f"unexpected axiom report for {name}: {matches}")
+              print("PASS KERNEL", name, matches)
+          PY
+          cp "$GITHUB_WORKSPACE/Quoted512.lean" "$p/Implementation512.lean" .
+          cp Quoted512.lean "$evidence/"
+          check -o Quoted512.olean Quoted512.lean
+          check -o Implementation512.olean Implementation512.lean 2>&1 | tee "$evidence/implementation.log"
+          python3 - "$evidence/implementation.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "history replay source append grouping winner claim enqueue publish poison frame unique_generation protect invocation".split():
+              matches = re.findall(rf"'P512\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P512", name, matches)
+          PY
+          cp "$GITHUB_WORKSPACE/semantic/Captured513.lean" "$p/Semantics513.lean" .
+          cp Captured513.lean "$evidence/"
+          check -o Captured513.olean Captured513.lean
+          check -o Semantics513.olean Semantics513.lean 2>&1 | tee "$evidence/semantics.log"
+          python3 - "$evidence/semantics.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "permutation ordered classes stable equivalent checked observed observed_members visible stale owner shared wrong_origin permitted lift_steps acquire composition".split():
+              matches = re.findall(rf"'P513\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P513", name, matches)
+          PY
+          cp "$GITHUB_WORKSPACE/AtomicData515.lean" .
+          cp AtomicData515.lean "$GITHUB_WORKSPACE/events515.log" "$evidence/"
+          check -o AtomicData515.olean AtomicData515.lean
+          cp "$GITHUB_WORKSPACE/SplitData515.lean" .
+          cp SplitData515.lean "$GITHUB_WORKSPACE/split515.rs" "$evidence/"
+          check -o SplitData515.olean SplitData515.lean
+          cp "$p/Bridge514.lean" .
+          check -o Bridge514.olean Bridge514.lean 2>&1 | tee "$evidence/bridge.log"
+          python3 - "$evidence/bridge.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "occupied unrelated keys repeated captured observed_frame follows replay released joined latest retained reject_edit address_only counts sampled contention context bridge".split():
+              matches = re.findall(rf"'P514\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P514", name, matches)
+          PY
+          cp "$p/Entry515.lean" .
+          check -o Entry515.olean Entry515.lean 2>&1 | tee "$evidence/Entry515.log"
+          python3 - "$evidence/Entry515.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "separate little read header construct realizes caller".split():
+              matches = re.findall(rf"'P515\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P515", name, matches)
+          PY
+          cp "$p/Atomic515.lean" .
+          check -o Atomic515.olean Atomic515.lean 2>&1 | tee "$evidence/Atomic515.log"
+          python3 - "$evidence/Atomic515.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "decoded observed rejects_relaxed fromOps visibility515".split():
+              matches = re.findall(rf"'P515\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P515", name, matches)
+          PY
+          cp "$p/Tree515.lean" .
+          check -o Tree515.olean Tree515.lean 2>&1 | tee "$evidence/Tree515.log"
+          python3 - "$evidence/Tree515.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "cut_flat balance_flat splice_flat left_of past_keys descend_flat insert_flat absent above put_sorted hit miss member tree_sorted tree_lookup no_dups step fold universal".split():
+              matches = re.findall(rf"'P515\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P515", name, matches)
+          PY
+          cp "$p/Split515.lean" .
+          check -o Split515.olean Split515.lean 2>&1 | tee "$evidence/Split515.log"
+          python3 - "$evidence/Split515.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "split_agreement".split():
+              matches = re.findall(rf"'P515\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P515", name, matches)
+          PY
+          cp "$p/Compare515.lean" .
+          lake env lean --run Compare515.lean > lean515.txt
+          test "$(wc -l < lean515.txt)" = 2048
+          cmp lean515.txt "$GITHUB_WORKSPACE/rust515.txt"
+          sha256sum lean515.txt "$GITHUB_WORKSPACE/rust515.txt" | tee "$evidence/trees515.sha256"
+          echo "PASS 515 every prefix of four 512-row BTreeMap workloads"
+          cp "$p/Order516.lean" .
+          check -o Order516.olean Order516.lean 2>&1 | tee "$evidence/Order516.log"
+          python3 - "$evidence/Order516.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "unique_source append_run normalize loads project".split():
+              matches = re.findall(rf"'P516\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P516", name, matches)
+          PY
+          cp "$p/Tickets516.lean" .
+          check -o Tickets516.olean Tickets516.lean 2>&1 | tee "$evidence/Tickets516.log"
+          python3 - "$evidence/Tickets516.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "guard_shape exclusion projection".split():
+              matches = re.findall(rf"'P516\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P516", name, matches)
+          PY
+          cp "$p/Arena516.lean" .
+          check -o Arena516.olean Arena516.lean 2>&1 | tee "$evidence/Arena516.log"
+          python3 - "$evidence/Arena516.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "decoded_words allocate first_fresh first_frozen entry516".split():
+              matches = re.findall(rf"'P516\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P516", name, matches)
+          PY
+          cp "$p/Init517.lean" .
+          check -o Init517.olean Init517.lean 2>&1 | tee "$evidence/Init517.log"
+          python3 - "$evidence/Init517.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "written at_byte read_all stored initialized_entry".split():
+              matches = re.findall(rf"'P517\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P517", name, matches)
+          PY
+          cp "$p/Threads517.lean" .
+          check -o Threads517.olean Threads517.lean 2>&1 | tee "$evidence/Threads517.log"
+          python3 - "$evidence/Threads517.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "unowned spend simulate observed_zero".split():
+              matches = re.findall(rf"'P517\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P517", name, matches)
+          PY
+          cp "$p/Caller517.lean" .
+          check -o Caller517.olean Caller517.lean 2>&1 | tee "$evidence/Caller517.log"
+          python3 - "$evidence/Caller517.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "caller517".split():
+              matches = re.findall(rf"'P517\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P517", name, matches)
+          PY
+          cp "$p/Slots517.lean" .
+          check -o Slots517.olean Slots517.lean 2>&1 | tee "$evidence/Slots517.log"
+          python3 - "$evidence/Slots517.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "shiftLaws uniqueShift indexLaw splitExact splitUnique".split():
+              matches = re.findall(rf"'P517\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P517", name, matches)
+          PY
+          cp "$p/Coherence518.lean" .
+          check -o Coherence518.olean Coherence518.lean 2>&1 | tee "$evidence/Coherence518.log"
+          python3 - "$evidence/Coherence518.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "extend derive completed_read".split():
+              matches = re.findall(rf"'P518\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P518", name, matches)
+          PY
+          cp "$p/Bytes518.lean" .
+          check -o Bytes518.olean Bytes518.lean 2>&1 | tee "$evidence/Bytes518.log"
+          python3 - "$evidence/Bytes518.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "frame bitwise before transfer overlap disjointCopy insertOwners".split():
+              matches = re.findall(rf"'P518\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P518", name, matches)
+          PY
+          cp "$p/Ranges518.lean" .
+          check -o Ranges518.olean Ranges518.lean 2>&1 | tee "$evidence/Ranges518.log"
+          python3 - "$evidence/Ranges518.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "linearBytes linearWords four distinct".split():
+              matches = re.findall(rf"'P518\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P518", name, matches)
+          PY
+          cp "$p/Caller518.lean" .
+          check -o Caller518.olean Caller518.lean 2>&1 | tee "$evidence/Caller518.log"
+          python3 - "$evidence/Caller518.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "untouched frozen scratchSteps caller518".split():
+              matches = re.findall(rf"'P518\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P518", name, matches)
+          PY
+          cp "$p/Projection518.lean" .
+          check -o Projection518.olean Projection518.lean 2>&1 | tee "$evidence/Projection518.log"
+          python3 - "$evidence/Projection518.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "suffix reachable projectMO actualSource observedCaller".split():
+              matches = re.findall(rf"'P518\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P518", name, matches)
+          PY
+          cp "$p/Graph519.lean" .
+          check -o Graph519.olean Graph519.lean 2>&1 | tee "$evidence/Graph519.log"
+          python3 - "$evidence/Graph519.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "ordered localOrder shape simulateGraph endpoints sync".split():
+              matches = re.findall(rf"'P519\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P519", name, matches)
+          PY
+          cp "$p/Simulation519.lean" .
+          check -o Simulation519.olean Simulation519.lean 2>&1 | tee "$evidence/Simulation519.log"
+          python3 - "$evidence/Simulation519.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "prefixes refineEpoch extractEpoch everyRead readerRun visibility claimBefore singleFill visibleFill graphCaller".split():
+              matches = re.findall(rf"'P519\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P519", name, matches)
+          PY
+          cp "$p/Certificates519.lean" .
+          check -o Certificates519.olean Certificates519.lean 2>&1 | tee "$evidence/Certificates519.log"
+          python3 - "$evidence/Certificates519.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          if "sorryAx" in log:
+              raise SystemExit("unresolved proof")
+          for name in "certify reject".split():
+              matches = re.findall(rf"'P519\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("bad axiom report "+name)
+              print("PASS KERNEL P519", name, matches)
+          PY
+          for test in 'case19.1, case19.2.1.reverse, case19.2.2' 'case19.1, case19.2.1, case19.2.2.reverse' 'case19.1.drop 1, case19.2.1, case19.2.2'; do
+            echo 'import Semantics513' > Wrong513.lean
+            echo "example : P513.accepts ($test) = true := by decide +kernel" >> Wrong513.lean
+            if check Wrong513.lean > wrong513.log 2>&1; then exit 1; fi
+            grep -i 'false' wrong513.log
+            cat Wrong513.lean wrong513.log >> "$evidence/negative513.log"
+          done
+          for i in 0 7 9 11 12; do
+            python3 - "$i" "$evidence/Quoted512.lean" > Drift512.lean <<'PY'
+          import json, sys
+          data = json.loads(open(sys.argv[2]).readline().split(":=")[1])
+          edited = data.copy()
+          edited[int(sys.argv[1])] ^= 1
+          print("def quoted512 : List Nat :=", edited)
+          print(next(line for line in open("Implementation512.lean") if line.startswith("theorem source ")))
+          PY
+            if check Drift512.lean > "$evidence/drift-$i.log" 2>&1; then exit 1; fi
+            grep -i 'false' "$evidence/drift-$i.log"
+          done
+      - name: Fetch complete thread captures
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p519-weak
+          path: capture
+      - name: Fetch complete fast-path captures
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p519-outer
+          path: outer
+      - name: Check every observed history and adversarial certificate
+        run: |
+          set -euo pipefail
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          e="$GITHUB_WORKSPACE/evidence"
+          cd upstream/formal/Proofs/lean_vm_asm
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          python3 "$p/events519.py" "$GITHUB_WORKSPACE/capture/events.log" "$GITHUB_WORKSPACE/outer/events.log" > Captured519.lean
+          cp Captured519.lean "$e/"
+          lake env lean -DautoImplicit=false -DwarningAsError=true Captured519.lean 2>&1 | tee "$e/Captured519.log"
+          python3 - "$e/Captured519.log" <<'PY'
+          import re, sys
+          log = open(sys.argv[1]).read()
+          src = open("Captured519.lean").read()
+          names = re.findall(r"^theorem (\w+)",src,re.M)
+          if "sorryAx" in log or len(set(names)) != len(names):
+              raise SystemExit("invalid proof report")
+          for name in names:
+              reports = re.findall(rf"'P519\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+              if len(reports) != 1 or set(filter(None,map(str.strip,reports[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("axiom report "+name)
+          n = sum(x.startswith("witness") for x in names)
+          rejected = sum(x.startswith("reject") for x in names)
+          if n < 2 or rejected != 17 or "baseline" not in names:
+              raise SystemExit("missing coverage")
+          print("PASS 519 histories",n,"negative controls",rejected)
+          PY
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p519-contract
+          path: evidence/

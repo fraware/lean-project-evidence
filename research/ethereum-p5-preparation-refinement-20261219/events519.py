@@ -11,9 +11,9 @@ def require(ok, label):
 
 def action(t, row):
     kind, x, y, v, ok, fail = row
-    if kind == 0:
+    if kind in (0, 6):
         require((x, y, ok, fail) == (0, 0, 1, 0), "load ordering")
-        return f".load {v} true"
+        return f".probe {v} true" if kind == 6 else f".load {v} true"
     if kind in (1, 2):
         require((x, y, ok, fail) in ((3, 1, 1, 1), (1, 5, 0, 1)), "CAS branch")
         if kind == 1:
@@ -40,13 +40,16 @@ def graph(w, r, q, mo, left, right):
     return f"pair {w} {r} {q} {updates} {literal(left)} {literal(right)}"
 
 
-def main(file):
-    rows = Path(file).read_text().splitlines()
+def main(file, outer):
+    core_rows = Path(file).read_text().splitlines()
+    outer_rows = Path(outer).read_text().splitlines()
+    require(core_rows and outer_rows, "both scopes required")
+    rows = core_rows + outer_rows
     require(len(rows) > 0, "missing records")
     print("import Certificates519\nnamespace P519\nopen P516 P517 P518")
     counts = {}
     kinds = set()
-    for line in rows:
+    for number, line in enumerate(rows):
         require(line.startswith("GRAPH519 "), "record prefix")
         r, mo, left, right = json.loads(line[9:])
         require(r in (1, 2) and len(mo) in (2, 3), "roles")
@@ -61,12 +64,13 @@ def main(file):
         for t, xs in enumerate((left, right), 1):
             require(all(len(x) == 6 and all(type(n) is int and n >= 0 for n in x)
                         for x in xs), "malformed record")
+            require(xs[0][0] == (6 if number >= len(core_rows) else 0), "entry scope")
             require(xs[-1][0] == 5 and xs[-1][3] == w, "payload result")
             streams.append([action(t, x) for x in xs])
         kinds.add((left, right)[r-1][-2][0])
         expr = graph(w, r, q, mo, *streams)
         counts[expr] = counts.get(expr, 0) + 1
-    require(kinds == {0, 1}, "must cover completion via both load and failed CAS")
+    require(kinds == {0, 1, 6}, "must cover completion via both load and failed CAS")
     for i, (expr, count) in enumerate(sorted(counts.items())):
         print(f"""-- {count} recorded execution(s)
 def history{i} : Graph := {expr}
@@ -108,8 +112,12 @@ theorem reject{name} : ¬ Valid bad{name} := by
          a=left[:3]+[".publish 5 true",left[-1]])
     case("Backwards", b=[".load 1 true",".fail 1 3 true",".fail 3 0 true",".useData"])
     case("NoUse", b=right[:-1])
+    case("WeakProbe", b=[".probe 0 false", ".useData"])
+    case("ProbeCAS", b=[".probe 3 true", ".fail 3 0 true", ".useData"])
+    case("LostProbe", b=[".probe 3 true", ".load 0 true", ".useData"])
+    case("AfterComplete", b=[".probe 0 true", ".probe 0 true", ".useData"])
     print("end P519")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2])

@@ -126,7 +126,7 @@ theorem everyRead {g : Graph} (v : Valid g) (u : Nat) (a : Action) (value : Nat)
   obtain ⟨ys,can⟩ := enabledAt _ ok mem
   have observed : visibleValue g.waiter value = true := by
     cases a with
-    | load n acq =>
+    | probe n acq | load n acq =>
       cases acq with
       | false => cases read
       | true =>
@@ -199,21 +199,108 @@ theorem visibility {g : Graph} {s : Source} (v : Valid g)
   | initial => exact False.elim ((by decide : ¬ (1 : Nat) ≤ 0) bound)
   | payload => rfl
 
+-- Every payload write consumes a preceding claim on the same thread.
+theorem claimBefore {g : Graph} {u : Nat} {xs : List Action}
+    (ok : legal g u xs = true) (m : Action.fill ∈ xs) :
+    (⟨u,3,1⟩ : Rmw) ∈ mods u xs := by
+  induction xs with
+  | nil => simp at m
+  | cons a xs ih =>
+    rw [legal,Bool.and_eq_true_iff] at ok
+    rcases List.mem_cons.mp m with eq | tail
+    · subst a
+      have prev := ok.2
+      cases xs with
+      | nil => simp [enabled] at prev
+      | cons b ys =>
+        simp [enabled] at prev
+        subst b
+        exact List.mem_cons_self
+    · have h := ih ok.1 tail
+      cases a <;> simp [mods,h]
+
+theorem singleFill {g : Graph} (v : Valid g) (n : Node)
+    (write : atNode g n = some .fill) : n = (g.owner,2) := by
+  obtain ⟨u,i⟩ := n
+  change (g.events u)[i]? = some .fill at write
+  have good := (Bool.and_eq_true_iff.mp (v.2 u)).1
+  obtain ⟨eq,diff,_⟩ := shape v
+  obtain ⟨_,_,projs,_⟩ := simulateGraph v
+  have claim := claimBefore good (List.mem_of_getElem? write)
+  rw [projs] at claim
+  have inside := (List.mem_filter.mp claim).1
+  rw [eq] at inside
+  have owner : u = g.owner := by
+    cases h : g.waiter <;> rw [h] at inside <;> simpa [order] using inside
+  subst u
+  obtain ⟨⟨tail,events⟩,_⟩ := endpoints v
+  rw [events] at good write
+  have rest := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp good).1).1
+  rw [legal,Bool.and_eq_true_iff] at rest
+  have prev := rest.2
+  cases tail with
+  | nil => simp [enabled] at prev
+  | cons b xs =>
+    simp [enabled] at prev
+    subst b
+    have clean := (Bool.and_eq_true_iff.mp rest.1).1
+    have empty : mods g.owner xs = [] := by
+      have trace := projs g.owner
+      rw [events,eq] at trace
+      cases h : g.waiter with
+      | none =>
+        rw [h] at trace
+        simpa [mods,thread,order,beforePublish] using trace
+      | some t =>
+        rw [h] at trace diff
+        have ne : t ≠ g.owner := fun e => diff (congrArg some e)
+        simpa [mods,thread,order,beforePublish,ne] using trace
+    cases i with
+    | zero => cases write
+    | succ i =>
+      cases i with
+      | zero => cases write
+      | succ i =>
+        cases i with
+        | zero => rfl
+        | succ i =>
+          cases i with
+          | zero => cases write
+          | succ i =>
+            change xs[i]? = some .fill at write
+            have bad := claimBefore clean (List.mem_of_getElem? write)
+            rw [empty] at bad
+            contradiction
+
+-- A distinct intervening fill would violate the per-thread claim invariant.
+def VisibleFill (g : Graph) :=
+  HB g (g.owner,2) (g.reader,0) ∧
+  ¬ ∃ n, n ≠ (g.owner,2) ∧ atNode g n = some .fill ∧
+    HB g (g.owner,2) n ∧ HB g n (g.reader,0)
+
+theorem visibleFill {g : Graph} (v : Valid g) : VisibleFill g := by
+  refine ⟨(sync v).2.2.2,?_⟩
+  rintro ⟨n,diff,write,_⟩
+  exact diff (singleFill v n write)
+
 theorem graphCaller {b : Buffer} {c : Call} {xs : Writes} {graph : Graph}
     {M : Type} {g : Guest} {ops : Ops M}
     (m : Mem 64) (hl : Layout g b) (hw : b.words = P511.prepare ops g.code)
     (size : g.code.length ≤ 2^34) (epoch : Permitted graph)
     (bounds : Ranges c b) (safe : Scratch c xs) :
-    Published graph ∧
+    Published graph ∧ VisibleFill graph ∧
     (∀ s, WriteReadCoherent graph (locations graph) (graph.reader,0) s → s = .payload) ∧
     EntryPre (install m (P517.init c b)) c.ctx (areas c b) c.bytes b.words c.pub ∧
     b.words = NativeVm.Model.prepare g.code ∧
     Sealed b 1 (projectHeap (held b (install (install m (P517.init c b)) xs))) := by
   have v := refineEpoch epoch
   obtain ⟨pub,p,h,read⟩ := readerRun v
-  exact ⟨pub,fun _ => visibility v,caller517 hl hw size h graph.reader read bounds (distinct bounds hl.2.2.2.1)
+  exact ⟨pub,visibleFill v,fun _ => visibility v,caller517 hl hw size h graph.reader read bounds (distinct bounds hl.2.2.2.1)
     (scratchSteps bounds safe)⟩
 
+#print axioms claimBefore
+#print axioms singleFill
+#print axioms visibleFill
 #print axioms extractEpoch
 #print axioms everyRead
 #print axioms prefixes

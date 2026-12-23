@@ -5,6 +5,7 @@ open P516 P517 P518
 -- Complete successful calls on one initially incomplete word, without
 -- poisoning or reset. Both event lists and modification order are newest first.
 inductive Action where
+  | probe (value : Nat) (acq : Bool)
   | load (value : Nat) (acq : Bool)
   | fail (expected value : Nat) (acq : Bool)
   | claim
@@ -37,7 +38,7 @@ def mods (u : Nat) : List Action → List Rmw
 -- Unique values in this epoch determine the reads-from source. There is
 -- no such shortcut after poison/retry. No clock order across threads is used.
 def acquired : Action → Option Nat
-  | .load v true | .fail _ v true => some v
+  | .probe v true | .load v true | .fail _ v true => some v
   | _ => none
 
 def visibleValue (q : Option Nat) (v : Nat) : Bool :=
@@ -53,16 +54,32 @@ def lastRead : List Action → Option Nat
   | a :: _ => acquired a
   | [] => none
 
+def internalRead : List Action → Option Nat
+  |  .probe _ _ :: _ => none
+  | xs => lastRead xs
+
+-- The two outer fast paths either complete or enter the pinned futex loop.
+def nextProbe (v : Nat) : List Action → Bool
+  | [] => true
+  | [.probe old true] => old != 0 && rankValue old <= rankValue v
+  | _ => false
+
+def loopEntry (v : Nat) : List Action → Bool
+  | [] => true
+  | [.probe old true, .probe _ true] => old != 0 && rankValue old <= rankValue v
+  | _ => false
+
 -- Each CAS operates on the last local value. A spurious failure can
 -- return that same value. A queued thread reloads after a possible wake.
 def enabled (g : Graph) (u : Nat) (xs : List Action) : Action → Bool
+  | .probe v acq => acq && visibleValue g.waiter v && nextProbe v xs
   | .load v acq => acq && visibleValue g.waiter v &&
-      (xs.isEmpty || ((xs.head? == some .queue || lastRead xs == some 5) &&
+      (loopEntry v xs || ((xs.head? == some .queue || internalRead xs == some 5) &&
         rankValue v >= 2))
-  | .fail x v acq => acq && (x == 3 || x == 1) && lastRead xs == some x &&
+  | .fail x v acq => acq && (x == 3 || x == 1) && internalRead xs == some x &&
       visibleValue g.waiter v && rankValue v >= rankValue x
-  | .claim => lastRead xs == some 3
-  | .queue => lastRead xs == some 1
+  | .claim => internalRead xs == some 3
+  | .queue => internalRead xs == some 1
   | .fill => xs.head? == some .claim
   | .publish old rel => rel && xs.head? == some .fill && old == beforePublish g.waiter
   | .useData => if u == g.owner then
