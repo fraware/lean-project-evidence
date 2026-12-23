@@ -571,14 +571,14 @@ jobs:
                   raise SystemExit("bad axiom report "+name)
               print("PASS KERNEL P517", name, matches)
           PY
-          cp "$p/Ranges518.lean" .
-          check -o Ranges518.olean Ranges518.lean 2>&1 | tee "$evidence/Ranges518.log"
-          python3 - "$evidence/Ranges518.log" <<'PY'
+          cp "$p/Bytes518.lean" .
+          check -o Bytes518.olean Bytes518.lean 2>&1 | tee "$evidence/Bytes518.log"
+          python3 - "$evidence/Bytes518.log" <<'PY'
           import re, sys
           log = open(sys.argv[1]).read()
           if "sorryAx" in log:
               raise SystemExit("unresolved proof")
-          for name in "linearBytes linearWords four distinct".split():
+          for name in "frame bitwise before transfer overlap disjointCopy insertOwners".split():
               matches = re.findall(rf"'P518\.{name}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
               if len(matches) != 1 or set(filter(None, map(str.strip, matches[0].split(",")))) - {"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("bad axiom report "+name)
