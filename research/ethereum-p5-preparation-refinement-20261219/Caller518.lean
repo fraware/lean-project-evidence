@@ -53,7 +53,7 @@ theorem scratchSteps (bounds : Ranges c b) (safe : Scratch c xs) :
     Steps (held b m) (held b (install m xs)) := by
   classical
   -- Express the entire untracked region as the possible change set.
-  refine .next (.change (fun p => ¬ region b p) ?_ ?_ rfl) (.stop _)
+  refine .next (.change (fun p => ¬ region b p) ?_ ?_ rfl : Access (held b m) (held b (install m xs))) (.stop _)
   · intro p id hp ownerEq
     simp [held,borrow,startWorld,hp] at ownerEq
   · intro p hp
