@@ -73,17 +73,17 @@ theorem derive {xs : List Rmw} (h : valid xs) :
       rcases op with ⟨eligible,win⟩ | ⟨busy,queue⟩
       · change y = 1 at win
         subst y
-        exact ⟨_,.claim u read (by simp [setPC]) eligible,extend hs hc (by decide) (by simp) _⟩
+        exact ⟨_,.claim u read (by simp [setPC]) eligible,extend (t := u) (q := .holding) (y := 1) hs hc (by decide) (by simp) _⟩
       · change y = 5 at queue
         change current xs = 1 at busy
         subst y
         rw [busy] at read ⊢
-        exact ⟨_,.mark u read (by simp [setPC]),extend hs hc (by decide) (by simp) _⟩
+        exact ⟨_,.mark u read (by simp [setPC]),extend (t := u) (q := .polling) (y := 5) hs hc (by decide) (by simp) _⟩
     · have owner := (hs u).mpr held
       change y = 2 ∨ y = 0 at out
       rcases out with rfl | rfl
-      · exact ⟨_,.panic u hp owner,extend hs hc (by decide) (by simp) _⟩
-      · exact ⟨_,.publish u (.fill u hp owner) (by simp [setPC]),extend hs hc (by decide) (by simp) _⟩
+      · exact ⟨_,.panic u hp owner,extend (t := u) (q := .polling) (y := 2) hs hc (by decide) (by simp) _⟩
+      · exact ⟨_,.publish u (.fill u hp owner) (by simp [setPC]),extend (t := u) (q := .returned) (y := 0) hs hc (by decide) (by simp) _⟩
 
 theorem completed_read {xs : List Rmw} (h : valid xs)
     (rf : ∃ a ∈ xs, a.new = 0) (u : Nat) :
