@@ -1,0 +1,59 @@
+name: Lean Ethereum P5.19 event refinement
+on:
+  push:
+    branches:
+      - research/ethereum-p519-events-20261223
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  weak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Explore the pinned futex call and weaken each synchronization endpoint
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
+          export RUSTUP_TOOLCHAIN=1.100.1
+          src="$(rustc --print sysroot)/lib/rustlib/src/rust/library/std/src/sys/sync/once/futex.rs"
+          test "$(git hash-object "$src")" = 8f17f065669a80c86fe5537061a093324e6c254b
+          cargo new --vcs none --bin model517
+          cp research/ethereum-p5-preparation-refinement-20261219/loom519.rs model517/src/main.rs
+          cd model517
+          sed 's/pub const fn new/pub fn new/g' "$src" > src/futex.rs
+          cat >> Cargo.toml <<'EOF'
+          loom = "=0.7.2"
+          [features]
+          no_release = []
+          no_acquire = []
+          EOF
+          cargo generate-lockfile
+          timeout 300 cargo run --release --locked > all.log
+          grep '^EXEC517 ' all.log | sort -u > traces.log
+          grep '^READ518 ' all.log | sort -u > readers.log
+          test "$(grep -c '^READ518 ' all.log)" = "$(grep -c '^EXEC517 ' all.log)"
+          grep '^GRAPH519 ' all.log > events.log
+          test "$(wc -l < events.log)" = "$(grep -c '^EXEC517 ' all.log)"
+          sort -u events.log
+          cat readers.log
+          cat traces.log
+          wc -l all.log
+          test "$(wc -l < traces.log)" = 4
+          for fault in no_release no_acquire; do
+            if timeout 90 cargo run --release --locked --features "$fault" > "$fault.log" 2>&1; then exit 1; fi
+            grep 'stale payload' "$fault.log"
+            echo "PASS 517 observed stale payload under $fault"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p519-weak
+          path: |
+            model517/*.log
+            model517/Cargo.*
+            model517/src/
