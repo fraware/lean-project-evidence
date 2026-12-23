@@ -68,7 +68,6 @@ theorem projectMO {xs : List Rmw} (ord : predecessor xs) (ctrl : LocalOK xs) :
         · rcases win with ⟨e|e,f⟩ <;> simp [e,f] <;> omega
         · by_cases mark : a.old = 1 ∧ a.new = 5
           · simp [eq,mark.1,mark.2] at ok ⊢
-            all_goals omega
           · simp [eq,win,noQ,mark] at ok
       | true =>
         by_cases out : a.new = 0 ∨ a.new = 2
