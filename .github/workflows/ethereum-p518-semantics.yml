@@ -1,0 +1,41 @@
+name: Lean Ethereum P5.18 semantics
+on:
+  push:
+    branches:
+      - research/ethereum-p518-semantics-20261223
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Kani distribution
+        run: |
+          set -euo pipefail
+          v=0.68.0
+          tarball=kani-$v-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 "https://github.com/model-checking/kani/releases/download/kani-$v/$tarball" -o "$tarball"
+          echo "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3  $tarball" | sha256sum -c
+          tar xzf "$tarball"
+          cb=$(find . -type f -name cbmc | head -1)
+          "$cb" --version
+          cp research/ethereum-p5-preparation-refinement-20261219/probe518.c .
+          for type in uint8_t uint64_t; do
+            for mod in 0 1 2 3 4 5 6; do
+              log=$type-$mod.log
+              rc=0
+              timeout 45 "$cb" probe518.c -DTYPE="$type" -DMODE="$mod" --unwind 99 --trace > "$log" 2>&1 || rc=$?
+              echo "MATRIX $type $mod $rc"
+              if [[ "$rc" != 0 && "$rc" != 10 ]]; then tail -8 "$log"; fi
+            done
+          done
+          tail -45 uint64_t-2.log | cut -c1-180
+          "$cb" probe518.c -DTYPE=uint64_t -DMODE=2 --show-vcc > vcc.log
+          grep -E 'dst!|tmp!' vcc.log | tail -10 | cut -c1-300 || true
+          "$cb" probe518.c -DTYPE=uint64_t -DMODE=0 -DFIX | tail -4
