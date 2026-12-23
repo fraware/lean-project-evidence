@@ -1,0 +1,185 @@
+{
+  "tested_commit": "c63d5d17ad83595fa4afbe4d36b66e7893ce7fcf",
+  "base": "e2cf34ef486adf3e5bb054a84ca190dc7500df8b",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/51412699325",
+  "lean": "4.36.0",
+  "rust": "1.100.1",
+  "loom": "0.7.2",
+  "rust_source_blobs": {
+    "futex": "8f17f065669a80c86fe5537061a093324e6c254b",
+    "once_lock": "e8e8f869dd0386ca404a0f58d1afde5d2ce41065",
+    "once": "9b7dd3b78eac766247fe44d998e67a9c8d5e5049"
+  },
+  "blobs": {
+    ".github/workflows/ethereum-p519-events.yml": "ae3bdb0d1f589e4e50c603e44ed431fe8ab29218",
+    "research/ethereum-p5-preparation-refinement-20261219/loom519.rs": "14e5430b1b252d2d1dffbc1814d417303c024ca9",
+    "research/ethereum-p5-preparation-refinement-20261219/Graph519.lean": "72606eafd43fddef648436bb1cccfaa73a557e55",
+    "research/ethereum-p5-preparation-refinement-20261219/Simulation519.lean": "a9fe995c69ae835e8cfb50d03d24dd928ed3a1cc",
+    "research/ethereum-p5-preparation-refinement-20261219/Certificates519.lean": "e89a8da6c601ee8f0b6ac5ad1857b9a7da8b33bd",
+    "research/ethereum-p5-preparation-refinement-20261219/events519.py": "9d048697b5c96cf0c70c5c59a025cdeb291e3762",
+    "research/ethereum-p5-preparation-refinement-20261219/outer519.py": "d6040eb9da28ef2d9e19cfabe60b978af6fd55df",
+    "research/ethereum-p5-preparation-refinement-20261219/Projection518.lean": "999755ccaa6e2278d2dade3f1781328f70c5b3cb",
+    "research/ethereum-p5-preparation-refinement-20261219/Coherence518.lean": "6e4ead44256cb0bc6758277b389e3fa20ac1128f",
+    "research/ethereum-p5-preparation-refinement-20261219/Threads517.lean": "5de91aa8c8c00606b928a7a455266afbbe6968ab",
+    "research/ethereum-p5-preparation-refinement-20261219/Caller518.lean": "8f03da28f1ad0fbac4ca4517431bef85281b28c1",
+    "research/ethereum-p5-preparation-refinement-20261219/Caller517.lean": "eceab2cea99f6826dafd207c06ba166132cff5c3"
+  },
+  "jobs": [
+    {
+      "name": "weak",
+      "id": 158860729479,
+      "result": "success"
+    },
+    {
+      "name": "mir",
+      "id": 158860729883,
+      "result": "success"
+    },
+    {
+      "name": "outer",
+      "id": 158860730225,
+      "result": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "p519-weak",
+      "id": 17696846194,
+      "sha256": "a851888e450d13a1597ae92a5ffc4d26fd56571c9e342087701472aa98781e61",
+      "bytes": 10229,
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51412699325/artifacts/17696846194",
+      "expires": "2027-03-23T18:57:03Z"
+    },
+    {
+      "name": "p519-outer",
+      "id": 17696527055,
+      "sha256": "90aef9c2c38896e252e0f2d805e2e43e4b560bd6bc2e2f9fe5147dc976a0549f",
+      "bytes": 11885,
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51412699325/artifacts/17696527055",
+      "expires": "2027-03-23T18:57:03Z"
+    },
+    {
+      "name": "p519-contract",
+      "id": 17696193969,
+      "sha256": "d62a737e46b0676850d7b64689ae90ecca6a248e6698b97af2ff560fa4dc2efb",
+      "bytes": 15607710,
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51412699325/artifacts/17696193969",
+      "expires": "2027-03-23T18:57:03Z"
+    }
+  ],
+  "kernel_count": 284,
+  "general_new": 18,
+  "axioms": [
+    "'P519.ordered' depends on axioms: [propext]",
+    "'P519.localOrder' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.shape' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.simulateGraph' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.sync' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.claimBefore' depends on axioms: [propext]",
+    "'P519.singleFill' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.visibleFill' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.extractEpoch' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.everyRead' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.prefixes' depends on axioms: [propext]",
+    "'P519.refineEpoch' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.readerRun' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.visibility' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.graphCaller' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.certify' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.reject' depends on axioms: [propext]",
+    "'P519.witness0' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness1' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness2' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness3' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness4' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness5' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness6' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness7' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness8' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness9' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness10' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness11' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness12' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness13' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness14' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness15' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness16' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness17' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness18' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness19' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness20' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness21' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness22' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness23' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness24' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness25' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.witness26' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.baseline' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P519.rejectMissing' depends on axioms: [propext]",
+    "'P519.rejectReader' depends on axioms: [propext]",
+    "'P519.rejectNoAcquire' depends on axioms: [propext]",
+    "'P519.rejectFailRelaxed' depends on axioms: [propext]",
+    "'P519.rejectNoRelease' depends on axioms: [propext]",
+    "'P519.rejectNoFill' depends on axioms: [propext]",
+    "'P519.rejectReorder' depends on axioms: [propext]",
+    "'P519.rejectTwice' depends on axioms: [propext]",
+    "'P519.rejectStale' depends on axioms: [propext]",
+    "'P519.rejectBadExpected' depends on axioms: [propext]",
+    "'P519.rejectGhostQueue' depends on axioms: [propext]",
+    "'P519.rejectBackwards' depends on axioms: [propext]",
+    "'P519.rejectNoUse' depends on axioms: [propext]",
+    "'P519.rejectWeakProbe' depends on axioms: [propext]",
+    "'P519.rejectProbeCAS' depends on axioms: [propext]",
+    "'P519.rejectLostProbe' depends on axioms: [propext]",
+    "'P519.rejectAfterComplete' depends on axioms: [propext]"
+  ],
+  "verdict": [
+    "PASS 519 histories 27 negative controls 17"
+  ],
+  "scope": "Successful single epoch, no reset or poison. Conditional on the Permitted projection. No universal Rust language or compiler refinement.",
+  "audit": {
+    "p519-weak": {
+      "executions": 28,
+      "histories": 9,
+      "completions": {
+        "failed_CAS": 18,
+        "load": 10
+      },
+      "mutations": {
+        "reader": 28,
+        "acquire": 28,
+        "release": 28,
+        "mo": 28,
+        "no_read": 28,
+        "payload": 28,
+        "fill": 28
+      }
+    },
+    "p519-outer": {
+      "executions": 115,
+      "histories": 18,
+      "completions": {
+        "failed_CAS": 59,
+        "load": 42,
+        "outer_probe": 14
+      },
+      "mutations": {
+        "reader": 115,
+        "acquire": 115,
+        "release": 115,
+        "mo": 115,
+        "no_read": 115,
+        "payload": 115,
+        "fill": 115
+      }
+    },
+    "p519-contract": {
+      "declarations": 63,
+      "generated": 45,
+      "witnesses": 27
+    }
+  },
+  "reproduced_Lean_input": true
+}
