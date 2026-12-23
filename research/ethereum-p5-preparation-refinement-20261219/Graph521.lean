@@ -184,7 +184,7 @@ def locked (xs : List Event) : Bool := localOrder (xs.map serialize)
 
 theorem lockBound (ok : locked g = true) (a : x ∈ g) (b : y ∈ g)
     (earlier : x.tick < y.tick) : finish x ≤ y.src :=
-  localLaw ok (List.mem_map.mpr ⟨x,a,rfl⟩ : serialize x ∈ g.map serialize)
+  localLaw (x := serialize x) (y := serialize y) ok (List.mem_map.mpr ⟨x,a,rfl⟩ : serialize x ∈ g.map serialize)
     (List.mem_map.mpr ⟨y,b,rfl⟩ : serialize y ∈ g.map serialize) ⟨rfl,earlier⟩
 
 theorem excludesOlder (a : x ∈ g) (b : y ∈ g)
@@ -209,10 +209,55 @@ theorem latest (v : valid g = true) (ok : locked g = true) (a : y ∈ g) :
     have eq := uniqueKey Event.tick nd hw a same
     subst w
     omega
-  by_contra later
+  apply Classical.byContradiction
+  intro later
   have bound := lockBound ok a hw (by omega)
   have mid : y.src ≤ finish y := Nat.le_add_right _ _
   omega
+
+-- The pinned operations never modify a complete word. Exclusive reset
+-- would require a new epoch. Loads and failed comparisons are allowed.
+def noReset (xs : List Event) : Bool :=
+  xs.all fun e => !e.writes || !(e.seen == 0)
+
+theorem finalWrite (v : valid g = true) (nr : noReset g = true)
+    (hx : x ∈ g) (wx : x.writes = true) (zero : x.dst = 0)
+    (hy : y ∈ g) (wy : y.writes = true) : finish y ≤ finish x := by
+  apply Classical.byContradiction
+  intro later
+  have above : finish x ≤ y.src := by
+    unfold finish at later ⊢
+    omega
+  have next : ∃ t ∈ g, t.writes = true ∧ t.src = finish x := by
+    by_cases eq : y.src = finish x
+    · exact ⟨y,hy,wy,eq⟩
+    obtain ⟨t,ht,wt,n⟩ := prefixExists v hy (finish x + 1) (by omega) (by omega)
+    rw [finish,ite_eq_left wt] at n
+    exact ⟨t,ht,wt,by omega⟩
+  obtain ⟨t,ht,wt,n⟩ := next
+  rcases sourced v ht with bad | ⟨z,hz,r⟩
+  · rw [finish,ite_eq_left wx] at n
+    omega
+  have nd := of_decide_eq_true (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp v).1).2
+  have eq : z = x := uniqueKey finish nd (List.mem_filter.mpr ⟨hz,r.1⟩)
+    (List.mem_filter.mpr ⟨hx,wx⟩) (r.2.1.trans n)
+  subst z
+  have seen := r.2.2.symm.trans zero
+  have allowed := List.all_eq_true.mp nr t ht
+  simp [wt,seen] at allowed
+
+theorem samePublication (v : valid g = true) (nr : noReset g = true)
+    (p : protocol g = true) (a : x ∈ g) (b : y ∈ g)
+    (i : x.seen = 0) (j : y.seen = 0) :
+    x.src = y.src ∧ ∃ w ∈ g, rf w x ∧ rf w y ∧ HB g w x ∧ HB g w y := by
+  obtain ⟨u,hu,ru,zu,_,hbu,_⟩ := publication v p a i
+  obtain ⟨w,hw,rw',zw,_,hbw,_⟩ := publication v p b j
+  have e := Nat.le_antisymm (finalWrite v nr hw rw'.1 zw hu ru.1)
+    (finalWrite v nr hu ru.1 zu hw rw'.1)
+  have both : rf u y := ⟨ru.1,e.trans rw'.2.1,zu.trans j.symm⟩
+  have eq := uniqueRF v hu hw both rw'
+  subst w
+  exact ⟨ru.2.1.symm.trans both.2.1,u,hu,ru,both,hbu,hbw⟩
 
 end P521
 #print axioms P521.localLaw
@@ -229,3 +274,5 @@ end P521
 #print axioms P521.lockBound
 #print axioms P521.excludesOlder
 #print axioms P521.latest
+#print axioms P521.finalWrite
+#print axioms P521.samePublication

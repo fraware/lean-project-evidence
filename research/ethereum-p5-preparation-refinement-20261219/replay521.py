@@ -90,7 +90,7 @@ def main():
         require(oracle(events), "original graph")
         count = list(data["runs"].values()).count(n)
         print(f"def g{n} : List Event := [" + ",".join(map(quote,events)) + "]")
-        print(f"theorem original{n} : valid g{n} = true ∧ locked g{n} = true ∧ protocol g{n} = true := by decide +kernel")
+        print(f"theorem original{n} : valid g{n} = true ∧ locked g{n} = true ∧ noReset g{n} = true ∧ protocol g{n} = true := by decide +kernel")
         print(f"#print axioms original{n}")
         values = [3]
         tests = []
