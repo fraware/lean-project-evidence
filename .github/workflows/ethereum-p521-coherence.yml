@@ -26,3 +26,32 @@ jobs:
           cd research/ethereum-p5-preparation-refinement-20261219/
           lean --version
           lean -DautoImplicit=false -DwarningAsError=true -o Graph521.olean Graph521.lean | tee Graph521.log
+          export LEAN_PATH="$PWD"
+          python3 replay521.py > Replay521.lean
+          lean -DautoImplicit=false -DwarningAsError=true Replay521.lean | tee Replay521.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for name in ("Graph521","Replay521"):
+              src = Path(name+".lean").read_text()
+              log = Path(name+".log").read_text()
+              names = re.findall(r"^theorem (\w+)",src,re.M)
+              if not names or "sorryAx" in log:
+                  raise SystemExit(name)
+              for target in names:
+                  hits = re.findall(rf"'P521\.{target}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+                  if len(hits)!=1 or set(filter(None,map(str.strip,hits[0].split(","))))-{"propext","Classical.choice","Quot.sound"}:
+                      raise SystemExit(target)
+              print("PASS 521 kernel",name,len(names))
+          if any(log.count("PASS 521 oracle "+str(i)) != 1 for i in range(4)):
+              raise SystemExit("oracle mismatch")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: coherence521
+          path: |
+            research/ethereum-p5-preparation-refinement-20261219/*521.lean
+            research/ethereum-p5-preparation-refinement-20261219/*521.log
+            research/ethereum-p5-preparation-refinement-20261219/rows521.json
+            research/ethereum-p5-preparation-refinement-20261219/replay521.py
