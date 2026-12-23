@@ -224,37 +224,7 @@ jobs:
           print("PASS 518 two fresh scratch generations linked to observer and retained through return")
           PY
           test "$(grep -c '^TRACE514 typed call 1$' trace.log)" = 2
-          test "$(grep -c '^TRACE520 unwind empty at real patched ELF entry and accepting execution"
-      - name: Archive original/mutated ELF checks and patch provenance
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: p520-observed
-          path: |
-            p4-linked-review.patch
-            p4-elf-sha256.txt
-            p4-elf-original-check.log
-            p4-elf-mutation-check.log
-            entry.*.json
-            trace.log
-            ctx518.bin
-            proof518.bin
-            allocation.log
-            guest.log
-            binding.log
-            groups.log
-            groups.bin
-            guest
-            publication.log
-            observed.patch
-            audit512.rs
-            bridge514.rs
-            lifetime.log
-            observe.py
-          if-no-files-found: warn
-          retention-days: 30
-
- trace.log)" = 1
+          test "$(grep -c '^TRACE520 unwind empty$' trace.log)" = 1
           grep -E '^TRACE(520 unwind empty|510 cache )' trace.log | head -3
           echo "PASS: exact canonical program at real patched ELF entry and accepting execution"
       - name: Archive original/mutated ELF checks and patch provenance
