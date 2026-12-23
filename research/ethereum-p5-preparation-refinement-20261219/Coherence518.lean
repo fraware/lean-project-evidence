@@ -45,6 +45,11 @@ theorem extend {xs : List Rmw} {p : Threads} {t y : Nat} {q : PC}
     · simpa [setPC,eq] using n
     · simpa [setPC,eq] using c u
 
+private theorem shadow (p : Threads) (u : Nat) (a b : PC) :
+    setPC (setPC p u a) u b = setPC p u b := by
+  funext t
+  by_cases h : t = u <;> simp [setPC,h]
+
 theorem derive {xs : List Rmw} (h : valid xs) :
     ∃ p, Runs xs.reverse (current xs) p ∧ SyncPC xs p ∧ Clean p := by
   induction xs with
@@ -73,17 +78,17 @@ theorem derive {xs : List Rmw} (h : valid xs) :
       rcases op with ⟨eligible,win⟩ | ⟨busy,queue⟩
       · change y = 1 at win
         subst y
-        exact ⟨_,.claim u read (by simp [setPC]) eligible,extend (t := u) (q := .holding) (y := 1) hs hc (by decide) (by simp) _⟩
+        exact ⟨_,.claim u read (by simp [setPC]) eligible,by rw [shadow]; exact extend (t := u) (q := .holding) (y := 1) hs hc (by decide) (by simp) _⟩
       · change y = 5 at queue
         change current xs = 1 at busy
         subst y
         rw [busy] at read ⊢
-        exact ⟨_,.mark u read (by simp [setPC]),extend (t := u) (q := .polling) (y := 5) hs hc (by decide) (by simp) _⟩
+        exact ⟨_,.mark u read (by simp [setPC]),by rw [shadow]; exact extend (t := u) (q := .polling) (y := 5) hs hc (by decide) (by simp) _⟩
     · have owner := (hs u).mpr held
       change y = 2 ∨ y = 0 at out
       rcases out with rfl | rfl
       · exact ⟨_,.panic u hp owner,extend (t := u) (q := .polling) (y := 2) hs hc (by decide) (by simp) _⟩
-      · exact ⟨_,.publish u (.fill u hp owner) (by simp [setPC]),extend (t := u) (q := .returned) (y := 0) hs hc (by decide) (by simp) _⟩
+      · exact ⟨_,.publish u (.fill u hp owner) (by simp [setPC]),by rw [shadow]; exact extend (t := u) (q := .returned) (y := 0) hs hc (by decide) (by simp) _⟩
 
 theorem completed_read {xs : List Rmw} (h : valid xs)
     (rf : ∃ a ∈ xs, a.new = 0) (u : Nat) :

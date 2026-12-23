@@ -47,8 +47,8 @@ theorem four {a b c d n k l r : Nat}
     (bc : ApartN b k c l) (bd : ApartN b k d r) (cd : ApartN c l d r) :
     (List.range' a n ++ List.range' b k ++ List.range' c l ++ List.range' d r).Nodup := by
   unfold ApartN at *
-  simp only [List.nodup_append,List.nodup_range',List.mem_append,List.mem_range'_1]
-  repeat' first | constructor | intro | omega
+  simp only [List.nodup_append,List.mem_append,List.mem_range'_1]
+  refine ⟨⟨⟨List.nodup_range' 1,List.nodup_range' 1,?_⟩,List.nodup_range' 1,?_⟩,List.nodup_range' 1,?_⟩ <;> intros <;> omega
 
 theorem distinct {c : Call} {b : Buffer} (bounds : Ranges c b) (len : b.words.length ≤ b.capacity) :
     ((P517.init c b).map Prod.fst).Nodup := by
@@ -66,7 +66,11 @@ theorem distinct {c : Call} {b : Buffer} (bounds : Ranges c b) (len : b.words.le
   have h : (((P517.init c b).map Prod.fst).map (fun a => a.toNat)).Nodup := by
     rw [List.map_map]
     exact distinctNat
-  exact List.Pairwise.imp (fun _ _ hn eq => hn (congrArg _ eq)) (List.pairwise_map.mp h)
+  have hm := List.pairwise_map.mp h
+  refine List.Pairwise.imp ?_ hm
+  intro a b hn eq
+  subst b
+  exact hn rfl
 
 #print axioms linearBytes
 #print axioms linearWords
