@@ -1,0 +1,53 @@
+{
+  "tested_commit": "b4e093a638a9db24e03e0819b3e14a8e54c099bf",
+  "base": "6dc66e5deac3cf0d3ac7c0c0c8ad63a8e59f1b08",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/51443400207",
+  "job": 158966315890,
+  "result": "success",
+  "lean": "4.36.0 (611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9)",
+  "blobs": {
+    ".github/workflows/ethereum-p521-coherence.yml": "40171bf09a46d53d228446ee01caa4a1cb4b35eb",
+    "research/ethereum-p5-preparation-refinement-20261219/Graph521.lean": "d12cab6926204cf24853df1fb9ceffb46c0643d8",
+    "research/ethereum-p5-preparation-refinement-20261219/replay521.py": "9718a44852ad0ef99e03eb38e3cc7bb7a19cdc4d",
+    "research/ethereum-p5-preparation-refinement-20261219/rows521.json": "86858b5210b984fd2bfdc365b9a9da15f456b0c6"
+  },
+  "artifact": {
+    "id": 17710031590,
+    "sha256": "20628bee4b5024338bc8e80c70d0fae40bce991fba256ca26de78f7a071942f9",
+    "bytes": 9295,
+    "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51443400207/artifacts/17710031590",
+    "expires": "2027-03-23T21:34:23Z"
+  },
+  "files_sha256": {
+    "Graph521.lean": "64c2febe1adc3eb4bac8bc5e9c905300751fc8c5c139c9e2274408675fb6aaac",
+    "Replay521.lean": "f7dbeb737df51d3c53e49669776f74186163882fe2b0f950ab7a4e10f3d01dcd",
+    "Graph521.log": "22467377c3895f277634a4c6ac29bed3ede13cb3c86c105f341c75004dc53c54",
+    "Replay521.log": "d9b1125f9c02303b90e6d8e4c06e89bc012fcdae3317cd528707065ef1674b0a",
+    "rows521.json": "827d41d5aab7c0e36faafd9777a839f29e0c2a91c6f3333c1f5932c04d2895f7",
+    "replay521.py": "bca7efaeb8a07ffc7992842b77cd8ae2823f9878afcbe821c94ced0e46769f34"
+  },
+  "source": {
+    "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51438569305/artifacts/17706688517",
+    "sha256": "81b66fb3c3fb43196ff772b02c8365577b8d6a9964c1a503072f0b5a454dd299"
+  },
+  "kernel": {
+    "general": 16,
+    "controls": 3,
+    "generated": 28,
+    "axiom_free": 31,
+    "allowlist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "experiment": {
+    "runs": 16,
+    "histories": 4,
+    "rmw_excluded": 160,
+    "read_rejected": 464,
+    "read_admitted": 32,
+    "distinct_admitted": 8,
+    "admitted_with_mutex": 0
+  }
+}
