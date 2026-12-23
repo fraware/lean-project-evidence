@@ -1,0 +1,70 @@
+name: Lean Ethereum P5.20 retry refinement
+on:
+  push:
+    branches:
+      - research/ethereum-p520-retry-20261223
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Evaluate real preparation with strict provenance
+        run: |
+          set -euo pipefail
+          source=upstream/formal/Bridge/rustc_vm/vm/src/program.rs
+          test "$(git hash-object "$source")" = c4101770d0c1930c0c6951e3329aa26427d41157
+          p="$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219"
+          python3 "$p/generate513.py" "$source"
+          cd semantic
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
+          export RUSTUP_TOOLCHAIN=1.100.1
+          src="$(rustc --print sysroot)/lib/rustlib/src/rust/library/std/src/sys/sync/once/futex.rs"
+          test "$(git hash-object "$src")" = 8f17f065669a80c86fe5537061a093324e6c254b
+          lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
+          test "$(git hash-object "$lib/std/src/sync/once.rs")" = 9b7dd3b78eac766247fe44d998e67a9c8d5e5049
+          test "$(git hash-object "$lib/std/src/sync/once_lock.rs")" = e8e8f869dd0386ca404a0f58d1afde5d2ce41065
+          cp "$p/bridge514.rs" "$p/allocation520.rs" src/
+          python3 "$p/source520.py" "$lib"
+          cargo build --offline --release
+          for i in {1..10}; do
+            timeout 45 target/release/semantic > "native-$i.log" 2>&1 || { tail -25 "native-$i.log"; exit 1; }
+            grep 'PASS 520' "native-$i.log"
+          done
+          cat native-1.log
+          export RUSTUP_TOOLCHAIN=nightly-2026-03-01
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --component miri,rust-src --profile minimal
+          cargo miri setup
+          for alias in stacked tree; do
+            export MIRIFLAGS="-Zmiri-strict-provenance"
+            if [[ "$alias" == tree ]]; then export MIRIFLAGS="$MIRIFLAGS -Zmiri-tree-borrows"; fi
+            for seed in 0 1 2; do
+              log="$alias-$seed.log"
+              MIRIFLAGS="$MIRIFLAGS -Zmiri-seed=$seed" timeout 180 cargo miri run --offline > "$log" 2>&1 || { tail -40 "$log"; exit 1; }
+              grep 'PASS 520' "$log"
+            done
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p520-retry
+          path: |
+            semantic/src/
+            semantic/Cargo.*
+            semantic/*.log
