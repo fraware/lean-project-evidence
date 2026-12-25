@@ -74,6 +74,12 @@ jobs:
             if [[ "$n" != Generated523 ]]; then cp "$n.lean" evidence/; fi
             lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
           done
+          ulimit -s unlimited
+          python3 decode524.py > Program524.lean
+          cp decode524.py Program524.lean Proof524.lean evidence/
+          for n in Program524 Proof524; do
+            lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
