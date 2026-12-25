@@ -19,6 +19,17 @@ theorem execution (d : Bool) (env : Contracts) (i : Input) (fuel pc : Nat)
     (exec (program d) env i fuel (program d pc) s).eval bank := by
   rw [translation]
 
+-- Run the denotation of a byte-certified basic block at its checked PC.
+-- All subsequent fetches use the source table on the left.
+theorem blockExecution {d : Bool} {pc : Nat} {cleanup : Bool} {lines : List Line}
+    {raw : List Nat} (h : Certified (program d) pc cleanup lines raw)
+    (env : Contracts) (i : Input) (fuel : Nat) (s : State) (bank : Bank) :
+    blockBytes pc cleanup lines = raw ∧
+    (exec (source d) env i fuel (denote pc lines) s).eval bank =
+    (exec (program d) env i fuel (program d pc) s).eval bank := by
+  refine ⟨h.1, ?_⟩
+  rw [translation, h.2]
+
 def startAt (d : Bool) (a b c : Nat) :=
   exec (source d) {} {a := a, b := b, c := c} 128 (source d 0) {rows := [mark 6]}
 
@@ -44,6 +55,7 @@ theorem turnPreserved {d : Bool} {x y m p : Nat} {rs : List Row} {bank : Bank}
 
 #print axioms translation
 #print axioms execution
+#print axioms blockExecution
 #print axioms entryPreserved
 #print axioms turnPreserved
 end P525

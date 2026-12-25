@@ -66,7 +66,7 @@ def blocks(src):
                 raise ValueError(block)
             if not lines or j >= 100:
                 raise ValueError(head)
-            yield idx * 100 + j, lines
+            yield idx * 100 + j, head, lines, close
 
 
 def parse(line, rules):
@@ -85,12 +85,13 @@ def generate():
             raise ValueError("MIR digest")
         cases = []
         count = 0
-        for pc, lines in blocks(data.decode("utf-8")):
+        for pc, head, lines, close in blocks(data.decode("utf-8")):
             name = f"{mode}Block{pc}"
-            raw = [number(b"\x01" + line.encode() + b"\n") for line in lines]
+            raw = [number(b"\x01" + line.encode() + b"\n") for line in [head, *lines, close]]
+            cleanup = 'true' if '(cleanup)' in head else 'false'
             source = ", ".join(parse(line, rules) for line in lines)
             out.append(f"def {name} : List Line := [{source}]")
-            out.append(f"theorem {name}Bytes : {name}.map spell = {raw} := by rfl")
+            out.append(f"theorem {name}Bytes : Certified {mode}Code {pc} {cleanup} {name} {raw} := ⟨rfl,rfl⟩")
             out.append(f"#print axioms {name}Bytes")
             cases.append(f"  | {pc} => denote {pc} {name}")
             count += len(lines)

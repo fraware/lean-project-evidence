@@ -32,7 +32,9 @@ def audit(mode, bound, forms):
     raw = Path(mode + ".mir").read_bytes()
     text = raw.decode()
     bodies = re.findall(r"^fn (.*?)\n(.*?)^}", text, re.S | re.M)
-    refs = dict(re.findall(rf"^theorem ({mode}Block\d+)Bytes : \1.map spell = (\[.*\]) := by rfl$", bound, re.M))
+    refs = {key: (pc, flag, packed) for key, pc, flag, packed in re.findall(
+        rf"^theorem ({mode}Block\d+)Bytes : Certified {mode}Code (\d+) (true|false) \1 (\[.*\]) := ⟨rfl,rfl⟩$",
+        bound, re.M)}
     trees = dict(re.findall(rf"^def ({mode}Block\d+) : List Line := \[(.*)\]$", bound, re.M))
     slots = re.findall(rf"^  \| (\d+) => denote (\d+) ({mode}Block\d+)$", bound, re.M)
     expected = []
@@ -48,7 +50,11 @@ def audit(mode, bound, forms):
             slot = str(100 * idx + int(n))
             name = mode + "Block" + slot
             expected.append((slot, slot, name))
-            require(b"".join(map(unpack, ast.literal_eval(refs[name]))) == data.encode(), name)
+            pc, flag, packed = refs[name]
+            require(pc == slot and flag == str(bool(cleanup)).lower(), name)
+            exact = "    bb" + n + cleanup + ": {\n" + data + "    }\n"
+            require(exact in body, name + " header")
+            require(b"".join(map(unpack, ast.literal_eval(packed))) == exact.encode(), name)
             rendered = []
             for stmt in trees[name].split(", "):
                 key, *operands = stmt[1:].split()

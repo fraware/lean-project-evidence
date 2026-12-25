@@ -97,4 +97,17 @@ def effects (b site : Nat) (line : Line) : List Op :=
 def denote (pc : Nat) (lines : List Line) : List Op :=
   lines.flatMap (effects (pc / 100 * 100) pc)
 
+-- Header and closing brace use the same leading byte and LF encoding
+-- as spell. The header records the local block number and cleanup flag.
+def blockBytes (pc : Nat) (cleanup : Bool) (lines : List Line) : List Nat :=
+  let n := decimal 316797326746210 (pc % 100)
+  let head := if cleanup then
+      n * 5192296858534827628530496329220096 + 652237003876141166948031232244490
+    else n * 4294967296 + 975207178
+  head :: (lines.map spell ++ [316797326753034])
+
+def Certified (target : Code) (pc : Nat) (cleanup : Bool) (lines : List Line)
+    (raw : List Nat) : Prop :=
+  blockBytes pc cleanup lines = raw ∧ denote pc lines = target pc
+
 end P525
