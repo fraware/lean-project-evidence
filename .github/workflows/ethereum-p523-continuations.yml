@@ -1,0 +1,48 @@
+name: Lean Ethereum P5.23 continuation refinement
+on:
+  push:
+    branches:
+      - research/ethereum-p523-continuations-20261225
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Extract pinned source and emit compiler control flow
+        run: |
+          set -euo pipefail
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          mkdir evidence
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
+          export RUSTUP_TOOLCHAIN=1.100.1
+          lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
+          test "$(git hash-object "$lib/std/src/sys/sync/once/futex.rs")" = 8f17f065669a80c86fe5537061a093324e6c254b
+          test "$(git hash-object "$lib/std/src/sync/once.rs")" = 9b7dd3b78eac766247fe44d998e67a9c8d5e5049
+          test "$(git hash-object "$lib/std/src/sync/once_lock.rs")" = e8e8f869dd0386ca404a0f58d1afde5d2ce41065
+          mkdir -p src
+          python3 source520.py "$lib"
+          python3 observe522.py explore522.rs
+          cp probe520.rs src/
+          rustc --edition=2021 -O -Dwarnings src/probe520.rs -o probe
+          ./probe > table.txt
+          cp src/{futex,replay}.rs table.txt evidence/
+          for mode in fast debug; do
+            flag=no
+            if [[ "$mode" == debug ]]; then flag=yes; fi
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" --emit=mir src/replay.rs -o evidence/$mode.mir
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" -O src/replay.rs -o plain
+            ./plain > evidence/$mode.txt
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p523-control
+          path: research/ethereum-p5-preparation-refinement-20261219/evidence/
+          if-no-files-found: error
