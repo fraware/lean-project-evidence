@@ -1,0 +1,63 @@
+name: Lean Ethereum P5.22 path exploration
+on:
+  push:
+    paths: ["**/explore522.rs", "**/Check522.lean", "**/ethereum-p522-explore.yml"]
+    branches:
+      - research/ethereum-p522-threads-20261225
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          export LEAN_PATH="$PWD"
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("Retry520.lean").read_text()
+          Path("Mini.lean").write_text("""import Graph521
+          def rules520 : List (List Nat) := [[0, 0, 0, 1, 0], [0, 1, 0, 1, 0], [0, 2, 0, 1, 0], [0, 3, 0, 1, 0], [0, 5, 0, 1, 0], [1, 1, 5, 0, 1], [1, 2, 1, 1, 1], [1, 3, 1, 1, 1], [2, 1, 5, 0, 1], [2, 2, 1, 1, 1], [2, 3, 1, 1, 1], [3, 1, 0, 2, 0], [3, 1, 2, 2, 0], [3, 5, 0, 2, 0], [3, 5, 2, 2, 0], [7, 1, 2, 2, 0], [7, 5, 2, 2, 0]]
+          namespace P520
+          """+s[s.index("structure Row"):s.index("def update")]+s[s.index("def allows"):s.index("def guardOK")]+"end P520\n"+Path("Thread522.lean").read_text().split("import Graph521\n")[1])
+          PY
+          lean -o Graph521.olean Graph521.lean
+          lean -DautoImplicit=false -DwarningAsError=true -o Mini.olean Mini.lean
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
+          export RUSTUP_TOOLCHAIN=1.100.1
+          lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
+          test "$(git hash-object "$lib/std/src/sys/sync/once/futex.rs")" = 8f17f065669a80c86fe5537061a093324e6c254b
+          test "$(git hash-object "$lib/std/src/sync/once.rs")" = 9b7dd3b78eac766247fe44d998e67a9c8d5e5049
+          test "$(git hash-object "$lib/std/src/sync/once_lock.rs")" = e8e8f869dd0386ca404a0f58d1afde5d2ce41065
+          mkdir -p src
+          python3 source520.py "$lib"
+          python3 observe522.py explore522.rs
+          cp probe520.rs src/
+          rustc --edition=2021 -O -Dwarnings src/probe520.rs -o probe
+          ./probe > table.txt
+          grep -Fx -f table.txt Mini.lean
+          for mode in debug fast; do
+            flag=no
+            if [[ "$mode" == debug ]]; then flag=yes; fi
+            rustc --edition=2021 -O -Dwarnings -C debug-assertions="$flag" src/replay.rs -o probe
+            timeout 60 ./probe > "$mode.txt"
+          done
+          lean -DautoImplicit=false -DwarningAsError=true --run Check522.lean fast.txt debug.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p522-explore
+          path: |
+            research/ethereum-p5-preparation-refinement-20261219/fast.txt
+            research/ethereum-p5-preparation-refinement-20261219/debug.txt
+            research/ethereum-p5-preparation-refinement-20261219/src/replay.rs
+            research/ethereum-p5-preparation-refinement-20261219/Mini.lean
+            research/ethereum-p5-preparation-refinement-20261219/table.txt

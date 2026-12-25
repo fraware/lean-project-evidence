@@ -1,6 +1,7 @@
 name: Lean Ethereum P5.22 thread simulation
 on:
   push:
+    paths-ignore: ["**/explore522.rs", "**/Check522.lean", "**/ethereum-p522-explore.yml", "**/ethereum-p522-threads.yml"]
     branches:
       - research/ethereum-p522-threads-20261225
   workflow_dispatch:
