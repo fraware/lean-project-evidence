@@ -1,0 +1,44 @@
+{
+  "code": "076e0868bbfa4332dcefa4509d6a0f9fe81d708e",
+  "base": "bb1eab6d49af4ac27d5e80b0c520695504e81d39",
+  "workflow": "https://github.com/fraware/lean-project-evidence/actions/runs/51853376810",
+  "artifact": {
+    "name": "p524-mir",
+    "id": 17875330806,
+    "sha256": "08b3587b98f9980fa72ebceffcfc5cbb3cc43705e0ef3ca6425cf61470c9293a",
+    "bytes": 96249,
+    "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51853376810/artifacts/17875330806",
+    "expires": "2027-03-25T21:52:30Z"
+  },
+  "git_blobs": {
+    ".github/workflows/ethereum-p524-mir.yml": "63cae27d68aa4618846513dbea640023433d55dc",
+    "research/ethereum-p5-preparation-refinement-20261219/Machine524.lean": "385e7afb85fb452ecdea623df256b435b23a2196",
+    "research/ethereum-p5-preparation-refinement-20261219/decode524.py": "465b8d04c82bbec19fe17b87af6c7c1cccca1388",
+    "research/ethereum-p5-preparation-refinement-20261219/Proof524.lean": "38e88e1342247a9ebf94973532b232bf792599e4"
+  },
+  "offline_review": [
+    "fast paths 2469 exits [(0, 1829), (1, 320), (2, 320)] edges 123 23ad19d64cfc134b8fc9da91cd7065725d42fa214fd7ee4055cf78ff1fed21b8",
+    "debug paths 2469 exits [(0, 1829), (1, 320), (2, 320)] edges 123 e7dd5734f175b8de2faa4c187d011dede2e7ec4a371816de3711c8f93208f7c0",
+    "'P524.startCheck' depends on axioms: [propext]",
+    "'P524.turnCheck' depends on axioms: [propext]",
+    "'P524.startFull' depends on axioms: [propext, Quot.sound]",
+    "'P524.sparseTurn' depends on axioms: [propext, Quot.sound]",
+    "'P524.turnFull' depends on axioms: [propext, Quot.sound]",
+    "'P524.irrelevant' depends on axioms: [propext, Quot.sound]",
+    "'P524.refine' depends on axioms: [propext, Quot.sound]",
+    "'P524.forward' depends on axioms: [propext, Quot.sound]",
+    "'P524.realize' depends on axioms: [propext, Quot.sound]",
+    "'P524.publication' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P524.distinct' depends on axioms: [propext]",
+    "'P524.controls' depends on axioms: [propext]",
+    "'P524.deviations' depends on axioms: [propext]",
+    "59acd3377f32086c5818714ec0d1839d948ccc4b55833f74ccae74ca797c966d  Machine524.lean",
+    "37bab91f59c91cafe167eb87ac457d289b8136fdeab8eb702de3d33a127912ab  Proof524.lean",
+    "9583c4228efcc9636be9fd18fb6bc397a83e28df3b3356be6ef85c2e83fab877  Program524.lean",
+    "27e84c0ca37f0c1c666ccdcd6fd9dbd806a1a4343e639463103af291c02abcf3  decode524.py",
+    "PASS 523 stress 1 100001",
+    "PASS 523 stress 8 100001",
+    "PASS 523 stress 1 100001",
+    "PASS 523 stress 8 100001"
+  ]
+}
