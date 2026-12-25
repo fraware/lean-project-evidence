@@ -32,7 +32,7 @@ theorem orderSound {rs : List Row} (h : ordered rs = true) :
         rw [hq]
         simp
       · rw [mo,ite_eq_left w]
-        simpa [thread,update,eq] using ctrl t
+        simpa [thread,P520.update,eq] using ctrl t
     · rw [mo,ite_eq_right w]
       exact ⟨ord,ctrl⟩
 
@@ -75,9 +75,9 @@ abbrev Linked (u a : Row) (rs : List Row) (w : P521.Event) :=
 variable {u a : Row} {rs : List Row} {d : Bool} {w : P521.Event}
 
 theorem handoff (ok : Checked d u a rs w) : Linked u a rs w := by
-  obtain ⟨path,v,_,lin,useOp,load,zero,same,hw,ww,zw,seal⟩ := ok
+  obtain ⟨path,v,_,lin,useOp,load,zero,same,hw,ww,zw,hseal⟩ := ok
   have ha : event rs.length a ∈ graph (u :: a :: rs) := by
-    simp [graph,atomicRow,change,useOp,load]
+    simp [graph,atomicRow,P520.change,useOp,load]
   obtain ⟨p,n⟩ := laws path
   obtain ⟨z,hz,r,z0,_,hb,_⟩ := P521.publication v p ha zero
   have e := Nat.le_antisymm (P521.finalWrite v n hw ww zw hz r.1)
@@ -87,8 +87,8 @@ theorem handoff (ok : Checked d u a rs w) : Linked u a rs w := by
   have eq := P521.uniqueRF v hz hw r both
   subst z
   obtain ⟨t,ph,fill⟩ := singleOwner lin useOp
-  rw [seal] at ph
-  simp only [Phase.sealedBy.injEq] at ph
+  rw [hseal] at ph
+  simp only [P520.Phase.sealedBy.injEq] at ph
   rw [← ph.1] at fill
   exact ⟨both,hb,fill,ph.2.symm,same⟩
 
