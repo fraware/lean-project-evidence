@@ -1,6 +1,18 @@
-import re, hashlib, pathlib
+"""Translate two pinned replay MIR files to P524.Op.
+
+Function index * 100 namespaces both locals and blocks. Keep these indices
+stable with Machine524.frames and the drop audit. Only use on the pinned
+replay crate. Reference and enum projections are reviewed specializations.
+"""
+import hashlib
+import pathlib
+import re
+
 names=['get_or_try_init','call','drop','initialize','call_once_force','get','get_unchecked','initialize::{closure#0}','is_completed','call_once_force::{closure#0}','poison','initialized','is_completed','poison']
+
+
 def extract(src):
+    """Select one MIR definition per entry and retain cleanup blocks."""
     fs=re.findall(r'^fn .*?^}',src,re.M|re.S)
     for n,name in enumerate(names):
         f,=[f for f in fs if '::'+name+'(' in f.splitlines()[0] and f.startswith('fn pinned::')==(n in (1,2,8,10))]
@@ -13,7 +25,10 @@ pins={'fast':'23ad19d64cfc134b8fc9da91cd7065725d42fa214fd7ee4055cf78ff1fed21b8',
 # Callee bodies, including the two dynamic calls specialized in replay.
 calls={0:500,3:300,7:600,300:400,400:800,403:100,500:1100,
        502:600,709:1300,902:700,1100:1200,1200:800,1300:1000}
+
+
 def decode(pc, lines, constants):
+    """Lower one block, preserving its branch and continuation targets."""
     base=pc//100*100
     def arg(a):
         if a.startswith('const '):

@@ -129,7 +129,7 @@ theorem publication {d : Bool} {rs : List Row}
     (paths : ∀ t, ∃ s extra, History d s (extra ++ (view t rs).map normalize))
     (ids : ∀ r ∈ rs, stampOK r) :
     P521.protocol (graph rs) = true ∧ P521.noReset (graph rs) = true := by
-  apply publicationFromCuts _ ids
+  refine publicationFromCuts (d := d) ?_ ids
   intro t
   obtain ⟨s,xs,h⟩ := paths t
   exact ⟨s,xs,refine h⟩
