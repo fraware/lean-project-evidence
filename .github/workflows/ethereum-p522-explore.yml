@@ -31,6 +31,21 @@ jobs:
           PY
           lean -o Graph521.olean Graph521.lean
           lean -DautoImplicit=false -DwarningAsError=true -o Mini.olean Mini.lean
+          # Isolate the actual slot and graph proof before building the full
+          # upstream memory model. No substitute definition for the RMW order.
+          python3 - <<'PY'
+          from pathlib import Path
+          def section(path, left, right):
+              s = Path(path + ".lean").read_text()
+              return s[s.index(left):s.index(right)]
+          local = section("Caller520","inductive Phase","theorem image")
+          link = section("Caller522","abbrev Checked","theorem weakCaller")
+          Path("Handoff.lean").write_text("import Mini\nnamespace P520\n"+local+
+              "\nend P520\nnamespace P522\nopen P520\nvariable (ordered : List Row → Bool)\n"+
+              link.replace("ok : Checked d","ok : Checked ordered d")+
+              "#print axioms handoff\nend P522\n")
+          PY
+          lean -DautoImplicit=false -DwarningAsError=true Handoff.lean
           rustup toolchain install 1.100.1 --profile minimal --component rust-src
           export RUSTUP_TOOLCHAIN=1.100.1
           lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
