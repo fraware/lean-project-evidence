@@ -1,0 +1,46 @@
+{
+  "code": "80fa9a13689884168a7c78c1adbe99dac060b626",
+  "base": "9c2bc27541f2f7c8450d02c5bbae78d6638c663d",
+  "workflow": "https://github.com/fraware/lean-project-evidence/actions/runs/51854378518",
+  "artifact": {
+    "name": "p525-translation",
+    "id": 17874869902,
+    "sha256": "112170b93a7fe326cff28ca68b967567591cb39cd479882a1f0d619c624bc4f4",
+    "bytes": 154204,
+    "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51854378518/artifacts/17874869902",
+    "expires": "2027-03-25T22:01:19Z"
+  },
+  "git_blobs": {
+    ".github/workflows/ethereum-p525-translation.yml": "b5ff9a02265c3b42bc7d0c33a1ae0571df34da85",
+    "research/ethereum-p5-preparation-refinement-20261219/Effects525.lean": "c4f8c75bf33cdef0ad69a2879e6a946c51aecca6",
+    "research/ethereum-p5-preparation-refinement-20261219/forms525.txt": "f3d9e1b1be0435207810dfee0ffcff2d23c421bd",
+    "research/ethereum-p5-preparation-refinement-20261219/generate525.py": "ff765a5e70a0c8dab1e01edcb55d0ced422b9162",
+    "research/ethereum-p5-preparation-refinement-20261219/Controls525.lean": "28eb8b8f965229267ebf3d3857932cf35c2116f2",
+    "research/ethereum-p5-preparation-refinement-20261219/Transfer525.lean": "9edbc74bb39deeba5148ca341a92b9e6717f670e",
+    "research/ethereum-p5-preparation-refinement-20261219/review525.py": "9453382b8ead0b74f4c897f5156cc772771aaad2"
+  },
+  "offline_review": [
+    "fast 101 207",
+    "debug 110 238",
+    "Syntax525.lean d4f17ea11d7ecd73ebbe3d60ba2a03cb54d786a748f53fd22c80cb026e5ecbf7",
+    "Bound525.lean 840eaa0187fd1483a3048ab78441b08085d91daecb6d5baea63b642836d9bc21",
+    "PASS 525 fast 101 blocks 207 lines 118 local targets 17 explicit unwind targets 23ad19d64cfc134b8fc9da91cd7065725d42fa214fd7ee4055cf78ff1fed21b8",
+    "fast 510 external binding mutations rejected",
+    "PASS 525 debug 110 blocks 238 lines 127 local targets 17 explicit unwind targets e7dd5734f175b8de2faa4c187d011dede2e7ec4a371816de3711c8f93208f7c0",
+    "debug 568 external binding mutations rejected",
+    "'P525.translation' does not depend on any axioms",
+    "'P525.execution' depends on axioms: [propext]",
+    "'P525.blockExecution' depends on axioms: [propext]",
+    "'P525.entryPreserved' depends on axioms: [propext, Quot.sound]",
+    "'P525.turnPreserved' depends on axioms: [propext, Quot.sound]",
+    "'P525.wrongTargets' does not depend on any axioms",
+    "'P525.wrongOperands' does not depend on any axioms",
+    "'P525.distinctSources' does not depend on any axioms",
+    "213",
+    "840eaa0187fd1483a3048ab78441b08085d91daecb6d5baea63b642836d9bc21  Bound525.lean",
+    "1448d9d63e6cdfb786d1de9c5a00b73ef2eb3f1a495a0d0032a0b83b0a6841a7  Controls525.lean",
+    "7842ce1a2ba3f372e891f63931fcbc74b521e3d2c33f3f2270c56ba91762b11d  Effects525.lean",
+    "d4f17ea11d7ecd73ebbe3d60ba2a03cb54d786a748f53fd22c80cb026e5ecbf7  Syntax525.lean",
+    "b153bb9375ea727051a2ff450d44e2042f309b072da6ef471970154946245cab  Transfer525.lean"
+  ]
+}
