@@ -25,6 +25,7 @@ path.write_text(s)
 edit("word.wait(|x| x == v);", "// scripted wait return")
 edit("word.note(10); word.changed.notify_all();", "word.note(10);")
 edit("use std::sync::{Mutex, Condvar, atomic::{AtomicU32, Ordering}};", "use std::sync::atomic::Ordering;")
+edit("use std::cell::{Cell, UnsafeCell};", "use std::cell::UnsafeCell;")
 edit("mod bridge514;\n#[cfg(not(miri))]\nmod allocation520;", "")
 s = s[:s.index("thread_local!")] + s[s.index("impl OnceState {"):s.index("impl<T> Drop for OnceLock")]
 Path("src/replay.rs").write_text(s + Path(sys.argv[1]).read_text())
