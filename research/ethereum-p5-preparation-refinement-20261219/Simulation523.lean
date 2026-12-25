@@ -6,20 +6,16 @@ set_option maxHeartbeats 8000000
 
 -- A failed CAS and a post-wait reload cannot both occur within one
 -- iteration. Their response field is shared. Unused inputs are harmless.
-def casesFor (d : Bool) : List (Option Edge) := Id.run do
-  let mut out : List (Option Edge) := []
-  for a in words do
-    for b in words do
-      for c in words do
-        out := some ⟨6,entry d a b c⟩ :: out
-  for word in words do
-    for reply in words do
-      for mode in [0,1,2] do
-        for prior in [1,5] do
-          for won in [true,false] do
-            let f := if d then debugMir else fastMir
-            out := ((f word reply mode prior won).map (fun s => ⟨word,s⟩)) :: out
-  return out
+def iteration (d : Bool) (x y m p : Nat) (won : Bool) : Option Segment :=
+  (if d then debugMir else fastMir) x y m p won
+
+def casesFor (d : Bool) : List (Option Edge) :=
+  (words.flatMap fun a => words.flatMap fun b => words.map fun c =>
+    some ⟨6,entry d a b c⟩) ++
+  (words.flatMap fun x => words.flatMap fun y =>
+    [0,1,2].flatMap fun m => [1,5].flatMap fun p =>
+    [true,false].map fun won =>
+      (iteration d x y m p won).map (fun s => ⟨x,s⟩))
 
 def checked (d : Bool) (x : Option Edge) :=
   match x with
@@ -50,6 +46,32 @@ inductive Reach (d : Bool) : Nat → List Row → Prop where
       Reach d e.body.dest (e.body.rows.reverse ++ rs)
   | retry {rs} : Reach d 11 rs → Reach d 6 rs
   | caught {rs} : Reach d 12 rs → Reach d 6 rs
+  | probe {rs} : Reach d 6 rs → Reach d 6 (readWord 2 :: rs)
+
+theorem enterLoop {d : Bool} {rs : List Row} (h : Reach d 6 rs)
+    {a b c : Nat} (ha : a ∈ words) (hb : b ∈ words) (hc : c ∈ words) :
+    Reach d (entry d a b c).dest ((entry d a b c).rows.reverse ++ rs) := by
+  apply Reach.take (e := ⟨6,entry d a b c⟩) h
+  exact List.mem_append.mpr (.inl (List.mem_flatMap.mpr ⟨a,ha,List.mem_flatMap.mpr
+    ⟨b,hb,List.mem_map.mpr ⟨c,hc,rfl⟩⟩⟩))
+
+-- Each external response at the MIR header extends every matching
+-- reachable prefix. No fuel or upper bound on the number of back edges.
+theorem iterateLoop {d : Bool} {rs : List Row} {x y m p : Nat}
+    (h : Reach d x rs) (hx : x ∈ words) (hy : y ∈ words)
+    (hm : m ∈ [0,1,2]) (hp : p ∈ [1,5]) (won : Bool) :
+    ∃ s, iteration d x y m p won = some s ∧
+      Reach d s.dest (s.rows.reverse ++ rs) ∧ exitOK s = true := by
+  have hw : won ∈ [true,false] := by cases won <;> simp
+  have mem : (iteration d x y m p won).map (fun s => Edge.mk x s) ∈ casesFor d :=
+    List.mem_append.mpr (.inr (List.mem_flatMap.mpr ⟨x,hx,List.mem_flatMap.mpr
+      ⟨y,hy,List.mem_flatMap.mpr ⟨m,hm,List.mem_flatMap.mpr
+        ⟨p,hp,List.mem_map.mpr ⟨won,hw,rfl⟩⟩⟩⟩⟩))
+  cases e : iteration d x y m p won with
+  | none => rw [e] at mem; exact False.elim (total d mem)
+  | some s =>
+    rw [e] at mem
+    exact ⟨s,rfl,.take (e := ⟨x,s⟩) h mem,(segment d ⟨x,s⟩ mem).1⟩
 
 theorem appendRun {d : Bool} {rs : List Row} {q : PC} (h : run d rs = some q)
     (xs : List Row) : run d (xs.reverse ++ rs) = advance d q xs := by
@@ -86,6 +108,7 @@ theorem simulation {d : Bool} {s : Nat} {rs : List Row} (h : Reach d s rs) :
     exact (segment d e mem).2
   | retry _ ih => exact ih
   | caught _ ih => exact ih
+  | probe _ ih => rw [run,ih]; rfl
 
 -- The MIR controller only sees local fields. A history supplies its
 -- own occurrence labels and thread identities.
@@ -223,6 +246,8 @@ end P523
 #print axioms P523.certificate
 #print axioms P523.total
 #print axioms P523.segment
+#print axioms P523.enterLoop
+#print axioms P523.iterateLoop
 #print axioms P523.appendRun
 #print axioms P523.simulation
 #print axioms P523.restore
