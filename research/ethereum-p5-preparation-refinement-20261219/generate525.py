@@ -91,6 +91,7 @@ def generate():
             source = ", ".join(parse(line, rules) for line in lines)
             out.append(f"def {name} : List Line := [{source}]")
             out.append(f"theorem {name}Bytes : {name}.map spell = {raw} := by rfl")
+            out.append(f"#print axioms {name}Bytes")
             cases.append(f"  | {pc} => denote {pc} {name}")
             count += len(lines)
         out.extend([f"def {mode}Source : Code", *cases, "  | _ => [.reject]",

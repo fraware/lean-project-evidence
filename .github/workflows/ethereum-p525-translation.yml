@@ -102,6 +102,29 @@ jobs:
             cp "$n.lean" evidence/
             lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
           done
+          cp review525.py evidence/
+          (cd evidence && python3 review525.py | tee audit525.log)
+          for n in Transfer525 Controls525; do
+            cp "$n.lean" evidence/
+            lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
+          done
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for n in ("Bound525","Transfer525","Controls525"):
+              src = Path(n+".lean").read_text()
+              log = Path("evidence/"+n+".log").read_text()
+              names = re.findall(r"^theorem (\w+)",src,re.M)
+              if not names or "sorryAx" in log or len(set(names)) != len(names):
+                  raise SystemExit(n)
+              if n == "Bound525" and (len(names) != 213 or log.count("does not depend on any axioms") != 213):
+                  raise SystemExit("unexpected certificate count or dependencies")
+              for target in names:
+                  hits = re.findall(rf"'P525\.{target}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+                  if len(hits)!=1 or set(filter(None,map(str.strip,hits[0].split(","))))-{"propext","Classical.choice","Quot.sound"}:
+                      raise SystemExit(target)
+              print("PASS 525 kernel",n,len(names))
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
