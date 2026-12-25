@@ -40,6 +40,17 @@ jobs:
             rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" -O src/replay.rs -o plain
             ./plain > evidence/$mode.txt
           done
+          python3 lower523.py instrument
+          cp src/futex.rs evidence/instrumented.rs
+          cp src/replay.rs evidence/driver.rs
+          for mode in fast debug; do
+            flag=no
+            if [[ "$mode" == debug ]]; then flag=yes; fi
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" -O src/replay.rs -o cuts
+            ./cuts > evidence/$mode.cuts
+            timeout 45 ./cuts stress | tee evidence/$mode.stress
+          done
+          python3 lower523.py generate > evidence/Generated523.lean
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
