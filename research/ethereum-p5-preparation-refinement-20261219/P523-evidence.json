@@ -1,0 +1,93 @@
+{
+  "tested": "1653438d7c481a92d65262d5fae724c8c7e65894",
+  "base": "4869c9621dd53c46e759065a02af995bfef6785a",
+  "run": "https://github.com/fraware/lean-project-evidence/actions/runs/51852053882",
+  "archive": {
+    "name": "p523-control",
+    "id": 17874323061,
+    "sha256": "0bd1c9a3cc84ed820ed75549790012bf38ec0462b745ce26d5be8a3ddb034915",
+    "bytes": 92255,
+    "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51852053882/artifacts/17874323061",
+    "expires": "2027-03-25T21:40:53Z"
+  },
+  "prior": {
+    "name": "p522-retry",
+    "id": 17873870543,
+    "sha256": "3f293ce197bdacd8241b223e829e725713744d244397748afb75dfac181edb94",
+    "bytes": 28149,
+    "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51849631901/artifacts/17873870543",
+    "expires": "2027-03-25T21:20:08Z"
+  },
+  "members": {
+    "Generated523.lean": "d55797f17c8f9582a1d8030fa13e9039636802d7592bd8b495e248c54770995b",
+    "Generated523.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "Histories523.lean": "f0a5e2a5bb5de68d935a7ec430deb8691caac56f60e2fb1d97bad3cd12952ce3",
+    "Histories523.log": "116252e60ae25015b75146b764a2ff9177008727870248c17f87a8e8a78fa44c",
+    "Mini.lean": "3144c69b270d7d4518a663c921ac7bc4fba50b65acb3e81a27cfd5fca21aff62",
+    "Model523.lean": "c1a7781cd611b3a877c94c419aedb864deefce3728ba9e62a6661ae0f9972982",
+    "Model523.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "Mutants523.lean": "ed05a2242d8898b5f2e57d1881be781d68dcafdfae70cd5a867efcd455a192b9",
+    "Mutants523.log": "6b4a14035966a9957003bd612d1f84a661440605f6cb0ab6d3b7e1d6cb93fadb",
+    "Simulation523.lean": "bb3a08796814685dd0e699a0d229b1e72d1a7fd6d34bf7e26b891f2b1ff6a2e6",
+    "Simulation523.log": "e02987aaa38429ee1dfede02bba7f164245ce9e27756414825496efb1533fc05",
+    "debug.cuts": "0bc0637bda1dc378400cd6bf004e25f196378c41f22838fd48e127580db11db1",
+    "debug.edges.json": "ab5b426dcca91a7365bfda1c28d95b582dabddc218c6e7cd5c41044567149d62",
+    "debug.mir": "e7dd5734f175b8de2faa4c187d011dede2e7ec4a371816de3711c8f93208f7c0",
+    "debug.stress": "fa5bb939af0c3343c9a618cb469a5b66fae858c3b8b013d78cead4b0a5055aad",
+    "debug.txt": "58bc9924627ee81284b3e97ae536a8bacf97516999485ab4537ff6eacce90469",
+    "driver.rs": "a9d8e8f61cc2bc85449f0fe4eb1ff7e6a4ea8db54d2bc09122e035bb7c741a92",
+    "fast.cuts": "fb4e668d43125e10e739ff0f511e9c058e16e1c78d508245bdc3e047bc39a3a2",
+    "fast.edges.json": "7b04f8e731e45f659476baa78a2caf87aedd21a12e3cae7985259356647da036",
+    "fast.mir": "23ad19d64cfc134b8fc9da91cd7065725d42fa214fd7ee4055cf78ff1fed21b8",
+    "fast.stress": "fa5bb939af0c3343c9a618cb469a5b66fae858c3b8b013d78cead4b0a5055aad",
+    "fast.txt": "f872b30e86b3af9606f2e168c967944402f97aee590dabf19d39102df200efe3",
+    "futex.rs": "24befd706214eb879f9836bf2cbcd5dc8cdca40e8f330993710f8ce061230b10",
+    "instrumented.rs": "b8957309fcb2fb2c51733ae2f3ce20b8be492566db005d39f001e6d3e8f73a13",
+    "replay.rs": "5128f52684b5a12e47734f7bc85472453a2b153e8198097561c443d9f8b93032",
+    "table.txt": "269a12cc29b7e9be2f37c3affd7461b92df5d2242b626f81579aa56836a9a033"
+  },
+  "blobs": {
+    ".github/workflows/ethereum-p523-continuations.yml": "e8bfd3981d3534e03bab5399268e51348da58ec8",
+    "research/ethereum-p5-preparation-refinement-20261219/lower523.py": "c808f84d0e86f03dad5d79662295ab16dc9cc66b",
+    "research/ethereum-p5-preparation-refinement-20261219/Model523.lean": "5365cba653e24396300fe932c0cc10393a262506",
+    "research/ethereum-p5-preparation-refinement-20261219/Simulation523.lean": "a56de84f5e00ee6260ba4f3dda8a2a4fa5a95365",
+    "research/ethereum-p5-preparation-refinement-20261219/mutations523.py": "7e29c0c2bc1ea89f3b2b8533f33c73542a63b527",
+    "research/ethereum-p5-preparation-refinement-20261219/captures523.py": "7706efb2878eaf903ea760e83e0e17148e5ed6e2",
+    "research/ethereum-p5-preparation-refinement-20261219/traces523.json": "4872b6a2d3f959f0b0f747952364d3148a8bd02a",
+    "research/ethereum-p5-preparation-refinement-20261219/Thread522.lean": "08c18e7356c1da314cae23674e3f10ccdcb83c85",
+    "research/ethereum-p5-preparation-refinement-20261219/Graph521.lean": "d12cab6926204cf24853df1fb9ceffb46c0643d8",
+    "research/ethereum-p5-preparation-refinement-20261219/Retry520.lean": "a897c1b574b0d27524468ee52ee91ce835a4a666",
+    "research/ethereum-p5-preparation-refinement-20261219/source520.py": "3903d6f921102e34d408a23c9c7859bb66e54c7a",
+    "research/ethereum-p5-preparation-refinement-20261219/observe522.py": "46491eb1e64c26941beb336789e482818eed3f45",
+    "research/ethereum-p5-preparation-refinement-20261219/explore522.rs": "8025365f5fd1652097c4d26e72289be0733c22dc",
+    "research/ethereum-p5-preparation-refinement-20261219/probe520.rs": "6fb9e59cc8cc048fd2b758579b0eb5b7e15a0dc7",
+    "research/ethereum-p5-preparation-refinement-20261219/retry520.rs": "dee11ad967e550fd874dbd85b8ee3e4781e35d6b"
+  },
+  "counts": {
+    "Simulation523": 18,
+    "Mutants523": 10,
+    "Histories523": 33
+  },
+  "axioms": {
+    "propext": 41,
+    "propext_Quot_sound": 7,
+    "propext_Classical_choice_Quot_sound": 13,
+    "sorryAx": 0
+  },
+  "tools": {
+    "lean": "4.36.0",
+    "rust": "1.100.1"
+  },
+  "modes": [
+    "fast",
+    "debug"
+  ],
+  "per_mode": {
+    "input_combinations": 425,
+    "segments": 123,
+    "distinct_paths": 2469,
+    "stress_failed_cas": 100001,
+    "stress_wait": 100001
+  },
+  "scope": "Arbitrary finite compositions in the extracted scalar control model. The translation, response domain, environment and outer summaries are trusted."
+}
