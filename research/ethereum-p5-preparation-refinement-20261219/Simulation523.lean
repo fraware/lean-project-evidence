@@ -87,6 +87,129 @@ theorem simulation {d : Bool} {s : Nat} {rs : List Row} (h : Reach d s rs) :
   | retry _ ih => exact ih
   | caught _ ih => exact ih
 
+-- The MIR controller only sees local fields. A history supplies its
+-- own occurrence labels and thread identities.
+def normalize (r : Row) : Row :=
+  ⟨r.op,1,0,r.seen,r.expected,r.dst,if change r then 1 else 0,r.ord,r.fail⟩
+
+def stampOK (r : Row) : Prop :=
+  r.id = if change r then r.src + 1 else 0
+
+theorem restore {d : Bool} (rs : List Row) (ids : ∀ r ∈ rs, stampOK r) :
+    run d (rs.map normalize) = run d rs := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    have id := ids r List.mem_cons_self
+    have old := ih (fun a h => ids a (List.mem_cons_of_mem _ h))
+    have step (q : PC) : next d q (normalize r) = next d q r := by
+      cases r
+      rfl
+    have good : wellFormed (normalize r) = wellFormed r := by
+      have flags : change (normalize r) = change r := rfl
+      have tags : atomicRow (normalize r) = atomicRow r := rfl
+      have table : allows (normalize r) = allows r := rfl
+      unfold stampOK at id
+      unfold wellFormed
+      rw [flags,tags,table]
+      simp only [normalize,id]
+      cases change r <;> simp
+    rw [List.map_cons,run,run d (r :: rs),old,good]
+    simp only [step]
+
+theorem stopEarly {d : Bool} {rs extra : List Row} {q : PC}
+    (h : run d (extra ++ rs) = some q) : ∃ p, run d rs = some p := by
+  induction extra generalizing q with
+  | nil => exact ⟨q,h⟩
+  | cons r extra ih =>
+    cases e : run d (extra ++ rs) with
+    | none => simp [run,e] at h
+    | some p => exact ih e
+
+def FromCuts (d : Bool) (rs : List Row) : Prop :=
+  ∀ t, ∃ s extra, Reach d s (extra ++ (view t rs).map normalize)
+
+theorem localSimulation {d : Bool} {rs : List Row} (paths : FromCuts d rs)
+    (ids : ∀ r ∈ rs, stampOK r) (t : Nat) :
+    ∃ p, Steps d (view t rs) p := by
+  obtain ⟨s,xs,h⟩ := paths t
+  obtain ⟨q,ok⟩ := stopEarly (exactRun.mpr (simulation h))
+  rw [restore _ (fun r hr => ids r (List.mem_filter.mp hr).1)] at ok
+  exact ⟨q,exactRun.mp ok⟩
+
+theorem interleave {d : Bool} {rs : List Row}
+    (all : ∀ t, ∃ q, Steps d (view t rs) q) : control d rs = true := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    rw [control,Bool.and_eq_true_iff]
+    constructor
+    · apply ih
+      intro t
+      obtain ⟨q,h⟩ := all t
+      by_cases e : r.tid = t
+      · have path : Steps d (r :: view t rs) q := by simpa [view,e] using h
+        cases path with
+        | step old _ _ => exact ⟨_,old⟩
+      · exact ⟨q,by simpa [view,e] using h⟩
+    · obtain ⟨q,h⟩ := all r.tid
+      rw [exactRun.mpr h]
+      rfl
+
+theorem controlFromCuts {d : Bool} {rs : List Row} (paths : FromCuts d rs)
+    (ids : ∀ r ∈ rs, stampOK r) : control d rs = true :=
+  interleave (localSimulation paths ids)
+
+theorem publicationFromCuts {d : Bool} {rs : List Row} (paths : FromCuts d rs)
+    (ids : ∀ r ∈ rs, stampOK r) :
+    P521.protocol (graph rs) = true ∧ P521.noReset (graph rs) = true :=
+  laws (controlFromCuts paths ids)
+
+def start3 : Edge := ⟨6,⟨3,[mark 6, readWord 3, readWord 3, readWord 3]⟩⟩
+def lost : Edge := ⟨3,⟨3,[row 1 3 3 1 1 1]⟩⟩
+def abortEdge (unwinding : Bool) : Edge :=
+  ⟨3,⟨if unwinding then 12 else 11,
+    [row 2 3 3 1 1 1,row (if unwinding then 7 else 3) 1 0 2 2 0]⟩⟩
+
+theorem witnesses (d : Bool) :
+    some start3 ∈ casesFor d ∧ some lost ∈ casesFor d ∧
+    some (abortEdge true) ∈ casesFor d ∧ some (abortEdge false) ∈ casesFor d := by
+  cases d <;> decide +kernel
+
+theorem arbitraryLosses (d : Bool) (n : Nat) :
+    ∃ rs, Reach d 3 rs ∧ rs.length = n + 4 := by
+  induction n with
+  | zero => exact ⟨_,.take (e := start3) .initial (witnesses d).1,rfl⟩
+  | succ n ih =>
+    obtain ⟨rs,h,len⟩ := ih
+    refine ⟨_,.take (e := lost) h (witnesses d).2.1,?_⟩
+    rw [List.length_append,List.length_reverse,len]
+    change 1 + (n + 4) = _
+    omega
+
+-- Any finite mixed sequence of returned errors and caught unwinds.
+def attempts (xs : List Bool) : List Row :=
+  xs.flatMap fun p => (abortEdge p).body.rows.reverse ++ start3.body.rows.reverse
+
+theorem mixedRetries (d : Bool) (xs : List Bool) : Reach d 6 (attempts xs) := by
+  induction xs with
+  | nil => exact .initial
+  | cons p xs ih =>
+    have inside := Reach.take (e := start3) ih (witnesses d).1
+    change Reach d 6 (((abortEdge p).body.rows.reverse ++ start3.body.rows.reverse) ++ attempts xs)
+    rw [List.append_assoc]
+    cases p with
+    | true => exact .caught (.take (e := abortEdge true) inside (witnesses d).2.2.1)
+    | false => exact .retry (.take (e := abortEdge false) inside (witnesses d).2.2.2)
+
+-- A check on the coarse PC alone would miss this substitution.
+theorem distinctExits (d : Bool) :
+    pc 11 = pc 12 ∧
+    advance d (pc 3) (abortEdge true).body.rows = some (pc 11) ∧
+    exitOK ⟨11,(abortEdge true).body.rows⟩ = false ∧
+    exitOK ⟨12,(abortEdge false).body.rows⟩ = false := by
+  cases d <;> decide +kernel
+
 def agree (d : Bool) : Bool :=
   let expected := if d then debugObserved else fastObserved
   let got := (casesFor d).filterMap id
@@ -99,3 +222,13 @@ end P523
 #print axioms P523.segment
 #print axioms P523.appendRun
 #print axioms P523.simulation
+#print axioms P523.restore
+#print axioms P523.stopEarly
+#print axioms P523.localSimulation
+#print axioms P523.interleave
+#print axioms P523.controlFromCuts
+#print axioms P523.publicationFromCuts
+#print axioms P523.witnesses
+#print axioms P523.arbitraryLosses
+#print axioms P523.mixedRetries
+#print axioms P523.distinctExits
