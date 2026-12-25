@@ -1,0 +1,110 @@
+name: Lean Ethereum P5.25 translation validation
+on:
+  push:
+    branches:
+      - research/ethereum-p525-translation-20261225
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Extract pinned source and emit compiler control flow
+        run: |
+          set -euo pipefail
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          mkdir evidence
+          rustup toolchain install 1.100.1 --profile minimal --component rust-src
+          export RUSTUP_TOOLCHAIN=1.100.1
+          lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
+          test "$(git hash-object "$lib/std/src/sys/sync/once/futex.rs")" = 8f17f065669a80c86fe5537061a093324e6c254b
+          test "$(git hash-object "$lib/std/src/sync/once.rs")" = 9b7dd3b78eac766247fe44d998e67a9c8d5e5049
+          test "$(git hash-object "$lib/std/src/sync/once_lock.rs")" = e8e8f869dd0386ca404a0f58d1afde5d2ce41065
+          mkdir -p src
+          python3 source520.py "$lib"
+          python3 observe522.py explore522.rs
+          cp probe520.rs src/
+          rustc --edition=2021 -O -Dwarnings src/probe520.rs -o probe
+          ./probe > table.txt
+          cp src/{futex,replay}.rs table.txt evidence/
+          for mode in fast debug; do
+            flag=no
+            if [[ "$mode" == debug ]]; then flag=yes; fi
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" --emit=mir src/replay.rs -o evidence/$mode.mir
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" -O src/replay.rs -o plain
+            ./plain > evidence/$mode.txt
+          done
+          python3 lower523.py instrument
+          cp src/futex.rs evidence/instrumented.rs
+          cp src/replay.rs evidence/driver.rs
+          for mode in fast debug; do
+            flag=no
+            if [[ "$mode" == debug ]]; then flag=yes; fi
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" -O src/replay.rs -o cuts
+            ./cuts > evidence/$mode.cuts
+            timeout 45 ./cuts stress | tee evidence/$mode.stress
+          done
+          python3 lower523.py generate > evidence/Generated523.lean
+      - name: Check finite transfers and unbounded simulation
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          export LEAN_PATH="$PWD"
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("Retry520.lean").read_text()
+          Path("Mini.lean").write_text("""import Graph521
+          def rules520 : List (List Nat) := [[0, 0, 0, 1, 0], [0, 1, 0, 1, 0], [0, 2, 0, 1, 0], [0, 3, 0, 1, 0], [0, 5, 0, 1, 0], [1, 1, 5, 0, 1], [1, 2, 1, 1, 1], [1, 3, 1, 1, 1], [2, 1, 5, 0, 1], [2, 2, 1, 1, 1], [2, 3, 1, 1, 1], [3, 1, 0, 2, 0], [3, 1, 2, 2, 0], [3, 5, 0, 2, 0], [3, 5, 2, 2, 0], [7, 1, 2, 2, 0], [7, 5, 2, 2, 0]]
+          namespace P520
+          """+s[s.index("structure Row"):s.index("def update")]+s[s.index("def allows"):s.index("def guardOK")]+"end P520\n"+Path("Thread522.lean").read_text().split("import Graph521\n")[1])
+          PY
+          lean -o Graph521.olean Graph521.lean
+          lean -DautoImplicit=false -DwarningAsError=true -o Mini.olean Mini.lean
+          grep -Fx -f table.txt Mini.lean
+          cp evidence/Generated523.lean .
+          for n in Model523 Generated523 Simulation523 Machine524; do
+            if [[ "$n" != Generated523 ]]; then cp "$n.lean" evidence/; fi
+            lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
+          done
+          grep -F 'PASS 523 exact sets' evidence/Simulation523.log
+          ulimit -s unlimited
+          python3 decode524.py > Program524.lean
+          cp decode524.py Program524.lean Proof524.lean evidence/
+          for n in Program524 Proof524; do
+            lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
+          done
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for n in ("Proof524",):
+              src = Path(n+".lean").read_text()
+              log = Path("evidence/"+n+".log").read_text()
+              names = re.findall(r"^theorem (\w+)",src,re.M)
+              if not names or "sorryAx" in log or len(set(names)) != len(names):
+                  raise SystemExit(n)
+              for target in names:
+                  hits = re.findall(rf"'P524\.{target}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+                  if len(hits)!=1 or set(filter(None,map(str.strip,hits[0].split(","))))-{"propext","Classical.choice","Quot.sound"}:
+                      raise SystemExit(target)
+              print("PASS 524 kernel",n,len(names))
+          PY
+          python3 generate525.py
+          cp forms525.txt generate525.py evidence/
+          for n in Syntax525 Effects525 Bound525; do
+            cp "$n.lean" evidence/
+            lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p525-translation
+          path: research/ethereum-p5-preparation-refinement-20261219/evidence/
+          if-no-files-found: error
