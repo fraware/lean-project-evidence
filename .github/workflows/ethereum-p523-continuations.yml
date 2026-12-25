@@ -70,11 +70,28 @@ jobs:
           lean -DautoImplicit=false -DwarningAsError=true -o Mini.olean Mini.lean
           grep -Fx -f table.txt Mini.lean
           cp evidence/Generated523.lean .
-          cp Mini.lean Model523.lean Simulation523.lean evidence/
-          for n in Model523 Generated523 Simulation523; do
+          python3 mutations523.py > Mutants523.lean
+          python3 captures523.py > Histories523.lean
+          cp Mini.lean Model523.lean Simulation523.lean Mutants523.lean Histories523.lean evidence/
+          for n in Model523 Generated523 Simulation523 Mutants523 Histories523; do
             lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
           done
           grep -F 'PASS 523 exact sets' evidence/Simulation523.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for n in ("Simulation523","Mutants523","Histories523"):
+              src = Path(n+".lean").read_text()
+              log = Path("evidence/"+n+".log").read_text()
+              names = re.findall(r"^theorem (\w+)",src,re.M)
+              if not names or "sorryAx" in log or len(set(names)) != len(names):
+                  raise SystemExit(n)
+              for target in names:
+                  hits = re.findall(rf"'P523\.{target}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
+                  if len(hits)!=1 or set(filter(None,map(str.strip,hits[0].split(","))))-{"propext","Classical.choice","Quot.sound"}:
+                      raise SystemExit(target)
+              print("PASS 523 kernel",n,len(names))
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
