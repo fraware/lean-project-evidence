@@ -1,0 +1,123 @@
+{
+  "base": "156801ea5528e2566e316eb21ee8d57ee2d360a8",
+  "caller": {
+    "commit": "12288e80fb47ced984aaa0e7b86d82f888b61e45",
+    "run": 51849631901,
+    "jobs": [
+      160299165913,
+      160299166073
+    ],
+    "blobs": {
+      ".github/workflows/ethereum-p522-threads.yml": "c0c42bfc94cedbc5f448e4a0b2f2f85d59843639",
+      "research/ethereum-p5-preparation-refinement-20261219/observe522.py": "46491eb1e64c26941beb336789e482818eed3f45",
+      "research/ethereum-p5-preparation-refinement-20261219/replay522.rs": "033e54404c90c52d12476b872d989e52925ccc96",
+      "research/ethereum-p5-preparation-refinement-20261219/Thread522.lean": "08c18e7356c1da314cae23674e3f10ccdcb83c85",
+      "research/ethereum-p5-preparation-refinement-20261219/Caller522.lean": "473788d9307fda22387bc63876a00618703990d3",
+      "research/ethereum-p5-preparation-refinement-20261219/quote522.py": "74363ba4f2bf0bd83d458d899cb3d2820cc74563",
+      "research/ethereum-p5-preparation-refinement-20261219/explore522.rs": "8025365f5fd1652097c4d26e72289be0733c22dc",
+      "research/ethereum-p5-preparation-refinement-20261219/Check522.lean": "4cd4a8c65d92ea14ef3132e3af1bae4ae92ccc4b",
+      "research/ethereum-p5-preparation-refinement-20261219/Graph521.lean": "d12cab6926204cf24853df1fb9ceffb46c0643d8",
+      "research/ethereum-p5-preparation-refinement-20261219/Caller520.lean": "4248fd375a2003119d3fd7fc113180094b68df92",
+      "research/ethereum-p5-preparation-refinement-20261219/Retry520.lean": "a897c1b574b0d27524468ee52ee91ce835a4a666",
+      "research/ethereum-p5-preparation-refinement-20261219/retry520.rs": "dee11ad967e550fd874dbd85b8ee3e4781e35d6b",
+      "research/ethereum-p5-preparation-refinement-20261219/source520.py": "3903d6f921102e34d408a23c9c7859bb66e54c7a",
+      "research/ethereum-p5-preparation-refinement-20261219/audit520.py": "32b871bd66f72e55e22c9e2dfab0ea20036841c7",
+      "research/ethereum-p5-preparation-refinement-20261219/probe520.rs": "6fb9e59cc8cc048fd2b758579b0eb5b7e15a0dc7",
+      "research/ethereum-p5-preparation-refinement-20261219/bridge514.rs": "66dc488705c2634f11c1d72217dbe2ec6ecd1219",
+      "research/ethereum-p5-preparation-refinement-20261219/allocation520.rs": "57a13302c3c59e4a344875f16097b44a5e3e8401"
+    }
+  },
+  "exploration": {
+    "commit": "87219ad8dd12af3529674ac8c73c6e73a76fcc6f",
+    "run": 51849681308,
+    "job": 160299317875,
+    "blobs": {
+      ".github/workflows/ethereum-p522-threads.yml": "c0c42bfc94cedbc5f448e4a0b2f2f85d59843639",
+      "research/ethereum-p5-preparation-refinement-20261219/observe522.py": "46491eb1e64c26941beb336789e482818eed3f45",
+      "research/ethereum-p5-preparation-refinement-20261219/replay522.rs": "033e54404c90c52d12476b872d989e52925ccc96",
+      "research/ethereum-p5-preparation-refinement-20261219/Thread522.lean": "08c18e7356c1da314cae23674e3f10ccdcb83c85",
+      "research/ethereum-p5-preparation-refinement-20261219/Caller522.lean": "473788d9307fda22387bc63876a00618703990d3",
+      "research/ethereum-p5-preparation-refinement-20261219/quote522.py": "74363ba4f2bf0bd83d458d899cb3d2820cc74563",
+      ".github/workflows/ethereum-p522-explore.yml": "32a8dba07cfb05d14b9fe6ccdda1da03f45ab305",
+      "research/ethereum-p5-preparation-refinement-20261219/explore522.rs": "8025365f5fd1652097c4d26e72289be0733c22dc",
+      "research/ethereum-p5-preparation-refinement-20261219/Check522.lean": "4cd4a8c65d92ea14ef3132e3af1bae4ae92ccc4b",
+      "research/ethereum-p5-preparation-refinement-20261219/Graph521.lean": "d12cab6926204cf24853df1fb9ceffb46c0643d8",
+      "research/ethereum-p5-preparation-refinement-20261219/Caller520.lean": "4248fd375a2003119d3fd7fc113180094b68df92",
+      "research/ethereum-p5-preparation-refinement-20261219/Retry520.lean": "a897c1b574b0d27524468ee52ee91ce835a4a666",
+      "research/ethereum-p5-preparation-refinement-20261219/retry520.rs": "dee11ad967e550fd874dbd85b8ee3e4781e35d6b",
+      "research/ethereum-p5-preparation-refinement-20261219/source520.py": "3903d6f921102e34d408a23c9c7859bb66e54c7a",
+      "research/ethereum-p5-preparation-refinement-20261219/audit520.py": "32b871bd66f72e55e22c9e2dfab0ea20036841c7",
+      "research/ethereum-p5-preparation-refinement-20261219/probe520.rs": "6fb9e59cc8cc048fd2b758579b0eb5b7e15a0dc7",
+      "research/ethereum-p5-preparation-refinement-20261219/bridge514.rs": "66dc488705c2634f11c1d72217dbe2ec6ecd1219",
+      "research/ethereum-p5-preparation-refinement-20261219/allocation520.rs": "57a13302c3c59e4a344875f16097b44a5e3e8401"
+    }
+  },
+  "archives": {
+    "p522-retry": {
+      "name": "p522-retry",
+      "id": 17873870543,
+      "sha256": "3f293ce197bdacd8241b223e829e725713744d244397748afb75dfac181edb94",
+      "bytes": 28149,
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51849631901/artifacts/17873870543",
+      "expires": "2027-03-25T21:20:08Z"
+    },
+    "p522-contract": {
+      "name": "p522-contract",
+      "id": 17873462756,
+      "sha256": "01622237f94a1788a15aee0e6c733a43bc7fe453a1b6ead3354ec5f13fe3032b",
+      "bytes": 15617714,
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51849631901/artifacts/17873462756",
+      "expires": "2027-03-25T21:20:08Z"
+    },
+    "p522-explore": {
+      "name": "p522-explore",
+      "id": 17873815531,
+      "sha256": "e6ea1ac17f5109a6b45690e70259626712a1dab4b55d043c45d45c15b4c620b9",
+      "bytes": 24465,
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/51849681308/artifacts/17873815531",
+      "expires": "2027-03-25T21:20:32Z"
+    }
+  },
+  "paths": {
+    "fast": 2469,
+    "debug": 2469
+  },
+  "matrix": [
+    "matrix fast.txt states=15 alphabet=35 allowed=51 observed=51 extra=0 missed=0",
+    "matrix debug.txt states=16 alphabet=35 allowed=52 observed=52 extra=0 missed=0"
+  ],
+  "kernel": [
+    "PASS 522 declarations 67",
+    "PASS 522 frame loan history link reject payload [16, 10, 6, 6, 10, 10]"
+  ],
+  "toolchains": {
+    "lean": "4.36.0",
+    "rust": "1.100.1",
+    "miri": "nightly-2026-03-01"
+  },
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "scope": "Single-location graph and source-slice experiment. Local edge coverage, no full Rust completeness claim.",
+  "axioms": {
+    "none": 10,
+    "propext": 7,
+    "propext_and_Quot_sound": 1,
+    "propext_Classical_choice_Quot_sound": 49,
+    "sorryAx": 0
+  },
+  "events": {
+    "total": 890,
+    "by_opcode": [
+      338,
+      136,
+      96,
+      48,
+      16,
+      48,
+      96,
+      16,
+      32,
+      32,
+      32
+    ]
+  }
+}
