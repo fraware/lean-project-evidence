@@ -74,6 +74,7 @@ jobs:
             if [[ "$n" != Generated523 ]]; then cp "$n.lean" evidence/; fi
             lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
           done
+          grep -F 'PASS 523 exact sets' evidence/Simulation523.log
           ulimit -s unlimited
           python3 decode524.py > Program524.lean
           cp decode524.py Program524.lean Proof524.lean evidence/

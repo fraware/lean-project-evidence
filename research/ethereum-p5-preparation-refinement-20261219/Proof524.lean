@@ -94,6 +94,46 @@ theorem refine {d : Bool} {x : Nat} {rs : List Row} (h : History d x rs) :
 theorem forward {d : Bool} {x : Nat} {rs : List Row} (h : History d x rs) :
     P522.Steps d rs (P523.pc x) := simulation (refine h)
 
+-- Every reachable P5.23 cut has a representative in the executable
+-- projection. This also transfers its arbitrary-length witness families.
+theorem realize {d : Bool} {x : Nat} {rs : List Row} (h : Reach d x rs) :
+    History d x rs := by
+  induction h with
+  | initial => exact .initial
+  | retry _ ih => exact .retry ih
+  | caught _ ih => exact .caught ih
+  | probe _ ih => exact .probe ih
+  | @take e rs _ mem ih =>
+    rcases List.mem_append.mp mem with l | r
+    · obtain ⟨a,ha,rest⟩ := List.mem_flatMap.mp l
+      obtain ⟨b,hb,rest'⟩ := List.mem_flatMap.mp rest
+      obtain ⟨c,hc,he⟩ := List.mem_map.mp rest'
+      cases he
+      exact .enter ih ha hb hc (startFull ha hb hc emptyBank)
+    · obtain ⟨x,hx,r1⟩ := List.mem_flatMap.mp r
+      obtain ⟨y,hy,r2⟩ := List.mem_flatMap.mp r1
+      obtain ⟨m,hm,r3⟩ := List.mem_flatMap.mp r2
+      obtain ⟨p,hp,r4⟩ := List.mem_flatMap.mp r3
+      obtain ⟨won,_,he⟩ := List.mem_map.mp r4
+      cases eq : iteration d x y m p won with
+      | none => rw [eq] at he; cases he
+      | some s =>
+        rw [eq] at he
+        cases he
+        exact .loop ih hx hy hm hp (bank := header x) (fun _ _ h => h)
+          ((sparseTurn hx hy hm hp won).trans eq)
+
+open P522
+
+theorem publication {d : Bool} {rs : List Row}
+    (paths : ∀ t, ∃ s extra, History d s (extra ++ (view t rs).map normalize))
+    (ids : ∀ r ∈ rs, stampOK r) :
+    P521.protocol (graph rs) = true ∧ P521.noReset (graph rs) = true := by
+  apply publicationFromCuts _ ids
+  intro t
+  obtain ⟨s,xs,h⟩ := paths t
+  exact ⟨s,xs,refine h⟩
+
 def exampleRun (d : Bool) (m : Nat) (env : Contracts := {}) (st : State := headerState)
     (b : Bank := header 3) :=
   (exec (program d) env {mode := m, won := true} 128 (program d 101) st).eval b
@@ -113,6 +153,20 @@ theorem controls (d : Bool) :
       {headerState with stack := []}).eval (header 3) = none := by
   cases d <;> decide +kernel
 
+def replaceBlock (d : Bool) (atPC : Nat) (body : List Op) (m : Nat) :=
+  let code := fun i => if i == atPC then body else program d i
+  (exec code {} {mode := m, won := true} 128 (code 101) headerState).eval (header 3)
+
+-- Skip an otherwise silent drop, omit the guard body, corrupt the
+-- residual branch, bypass unwind cleanup, weaken release.
+theorem deviations (d : Bool) :
+    replaceBlock d 404 [.jump 405] 0 = none ∧
+    replaceBlock d 200 [.ret (.num 0)] 2 ≠ exampleRun d 2 ∧
+    replaceBlock d 8 [.set 0 (.num 0),.jump 16] 1 = none ∧
+    replaceBlock d 406 [.resume] 2 = none ∧
+    replaceBlock d 200 [.swap 204 (.reg 150) (.num 0),.jump 201] 0 ≠ exampleRun d 0 := by
+  cases d <;> decide +kernel
+
 #print axioms startCheck
 #print axioms turnCheck
 #print axioms startFull
@@ -121,6 +175,9 @@ theorem controls (d : Bool) :
 #print axioms irrelevant
 #print axioms refine
 #print axioms forward
+#print axioms realize
+#print axioms publication
 #print axioms distinct
 #print axioms controls
+#print axioms deviations
 end P524

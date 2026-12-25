@@ -59,6 +59,7 @@ inductive Op where
   | requireEq (a : Arg) (value : Nat)
   | tagExit (tag : Nat)
   | debugRead
+  | dispose (site : Nat)
   | reject
 
 abbrev Code := Nat → List Op
@@ -87,6 +88,7 @@ structure State where
   unwinding : Bool := false
   post : Bool := false
   filled : Bool := false
+  drops : List Nat := []
   tag : Nat := 7
 
 def put (s : State) (r v : Nat) : State :=
@@ -130,13 +132,26 @@ def cut (s : State) : Obs Segment := do
   let inner ← get s (.reg 413)
   if words.contains x && force == 1 && available == 1 && result == 0 &&
       outer == 0 && inner == 0 && s.stack == frames && s.loads == 3 &&
-      !s.post && !s.unwinding && !s.filled && s.tag == 9 then
+      !s.post && !s.unwinding && !s.filled && s.tag == 9 && s.drops.isEmpty then
     pure ⟨x,s.rows.reverse⟩
   else stop
 
 def unwindTarget : List Frame → Option (Nat × List Frame)
   | [] => none
   | f :: fs => if f.cleanup == 9999 then unwindTarget fs else some (f.cleanup,fs)
+
+-- Audit the actual ordered drop sites before forgetting them. 200
+-- names the CompletionGuard body shared by normal and cleanup drops.
+def finish (s : State) (tag : Nat) : Obs Segment :=
+  let expected := match tag with
+    | 7 => [12]
+    | 8 => [402]
+    | 9 => [404]
+    | 10 => [404,200]
+    | 11 => [404,200,703]
+    | 12 => [302,406,200]
+    | _ => []
+  if s.drops == expected then pure ⟨tag,s.rows.reverse⟩ else stop
 
 def exec (prog : Code) (env : Contracts) (i : Input) :
     Nat → List Op → State → Obs Segment
@@ -147,11 +162,12 @@ def exec (prog : Code) (env : Contracts) (i : Input) :
     let jump := fun t st => if t == 101 then cut st else go (prog t) st
     let unwind := fun (st : State) =>
       match unwindTarget st.stack with
-      | none => if st.filled then stop else pure (Segment.mk 12 st.rows.reverse)
+      | none => if st.filled then stop else finish st 12
       | some (t,fs) => jump t {st with stack := fs, unwinding := true}
     match op with
     | .debugRead => go tail {s with post := true}
     | .tagExit t => go tail {s with tag := t}
+    | .dispose site => go tail {s with drops := site :: s.drops}
     | .reject => stop
     | .set r a => do go tail (put s r (← get s a))
     | .bin r op a b => do go tail (put s r (← binary op (← get s a) (← get s b)))
@@ -167,8 +183,8 @@ def exec (prog : Code) (env : Contracts) (i : Input) :
       | f :: fs => jump f.normal (put {s with stack := fs} f.dst v)
       | [] =>
         if s.unwinding then stop
-        else if v == 1 then pure ⟨11,s.rows.reverse⟩
-        else if v == 0 then pure ⟨s.tag,(mark 5 :: s.rows).reverse⟩
+        else if v == 1 then finish s 11
+        else if v == 0 then finish (emit s (mark 5)) s.tag
         else stop
     | .resume => if s.unwinding then unwind s else stop
     | .load r ord => do

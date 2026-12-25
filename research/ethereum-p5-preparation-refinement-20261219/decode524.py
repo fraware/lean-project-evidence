@@ -61,6 +61,8 @@ def decode(pc, lines, constants):
             if '::call_mut(' in l: callee=900
             if 'OnceLock::<T>::initialized(' in l: callee=1100
             if l.startswith('drop(') and base==100: callee=200
+            if l.startswith('drop('):
+                yield f'.dispose {200 if base==100 else pc}'
             if callee:
                 if pc==300: yield '.tagExit 8'
                 if pc==403:
