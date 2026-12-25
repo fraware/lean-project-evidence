@@ -47,8 +47,12 @@ def exitOK (s : Segment) : Bool :=
   if s.dest < 6 then words.contains s.dest && !ops.contains 5
   else if s.dest == 11 then ops.contains 3 && !ops.contains 7 && !ops.contains 5
   else if s.dest == 12 then ops.contains 7 && !ops.contains 3 && !ops.contains 5
-  else (decide (7 ≤ s.dest) && decide (s.dest ≤ 10)) && ops.getLast? == some 5 &&
-    (ops.contains 4 == (s.dest == 10))
+  else if s.dest == 7 then ops.getLast? == some 5 && ops.head? == some 6 &&
+    (s.rows[1]?.map Row.seen == some 0)
+  else if s.dest == 8 then ops.getLast? == some 5 && ops.head? == some 6 &&
+    (s.rows[1]?.map Row.seen != some 0) && (s.rows[2]?.map Row.seen == some 0)
+  else (s.dest == 9 || s.dest == 10) && ops.getLast? == some 5 &&
+    !ops.contains 6 && (ops.contains 4 == (s.dest == 10))
 
 def good (d : Bool) (e : Edge) : Bool :=
   !e.body.rows.isEmpty && exitOK e.body &&

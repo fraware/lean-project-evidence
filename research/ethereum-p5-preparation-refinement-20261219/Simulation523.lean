@@ -114,8 +114,7 @@ theorem restore {d : Bool} (rs : List Row) (ids : ∀ r ∈ rs, stampOK r) :
       rw [flags,tags,table]
       simp only [normalize,id]
       cases change r <;> simp
-    rw [List.map_cons,run,run d (r :: rs),old,good]
-    simp only [step]
+    simp only [List.map_cons,run,old,good,step]
 
 theorem stopEarly {d : Bool} {rs extra : List Row} {q : PC}
     (h : run d (extra ++ rs) = some q) : ∃ p, run d rs = some p := by
@@ -134,7 +133,7 @@ theorem localSimulation {d : Bool} {rs : List Row} (paths : FromCuts d rs)
     ∃ p, Steps d (view t rs) p := by
   obtain ⟨s,xs,h⟩ := paths t
   obtain ⟨q,ok⟩ := stopEarly (exactRun.mpr (simulation h))
-  rw [restore _ (fun r hr => ids r (List.mem_filter.mp hr).1)] at ok
+  rw [restore (view t rs) (fun r hr => ids r (List.mem_filter.mp hr).1)] at ok
   exact ⟨q,exactRun.mp ok⟩
 
 theorem interleave {d : Bool} {rs : List Row}
@@ -142,7 +141,7 @@ theorem interleave {d : Bool} {rs : List Row}
   induction rs with
   | nil => rfl
   | cons r rs ih =>
-    rw [control,Bool.and_eq_true_iff]
+    rw [P522.control,Bool.and_eq_true_iff]
     constructor
     · apply ih
       intro t
@@ -167,13 +166,17 @@ theorem publicationFromCuts {d : Bool} {rs : List Row} (paths : FromCuts d rs)
 
 def start3 : Edge := ⟨6,⟨3,[mark 6, readWord 3, readWord 3, readWord 3]⟩⟩
 def lost : Edge := ⟨3,⟨3,[row 1 3 3 1 1 1]⟩⟩
+def start2 : Edge := ⟨6,⟨2,[mark 6,readWord 2,readWord 2,readWord 2]⟩⟩
 def abortEdge (unwinding : Bool) : Edge :=
-  ⟨3,⟨if unwinding then 12 else 11,
-    [row 2 3 3 1 1 1,row (if unwinding then 7 else 3) 1 0 2 2 0]⟩⟩
+  ⟨2,⟨if unwinding then 12 else 11,
+    [row 2 2 2 1 1 1,row (if unwinding then 7 else 3) 1 0 2 2 0]⟩⟩
 
 theorem witnesses (d : Bool) :
     some start3 ∈ casesFor d ∧ some lost ∈ casesFor d ∧
     some (abortEdge true) ∈ casesFor d ∧ some (abortEdge false) ∈ casesFor d := by
+  cases d <;> decide +kernel
+
+theorem retryEntry (d : Bool) : some start2 ∈ casesFor d := by
   cases d <;> decide +kernel
 
 theorem arbitraryLosses (d : Bool) (n : Nat) :
@@ -187,16 +190,16 @@ theorem arbitraryLosses (d : Bool) (n : Nat) :
     change 1 + (n + 4) = _
     omega
 
--- Any finite mixed sequence of returned errors and caught unwinds.
+-- After a prior poison, any finite mixed sequence of returned errors and caught unwinds.
 def attempts (xs : List Bool) : List Row :=
-  xs.flatMap fun p => (abortEdge p).body.rows.reverse ++ start3.body.rows.reverse
+  xs.flatMap fun p => (abortEdge p).body.rows.reverse ++ start2.body.rows.reverse
 
 theorem mixedRetries (d : Bool) (xs : List Bool) : Reach d 6 (attempts xs) := by
   induction xs with
   | nil => exact .initial
   | cons p xs ih =>
-    have inside := Reach.take (e := start3) ih (witnesses d).1
-    change Reach d 6 (((abortEdge p).body.rows.reverse ++ start3.body.rows.reverse) ++ attempts xs)
+    have inside := Reach.take (e := start2) ih (retryEntry d)
+    change Reach d 6 (((abortEdge p).body.rows.reverse ++ start2.body.rows.reverse) ++ attempts xs)
     rw [List.append_assoc]
     cases p with
     | true => exact .caught (.take (e := abortEdge true) inside (witnesses d).2.2.1)
@@ -205,7 +208,7 @@ theorem mixedRetries (d : Bool) (xs : List Bool) : Reach d 6 (attempts xs) := by
 -- A check on the coarse PC alone would miss this substitution.
 theorem distinctExits (d : Bool) :
     pc 11 = pc 12 ∧
-    advance d (pc 3) (abortEdge true).body.rows = some (pc 11) ∧
+    advance d (pc 2) (abortEdge true).body.rows = some (pc 11) ∧
     exitOK ⟨11,(abortEdge true).body.rows⟩ = false ∧
     exitOK ⟨12,(abortEdge false).body.rows⟩ = false := by
   cases d <;> decide +kernel
@@ -229,6 +232,7 @@ end P523
 #print axioms P523.controlFromCuts
 #print axioms P523.publicationFromCuts
 #print axioms P523.witnesses
+#print axioms P523.retryEntry
 #print axioms P523.arbitraryLosses
 #print axioms P523.mixedRetries
 #print axioms P523.distinctExits
