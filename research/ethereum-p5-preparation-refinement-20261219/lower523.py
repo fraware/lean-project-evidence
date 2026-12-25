@@ -37,6 +37,19 @@ def instrument():
          "Ok(Err(_))=>{assert_eq!(mode,1);emit([21,1,0,0,0,0])},"),
         ("if e.is::<Interrupted>()=>assert_eq!(mode,2),",
          "if e.is::<Interrupted>()=>{assert_eq!(mode,2);emit([21,2,0,0,0,0])},"),
+        # The stress harness avoids rescanning the entire log on every
+        # reload. This flag summarizes exactly the original done predicate.
+        ("fn emit(row:[u32;6]) { ENV.with(|e| e.borrow_mut().rows.push(row)); }",
+         """thread_local! { static DONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+fn emit(row:[u32;6]) {
+    if matches!(row[0],0|1) && row[1]==0 || row[0]==3 && row[3]==0 {
+        DONE.with(|v|v.set(true));
+    }
+    ENV.with(|e| e.borrow_mut().rows.push(row));
+}"""),
+        ("let done=ENV.with(|e|e.borrow().rows.iter().any(|r|matches!(r[0],0|1) && r[1]==0 || r[0]==3 && r[3]==0));",
+         "let done=DONE.with(|v|v.get());"),
+        ("let mut lock=OnceLock", "DONE.with(|v|v.set(false)); let mut lock=OnceLock"),
         ("digits:[u32;5]", "digits:Vec<u32>"),
         ("observe([a,b,c,d,e]", "observe(vec![a,b,c,d,e]"),
         ("fn main() {", """fn main() {
