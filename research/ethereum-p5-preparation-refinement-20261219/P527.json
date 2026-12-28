@@ -1,0 +1,35 @@
+{
+  "base": "4601a72b640d55f7ba8d1a6d3f45baced152787f",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "sources": {
+    ".github/workflows/ethereum-p527-publication.yml": "3967497334687d2f2a731b3d9cd978caceecf19b",
+    "research/ethereum-p5-preparation-refinement-20261219/Publication527.lean": "1a750d99002c091e45e3269ba01e360c23d1680b",
+    "research/ethereum-p5-preparation-refinement-20261219/Cases527.lean": "5564bb53f8424d445c66de67d4db275bcca4440e",
+    ".github/workflows/ethereum-p527-entry.yml": "509346b2ba8f7322d71ffddd02ab456cda591e4e",
+    "research/ethereum-p5-preparation-refinement-20261219/Entry527.lean": "259fa4e2c8b1ce2ad960dbd735fab5f81f52b624",
+    "research/ethereum-p5-preparation-refinement-20261219/queue527.rs": "50477e8c848b237d720f0ba0e1e4b9f156db08cf",
+    "research/ethereum-p5-preparation-refinement-20261219/observe527.py": "7f851f86b6141674ea357539f0ccd234a5c2b480",
+    "research/ethereum-p5-preparation-refinement-20261219/Claim527Proof.lean": "4e19dc57b5e20f896fb64f22a789622243bd42ee"
+  },
+  "runs": [
+    {
+      "workflow": "https://github.com/fraware/lean-project-evidence/actions/runs/52250809264",
+      "commit": "1f4303826a093e267a9cf03351da5bdb6ccec326",
+      "id": 18030304690,
+      "sha": "41cf929b21de756272943642be63ea22b1006fc5ac0e51c7dbf04775a159f2fc",
+      "expires": "2027-03-28T07:47:31Z",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52250809264/artifacts/18030304690"
+    },
+    {
+      "workflow": "https://github.com/fraware/lean-project-evidence/actions/runs/52250044375",
+      "commit": "339a779b6a3af7afe192ae6824f58e6dc148c23d",
+      "id": 18032355978,
+      "sha": "733899a9ce323fef56264ac2744185822c5fa5ed7ab33ff8dc7dd5a42e6a2c4d",
+      "expires": "2027-03-28T07:42:07Z",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52250044375/artifacts/18032355978"
+    }
+  ],
+  "payload_sha256": "d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+  "distinct_theorems": 22,
+  "offline_mutations_rejected": 14
+}
