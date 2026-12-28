@@ -1,0 +1,69 @@
+name: Lean Ethereum P5.33 replay
+on:
+  push:
+    branches: [research/ethereum-p533-refinement-20261228]
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/replay533.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/input533.sha'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Image533.lean'
+      - '.github/workflows/ethereum-p533-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  wrapper:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install pinned Lean dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p532-native
+          run-id: 52275979393
+          github-token: ${{ github.token }}
+          path: capture
+      - run: |
+          set -euo pipefail
+          mkdir evidence
+          (cd capture && sha256sum -c "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/input533.sha")
+          cp research/ethereum-p5-preparation-refinement-20261219/Image533.lean research/ethereum-p5-preparation-refinement-20261219/Frame532.lean evidence/
+          cd upstream/formal/Proofs/lean_vm_asm
+          cp "$GITHUB_WORKSPACE"/evidence/*.lean .
+          lake build +Bridge.Elf.X64.Spec.Got
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Frame532.olean Frame532.lean
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Image533.olean Image533.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/Image533.log"
+          if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/Image533.log"; then exit 1; fi
+          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/replay533.py" "$GITHUB_WORKSPACE/capture" > Replay533.lean
+          cp Replay533.lean "$GITHUB_WORKSPACE/evidence/"
+          lake env lean -DwarningAsError=true --run Replay533.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/replay.log"
+          test "$(grep -c '^PASS 533 Kraken' "$GITHUB_WORKSPACE/evidence/replay.log")" = 2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: replay533
+          path: evidence/
