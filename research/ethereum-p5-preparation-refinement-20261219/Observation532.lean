@@ -40,12 +40,12 @@ theorem site {seen : Nat} {k : Kind} (h : allowed seen k) :
     guard seen (classify k) ∧
     (changes k = true → output k = result seen (classify k)) := by
   cases k with
-  | load => simp [classify,guard,changes]
+  | load => simp [classify,Translate529.guard,changes]
   | cas a b won =>
     cases won <;> by_cases q : b = a + 4 <;>
-      simp [allowed,classify,changes,output,result,guard,q] at * <;> grind
+      simp [allowed,classify,changes,output,result,Translate529.guard,q] at * <;> grind
   | swap b =>
-    by_cases q : b = 0 <;> simp [allowed,classify,changes,output,result,guard,q] at * <;> grind
+    by_cases q : b = 0 <;> simp [allowed,classify,changes,output,result,Translate529.guard,q] at * <;> grind
 
 @[simp] theorem modifying (k : Kind) : writes (classify k) = changes k := by
   cases k with
@@ -88,7 +88,7 @@ theorem seen (h : Laws a) {i : Nat} (hi : i ∈ a.ids) :
     have mem := h.read i hi w e
     have lookup : a.mo[a.mo.idxOf w]? = some w := by
       exact List.getElem?_eq_some_iff.mpr ⟨List.idxOf_lt_length_iff.mpr mem,
-        List.getElem_idxOf mem⟩
+        List.getElem_idxOf (List.idxOf_lt_length_iff.mpr mem)⟩
     simp [pos,index,value,model,lookup]
 
 theorem permitted (h : Laws a) : Permitted (model a) := by
@@ -98,7 +98,12 @@ theorem permitted (h : Laws a) : Permitted (model a) := by
   · intro id
     change id ∈ a.mo ↔ _
     rw [h.domain]
-    simp [model,occurrence]
+    constructor
+    · rintro ⟨mem,w⟩
+      exact ⟨occurrence a id,List.mem_map.mpr ⟨id,mem,rfl⟩,by simpa [occurrence] using w,rfl⟩
+    · rintro ⟨x,hx,w,rfl⟩
+      obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hx
+      exact ⟨hi,by simpa [occurrence] using w⟩
   · intro x hx w e
     obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hx
     exact h.read i hi w e
