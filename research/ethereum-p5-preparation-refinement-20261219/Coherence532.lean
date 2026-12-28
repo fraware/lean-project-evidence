@@ -47,12 +47,31 @@ structure Permitted (m : Model) : Prop where
 
 variable {m : Model}
 
+private theorem locate (l : List Nat) (i id : Nat) (nd : l.Nodup)
+    (e : l[i]? = some id) : l.idxOf id = i := by
+  induction l generalizing i with
+  | nil => simp at e
+  | cons a l ih =>
+    rw [List.nodup_cons] at nd
+    cases i with
+    | zero =>
+      simp at e
+      subst id
+      simp
+    | succ i =>
+      simp only [List.getElem?_cons_succ] at e
+      have ne : a ≠ id := by
+        intro eq
+        subst id
+        exact nd.1 (List.mem_of_getElem? e)
+      simp [List.idxOf_cons,ne,Ne.symm ne,ih i nd.2 e]
+
 theorem position (h : Permitted m) {x : Occ} (hx : x ∈ m.events)
     (w : writes x.op = true) : rankAfter (lower m x) = index m (some x.tag) := by
   have e := h.immediate x hx w
-  obtain ⟨lt,eq⟩ := List.getElem?_eq_some_iff.mp e
-  simp only [rankAfter,lower,w,↓reduceIte,index]
-  rw [← eq, List.idxOf_getElem h.mo]
+  have loc := locate _ _ _ h.mo e
+  change rankAfter (lower m x) = m.order.idxOf x.tag + 1
+  simp [rankAfter,lower,w,loc]
 
 theorem distinct (h : Permitted m) :
     (((m.events.map (lower m)).filter (fun a => writes a.op)).map rankAfter).Nodup := by
