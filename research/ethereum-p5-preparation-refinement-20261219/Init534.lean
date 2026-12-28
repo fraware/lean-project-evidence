@@ -32,7 +32,7 @@ theorem batch (s : Memory) (c : Cells) (i : Nat) (tail : List Effect)
       have eq : (change s k c).cells k = c := by simp [change]
       have hp : (change s k c).heap = s.heap := rfl
       simp only [advance,hp,live,len,free,eq,show 8*(i+1) ≤ n by omega,
-        and_self,if_true,overwrite]
+        and_self,ite_true,overwrite]
     rw [stores,List.cons_append,run,step,Option.bind_some,fill]
     exact ih _ _ (by omega)
 
