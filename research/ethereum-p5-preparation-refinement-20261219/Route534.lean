@@ -58,6 +58,54 @@ theorem execution : Claim := by
       exact (matchU.sameOutside wf a (fun w => outside (safe a w))).trans
         ((anchor a outside).trans (same a outside))
 
+-- Independent segments compose even when they have different writable
+-- regions. The ambient region only needs to contain each local footprint.
+def Bind : Prop := ∀ [Host] {small big : Region} {mid post : MachineState → Prop}
+    {st : MachineState}, (∀ a, small a → big a) → Route small mid st →
+    (∀ u, mid u → Route big post u) → Route big post st
+
+theorem bindRoute : Bind := by
+  intro host small big mid post st sub route tail
+  induction route with
+  | stop done => exact tail _ done
+  | block member hi placed wf hm anchor ret _ ih =>
+    refine .block ?_ hi placed wf hm ?_ ret ih
+    · rcases member with ⟨mem,h⟩ | ⟨mem,h⟩ | ⟨mem,h⟩ | ⟨mem,h⟩
+      · exact .inl ⟨mem,fun a p => sub a (h a p)⟩
+      · exact .inr (.inl ⟨mem,fun a p => sub a (h a p)⟩)
+      · exact .inr (.inr (.inl ⟨mem,fun a p => sub a (h a p)⟩))
+      · exact .inr (.inr (.inr ⟨mem,fun a p => sub a (h a p)⟩))
+    · exact fun a h => anchor a (fun p => h (sub a p))
+
+def Ranked : Prop := ∀ [Host] {r : Region} {post : MachineState → Prop}
+    (inv : Nat → MachineState → Prop),
+    (∀ n st, inv n st → Route r (fun u => post u ∨ ∃ j < n, inv j u) st) →
+    ∀ n st, inv n st → Route r post st
+
+theorem iterate : Ranked := by
+  intro host r post inv body n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro st start
+    refine bindRoute (fun _ p => p) (body n st start) ?_
+    intro u exit
+    rcases exit with done | ⟨j,lt,next⟩
+    · exact .stop done
+    · exact ih j lt u next
+
+def LoopClaim : Prop := ∀ [Host] {r : Region} {post : MachineState → Prop}
+    (inv : Nat → MachineState → Prop),
+    (∀ n st, inv n st → Route r (fun u => post u ∨ ∃ j < n, inv j u) st) →
+    ∀ n (st : MachineState), inv n st →
+    Eventually (step1 Host.exe) (fun u => post u ∧ SameOutside st.data.dmem u.data.dmem r) st
+
+theorem loopExecution : LoopClaim := by
+  intro host r post inv body n st start
+  exact execution (iterate inv body n st start) (fun _ _ => rfl)
+
+#print axioms bindRoute
+#print axioms iterate
+#print axioms loopExecution
 #print axioms bounded
 #print axioms execution
 end NativeRustcX64.Sym.Route534
