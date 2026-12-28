@@ -110,10 +110,10 @@ theorem allMerges {l r z : List Obs} (h : Merge l r z) :
   induction h with
   | nil => simp [shuffles]
   | @left a l r z _ ih =>
-    rw [List.length_cons,Nat.succ_add,shuffles]
+    rw [List.length_cons,Nat.succ_add,shuffles.eq_def]
     exact List.mem_append.mpr (.inl (List.mem_map.mpr ⟨z,ih,rfl⟩))
   | @right a l r z _ ih =>
-    rw [List.length_cons,Nat.add_succ,shuffles]
+    rw [List.length_cons,Nat.add_succ,shuffles.eq_def]
     exact List.mem_append.mpr (.inr (List.mem_map.mpr ⟨z,ih,rfl⟩))
 
 theorem onlyMerges {l r z : List Obs} {n : Nat} (h : z ∈ shuffles n l r) :
@@ -124,7 +124,7 @@ theorem onlyMerges {l r z : List Obs} {n : Nat} (h : z ∈ shuffles n l r) :
     subst z
     exact .nil
   | succ n ih =>
-    rw [shuffles] at h
+    rw [shuffles.eq_def] at h
     rcases List.mem_append.mp h with left | right
     · cases l with
       | nil => contradiction
