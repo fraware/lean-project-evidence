@@ -52,9 +52,9 @@ theorem step (h : run p n = true) (lt : i < n) : enabled p i :=
 
 theorem extend (p : Schedule) (le : i ≤ n) :
     ∃ tail, history p n = history p i ++ tail := by
-  induction n, le using Nat.le_induction with
-  | base => exact ⟨[],by simp⟩
-  | succ k _ ih =>
+  induction le with
+  | refl => exact ⟨[],by simp⟩
+  | @step k _ ih =>
     obtain ⟨tail,e⟩ := ih
     have eq : history p (k+1) = history p k ++ [k].filter (modifying p) := by
       rw [history,List.range_succ,List.filter_append]; rfl
@@ -105,11 +105,11 @@ theorem rank (h : run p n = true) (lt : i < n) :
 
 theorem monotone (h : run p n = true) (le : i ≤ j) (hj : j ≤ n) (t : Nat) :
     view p i t ≤ view p j t := by
-  induction j, le using Nat.le_induction with
-  | base => exact Nat.le_refl _
-  | succ k _ ih =>
+  induction le with
+  | refl => exact Nat.le_refl _
+  | @step k _ ih =>
     have prev := ih (by omega)
-    rw [view p (k+1)]
+    rw [view.eq_2]
     split
     · next eq =>
       subst t
@@ -120,7 +120,7 @@ theorem monotone (h : run p n = true) (le : i ≤ j) (hj : j ≤ n) (t : Nat) :
 theorem ordered (h : run p n = true) (lt : i < j) (hj : j < n)
     (tid : (p i).tid = (p j).tid) : after p i ≤ (p j).choice := by
   have v := monotone h lt (Nat.le_of_lt hj) (p j).tid
-  rw [view p (i+1),ite_eq_left tid] at v
+  rw [view.eq_2,ite_eq_left tid] at v
   exact Nat.le_trans v (step h hj).1
 
 theorem laws (h : run p n = true) : Laws (project p n) := by
@@ -164,7 +164,7 @@ theorem laws (h : run p n = true) : Laws (project p n) := by
     simpa [after,mod] using ordered h lt hb same
 
 theorem graph (h : run p n = true) :
-    let m := Coherence532.model (project p n)
+    let m := Observation532.model (project p n)
     Visibility528.Execution ((m.events.map (Coherence532.lower m)).map
       (Translate529.emit (Coherence532.value m))) := Observation532.graph (laws h)
 
