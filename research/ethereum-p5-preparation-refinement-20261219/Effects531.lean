@@ -72,7 +72,7 @@ theorem single {a : Access} {s t : State} {x : Op}
     simp only [tick] at ok
     by_cases keep : e.2 = (if a.reader then 2 else 4)
     · simp [keep] at ok
-    · rw [if_neg keep] at ok
+    · rw [ite_eq_right keep] at ok
       cases st : step s.life e with
       | none => simp [st] at ok
       | some z =>
@@ -100,6 +100,7 @@ theorem throughout {a : Access} {s t : State} (xs ys : List Op)
     ∃ z, execute a s xs = some z ∧ Frame a s z ∧ execute a z ys = some t := by
   have splitRun : ∀ u, execute a u (xs ++ ys) =
       (execute a u xs).bind (fun v => execute a v ys) := by
+    clear ok
     induction xs with
     | nil => intro u; rfl
     | cons x xs ih =>
