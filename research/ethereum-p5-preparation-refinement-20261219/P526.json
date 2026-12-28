@@ -1,0 +1,54 @@
+{
+  "code": "94479a51b0db9c7827cccf863fd460a7c6b5ec72",
+  "base": "fc2e955158cef9569576fbb50d9c48576bd86d6b",
+  "upstream": "398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "sources": {
+    ".github/workflows/ethereum-p526-places.yml": "f3dad8cd7866844ceb7588b52c04ce451499aa8a",
+    "research/ethereum-p5-preparation-refinement-20261219/vector526.rs": "2bfb5fc550effee57d05e0ec55af67140093c71d",
+    ".github/workflows/ethereum-p526-entry.yml": "43a50edcb71d28f61e511e314981131abd05d7ba",
+    "research/ethereum-p5-preparation-refinement-20261219/Slot526.lean": "78ef1701669f76ecc27df8e8bc5f2caa7a819d39",
+    "research/ethereum-p5-preparation-refinement-20261219/Entry526.lean": "00942beaacba0ca12344536a05ae369225e1a4a3",
+    "research/ethereum-p5-preparation-refinement-20261219/Places526.lean": "c06550464c5387806e3bfd30332a56553c95b7a2",
+    "research/ethereum-p5-preparation-refinement-20261219/capture526.py": "9006699f4626c11ad5aa16157ec999d7028d3e04",
+    "research/ethereum-p5-preparation-refinement-20261219/Lifetime526.lean": "10ca295772bdd97376150a797b54a3d3ddcb3002"
+  },
+  "runs": [
+    {
+      "workflow": "https://github.com/fraware/lean-project-evidence/actions/runs/52247457093",
+      "id": 18030157535,
+      "sha": "5dc1588a8a1a93eb992629306651071b82ce479fc608435aed5f4ac75f6fa82c",
+      "expires": "2027-03-28T07:24:08Z",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52247457093/artifacts/18030157535"
+    },
+    {
+      "workflow": "https://github.com/fraware/lean-project-evidence/actions/runs/52247457114",
+      "id": 18029219976,
+      "sha": "952a0c4c68e7c83b6535bbd90ea6d83618a99fc12715c83d8f4b9133be882806",
+      "expires": "2027-03-28T07:24:08Z",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52247457114/artifacts/18029219976"
+    }
+  ],
+  "repeat": {
+    "id": 18030752764,
+    "sha": "1b3f13342f7cfe7b213adddcafd24f93ebcc667b0efe2c1eb820dc336eac1932",
+    "expires": "2027-03-28T07:22:44Z",
+    "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52247258240/artifacts/18030752764"
+  },
+  "guest": {
+    "id": 17312567177,
+    "sha": "2a4623fb6cc0c5521fb7f9f432f77bf50339756689029dd535ebfce127561e6b"
+  },
+  "capture": {
+    "id": 17324757802,
+    "sha": "28e8b81c28424c9b934c817e71770e12fa2ed3c43ef9be0ac9708f0f818c26d7"
+  },
+  "offline": [
+    "'P526.entryFromSlot' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P526.entryFromSlice' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "00942beaacba0ca12344536a05ae369225e1a4a3",
+    "PASS canonical bytes, all six interval pairs, capacity monotonicity",
+    "PASS fast 14 full generic bodies, seven vector sizes",
+    "PASS debug 14 full generic bodies, seven vector sizes",
+    "PASS identical 211 block definitions, slot and place sources, 19 axiom records"
+  ]
+}
