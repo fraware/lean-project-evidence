@@ -1,0 +1,41 @@
+name: Lean Ethereum P5.28 capture
+on:
+  push:
+    branches:
+      - research/ethereum-p528-correspondence-20261227
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/Capture528.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/*528.py'
+      - '.github/workflows/ethereum-p528-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Replay the fixed native archive and regenerate both certificates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/fraware/lean-project-evidence/actions/artifacts/18032232759/zip > native.zip
+          echo '3c18aedaf0d78a078beb00e720cfab558a6d00ffea86d32f00276c42068a4c14  native.zip' | sha256sum -c
+          unzip -q native.zip -d capture
+          p="$PWD/research/ethereum-p5-preparation-refinement-20261219/"
+          cd capture
+          python3 "$p/review528.py"
+          cmp replay528.json "$p/replay528.json"
+          python3 "$p/certificate528.py" > Capture528.lean
+          cmp Capture528.lean "$p/Capture528.lean"
+      - name: Check concrete headers, load results and address ranges
+        run: |
+          set -euo pipefail
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          "$HOME/.elan/bin/lean" -DwarningAsError=true Capture528.lean | tee capture.log
+          if grep -F sorryAx capture.log; then exit 1; fi
