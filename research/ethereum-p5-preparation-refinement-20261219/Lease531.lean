@@ -62,7 +62,7 @@ theorem retain {s t : Life} {e : Event} {k : Key} {reader : Bool}
     obtain ⟨rfl,h⟩ := h
     simp only [step] at ok
     split at ok
-    · split at ok <;> cases reader <;> simp_all [held]
+    · split at ok <;> cases reader <;> simp_all [held] <;> subst t <;> exact ⟨rfl,rfl⟩
     · contradiction
 
 theorem continuous {es : List Event} {s t : Life} {k : Key} {reader : Bool}
