@@ -1,0 +1,41 @@
+name: Lean Ethereum P5.31 upstream inventory
+on:
+  push:
+    branches:
+      - research/ethereum-p531-execution-20261228
+    paths:
+      - '.github/workflows/ethereum-p531-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  entry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - run: |
+          cd upstream
+          git ls-files '*.lean' > ../paths.txt
+          git grep -n -E 'EntryPre|__leanvm_proved_vm_verify' -- '*.lean' > ../entries.txt
+          git grep -l 'EntryPre' -- '*.lean' | tar -czf ../entries.tar.gz -T -
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inventory531
+          path: |
+            paths.txt
+            entries.txt
+            entries.tar.gz
