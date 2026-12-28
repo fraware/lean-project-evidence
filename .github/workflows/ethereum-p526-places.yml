@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - research/ethereum-p526-places-20261227
+    paths-ignore:
+      - 'research/ethereum-p5-preparation-refinement-20261219/Entry526.lean'
   workflow_dispatch:
 permissions:
   contents: read

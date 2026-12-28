@@ -7,7 +7,7 @@ open P510 P511 P511.Futex P512 P513 P514 P515 P516 P517 P518
 -- The buffer consumed by entry is obtained from the modeled slot.
 -- The address association and the machine layout are explicit premises.
 theorem entryFromSlot {k : Key} {p : Place} {s : Storage Buffer}
-    {b out : Buffer} {c : Call} {xs : Writes} {r : Observation}
+    {b out : Buffer} {c : Call} {xs : Writes} {r : P518.Observation}
     {M : Type} {g : Guest} {ops : Ops M} {events : List Rmw}
     (m : Mem 64) (source : publish k p b = some (s,out))
     (objectAt : k.allocation = b.objectAddr.toNat)
@@ -31,7 +31,7 @@ theorem entryFromSlot {k : Key} {p : Place} {s : Storage Buffer}
 -- Specialize the returned slot loan to the actual Buffer type.
 -- The write path is computed in the two pinned place slices.
 theorem entryFromSlice (d : Bool) {k : Key} {b : Buffer}
-    {c : Call} {xs : Writes} {r : Observation}
+    {c : Call} {xs : Writes} {r : P518.Observation}
     {M : Type} {g : Guest} {ops : Ops M} {events : List Rmw}
     (m : Mem 64) (objectAt : k.allocation = b.objectAddr.toNat)
     (hl : Layout g b) (hw : b.words = P511.prepare ops g.code)
@@ -47,7 +47,7 @@ theorem entryFromSlice (d : Bool) {k : Key} {b : Buffer}
   have source := delivered d k b
   refine ⟨heldSlot k b,b,source,rfl,?_⟩
   unfold fromSlice at source
-  rw [success] at source
+  rw [P526.success] at source
   have e : instantiate k (P526.slot root) = P526.slot k := by simp [P526.slot,instantiate]
   have pub : publish k (P526.slot k) b = some (heldSlot k b,b) := by
     rw [← e]
