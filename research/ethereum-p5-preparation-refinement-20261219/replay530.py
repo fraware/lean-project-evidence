@@ -87,8 +87,7 @@ theorem linked : ∃ s, select request = some s ∧ Linked s request ∧
 theorem controls :
     (select {{request with fromId := 5}}).isSome = false ∧
     (select {{request with throughReturn := [.clear 0]}}).isSome = false ∧
-    (select {{request with beforeUse := request.beforeUse.set 5
-      (.finish 8 5 ⟨1,{base},{size},{cap}⟩)}}).isSome = false := by decide +kernel
+    (select {{request with beforeUse := request.beforeUse.set 5 (.finish 8 5 ⟨1,{base},{size},{cap}⟩)}}).isSome = false := by decide +kernel
 
 #print axioms rows
 #print axioms accepted
