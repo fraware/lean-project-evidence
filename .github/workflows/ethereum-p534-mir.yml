@@ -1,0 +1,46 @@
+name: Lean Ethereum P5.34 mir
+on:
+  push:
+    branches:
+      - research/ethereum-p534-platform-20261228
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/Chain533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Mir534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Owner533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Operational533.lean'
+      - '.github/workflows/ethereum-p534-mir.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p531-machine
+          run-id: 52265738923
+          github-token: ${{ github.token }}
+          path: capture
+      - run: |
+          set -euo pipefail
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          cp "$GITHUB_WORKSPACE/capture/Bound525.lean" .
+          echo '5697aa4a2d3726e0be0a061df216fad52136ccba701cb4f41f93f3e283a2ee39  Bound525.lean' | sha256sum -c -
+          mkdir evidence
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH="$PWD"
+          for n in Graph521 Visibility528 Translate529 Ledger529 Machine530 Session530 Origin530 Sources531 Coherence532 Observation532 Operational533 Owner533 Chain533 Bound525 Mir534; do
+            lean -DwarningAsError=true -o "$n.olean" "$n.lean" | tee "evidence/$n.log"
+            if grep -F sorryAx "evidence/$n.log"; then exit 1; fi
+          done
+          cp Graph521.lean Visibility528.lean Translate529.lean Ledger529.lean Machine530.lean Session530.lean Origin530.lean Sources531.lean Coherence532.lean Observation532.lean Operational533.lean Owner533.lean Chain533.lean Bound525.lean Mir534.lean evidence/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mir534
+          path: research/ethereum-p5-preparation-refinement-20261219/evidence/
