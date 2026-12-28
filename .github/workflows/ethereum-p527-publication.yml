@@ -1,0 +1,40 @@
+name: Lean Ethereum P5.27 publication
+on:
+  push:
+    branches:
+      - research/ethereum-p527-publication-20261227
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          mkdir evidence
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH="$PWD"
+          python3 - <<'PY'
+          from pathlib import Path
+          r = Path('Retry520.lean').read_text()
+          c = Path('Caller520.lean').read_text()
+          t = Path('Thread522.lean').read_text()
+          Path("Caller522.lean").write_text("""import Graph521
+          def rules520 : List (List Nat) := [[0, 0, 0, 1, 0], [0, 1, 0, 1, 0], [0, 2, 0, 1, 0], [0, 3, 0, 1, 0], [0, 5, 0, 1, 0], [1, 1, 5, 0, 1], [1, 2, 1, 1, 1], [1, 3, 1, 1, 1], [2, 1, 5, 0, 1], [2, 2, 1, 1, 1], [2, 3, 1, 1, 1], [3, 1, 0, 2, 0], [3, 1, 2, 2, 0], [3, 5, 0, 2, 0], [3, 5, 2, 2, 0], [7, 1, 2, 2, 0], [7, 5, 2, 2, 0]]
+          namespace P520
+          """ + r[r.index("structure Row"):r.index("def update")] + r[r.index("def allows"):r.index("def guardOK")] + c[c.index("inductive Phase"):c.index("theorem image")] + "end P520\n" + t.split("import Graph521\n")[1])
+          PY
+          for n in Graph521 Caller522 Publication527; do
+            cp "$n.lean" evidence/
+            lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p527-publication
+          path: research/ethereum-p5-preparation-refinement-20261219/evidence/
