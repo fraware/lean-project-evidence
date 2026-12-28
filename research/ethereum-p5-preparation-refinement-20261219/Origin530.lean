@@ -13,7 +13,7 @@ theorem swapOnly {s : State} {t n : Nat} {p : Primitive}
     · contradiction
     split at h
     · next eq => rw [eq]
-    split at h <;> contradiction
+    split at h <;> simp at h
   | cas expected desired won id =>
     cases eq : resolve s id with
     | none => simp [decode,eq] at h
@@ -28,7 +28,8 @@ theorem tickSource {s z : State} {i t : Nat} {p : Primitive} {a : Action}
   | none => simp [tick,eq] at step
   | some pair =>
     obtain ⟨n,op⟩ := pair
-    simp only [tick,eq,Option.bind_some] at step
+    have reduce (f : Nat × Op → Option State) : (some (n,op) >>= f) = f (n,op) := rfl
+    simp only [tick,eq,reduce] at step
     repeat first | contradiction | split at step
     all_goals
       have ez := Option.some.inj step
