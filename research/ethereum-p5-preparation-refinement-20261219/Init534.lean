@@ -48,13 +48,54 @@ theorem refineInit (s : Memory) (p n id : Nat) (xs : List UInt64)
     cases b : tick h (.borrow s.heap.ledger.next p n id) <;>
       simp [start,a,fit,b,run,advance,change]
 
-theorem readBack {es : List Effect} (fit : 8*xs.length ≤ n)
+theorem overflow (s : Memory) (i : Nat) (tail : List Effect)
+    (len : s.heap.extent k = n) (nonempty : xs ≠ []) (large : n < 8*(i+xs.length)) :
+    run s (stores k p i xs ++ tail) = none := by
+  induction xs generalizing s i with
+  | nil => contradiction
+  | cons v vs ih =>
+    simp only [List.length_cons] at large
+    rw [stores,List.cons_append,run]
+    simp only [advance]
+    split
+    · rename_i good
+      have bound := good.2.2
+      have rest : vs ≠ [] := by
+        intro empty
+        rw [empty,List.length_nil] at large
+        omega
+      exact ih _ _ len rest (by omega)
+    · rfl
+
+-- Equality includes excess lengths. A successful scalar initialization
+-- itself entails the capacity bound.
+theorem exactInit (s : Memory) (p n id : Nat) (xs : List UInt64) :
+    run s (init s.heap.ledger.next p n id xs) = start s p n id xs := by
+  by_cases fit : 8*xs.length ≤ n
+  · exact refineInit s p n id xs fit
+  cases a : tick s.heap (.alloc p n) with
+  | none => simp [init,run,advance,a,start]
+  | some h =>
+    have len := (create a).2.2.1
+    have ne : xs ≠ [] := by intro e; simp [e] at fit
+    simp only [init,run,advance,a,Option.map_some,Option.bind_some]
+    rw [overflow _ 0 _ len ne (by omega)]
+    simp [start,a,fit]
+
+theorem capacity (created : run s (init s.heap.ledger.next p n id xs) = some u) :
+    8*xs.length ≤ n := by
+  rw [exactInit] at created
+  apply Classical.byContradiction
+  intro tooBig
+  cases a : tick s.heap (.alloc p n) <;> simp [start,a,tooBig] at created
+
+theorem readBack {es : List Effect}
     (created : run s (init s.heap.ledger.next p n id xs) = some u)
     (ok : run u es = some t) (keep : Effect.life (.finish s.heap.ledger.next id) ∉ es)
     (i : Nat) (within : 8*(i+1) ≤ n) :
     let k := s.heap.ledger.next
     fetch t (withAddr ⟨k,p⟩ (p+8*i)) k p n id i = xs[i]? := by
-  rw [refineInit _ _ _ _ _ fit] at created
+  rw [exactInit] at created
   exact transport created ok keep i within
 
 def blank : Memory := ⟨empty,fun _ _ => some 99⟩
@@ -70,6 +111,8 @@ theorem controls :
 
 #print axioms batch
 #print axioms refineInit
+#print axioms exactInit
+#print axioms capacity
 #print axioms readBack
 #print axioms controls
 end Init534
