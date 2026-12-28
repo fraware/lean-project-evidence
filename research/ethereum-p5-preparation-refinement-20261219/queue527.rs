@@ -26,6 +26,13 @@ fn descriptor(v: &Vec<u64>) -> Descriptor {
     }
 }
 
+// Only compare addresses while both owning vectors are live. The tick
+// denotes the slot-write occurrence, not an allocator's generation.
+fn authorize(value: &Vec<u64>, tick: usize, recorded: (usize, Descriptor)) -> Option<&[u64]> {
+    if (tick, descriptor(value)) != recorded { return None; }
+    Some(value.as_slice())
+}
+
 struct History {
     last: u64,
     rows: Vec<[u64; 9]>,
@@ -125,14 +132,20 @@ fn main() {
             word.note(6);
             let value = lock.get_or_try_init::<_, ()>(|| panic!("second writer")).unwrap();
             let observed = descriptor(value);
-            let (_tick, published) = HISTORY.lock().unwrap().payload.unwrap();
+            let recorded = HISTORY.lock().unwrap().payload.unwrap();
+            let (tick, published) = recorded;
             assert_eq!(observed, published);
             assert_eq!(observed.base, original);
             assert_eq!(value, &copy);
             assert_ne!(observed.base, copy.as_ptr().addr());
             let alternate = Descriptor { base: copy.as_ptr().addr(), ..observed };
-            assert_ne!(alternate, published);
-            assert!(value.iter().flat_map(|x| x.to_le_bytes()).eq(bytes.iter().copied()));
+            assert!(authorize(&copy, tick, recorded).is_none());
+            assert!(authorize(value, tick + 1, recorded).is_none());
+            assert!(authorize(value, tick, (tick, alternate)).is_none());
+            let slice = authorize(value, tick, recorded).unwrap();
+            assert_eq!(slice.as_ptr().addr(), published.base);
+            assert_eq!(slice.len(), published.len);
+            assert!(slice.iter().flat_map(|x| x.to_le_bytes()).eq(bytes.iter().copied()));
             word.note(5);
             observed
         });

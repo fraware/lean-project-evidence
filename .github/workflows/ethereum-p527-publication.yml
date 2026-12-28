@@ -60,7 +60,7 @@ jobs:
           namespace P516
           """ + a[a.index("structure Rmw"):a.index("inductive Chain")] + "end P516\nnamespace P518\nopen P516\n" + o[o.index("def current"):o.index("-- Projection")] + p[p.index("def thread"):p.index("def predecessor")] + p[p.index("def runThread"):p.index("def LocalOK")] + "end P518\nnamespace P520\nopen P516\n" + r[r.index("structure Row"):r.index("def ids")] + r[r.index("def allows"):r.index("def guardOK")] + c[c.index("inductive Phase"):c.index("theorem image")] + "end P520\n" + t.split("import Graph521\n")[1] + "\nnamespace P522\nopen P516 P518 P520\n" + q[q.index("def ordered"):q.index("theorem orderSound")] + "end P522\n")
           PY
-          for n in Graph521 Caller522 Publication527 Cases527 Captured527; do
+          for n in Graph521 Caller522 Publication527 Cases527 Captured527 Claim527Proof; do
             cp "$n.lean" evidence/
             lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
           done
