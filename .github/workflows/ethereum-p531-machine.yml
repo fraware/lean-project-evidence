@@ -675,6 +675,13 @@ jobs:
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           lake env lean -DautoImplicit=false -DwarningAsError=true -o Execution531.olean Execution531.lean 2>&1 | tee "$ev/Execution531.log"
           if grep -F sorryAx "$ev/Execution531.log"; then exit 1; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p531-statement
+          path: |
+            evidence/Execution531.*
+            evidence/Staged530.*
+            evidence/Root531.lean
       - name: Build pinned VM proofs and check direct application
         if: success()
         run: |
