@@ -32,14 +32,14 @@ theorem completed {p : Schedule} {n i : Nat} (ok : legal p n = true) (lt : i < n
     have before := Nat.lt_trans earlier lt
     have siteOk := (step raw before).2.2.2
     have rel : (p r).kind = .swap 0 := by
-      unfold modifying at modified
+      unfold Operational533.modifying at modified
       cases k : (p r).kind <;> simp [k,allowed,changes,output] at modified siteOk seen ⊢ <;> grind
     have release : classify (p r).kind = .publish := by rw [rel]; rfl
     obtain ⟨c,prior,held,same,claim⟩ := sameThread ok before (.inr release)
     have edge : rf (ev p n r) (ev p n i) := by
       apply (exactRF admissible (member before) (member lt)).mpr
       exact ⟨by change Translate529.writes (classify (p r).kind) = true; rw [release]; rfl,eq⟩
-    refine ⟨c,r,prior,earlier,held,same,claim,rel,eq,edge,?_,?_⟩
+    refine ⟨c,r,prior,earlier,held,same,claim,rel,rfl,edge,?_,?_⟩
     · refine ⟨edge.1,?_,?_,Nat.le_of_eq edge.2.1⟩
       · change Translate529.giveOrder (classify (p r).kind) = true
         rw [release]; rfl
