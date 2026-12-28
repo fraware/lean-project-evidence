@@ -102,6 +102,8 @@ def replay (layout : X64ElfLayout) (bias : Nat) (args : NativeVm.Entry.Areas × 
     let inst := Host534.readyHost shifted h
     let names := @instLabelsOfHost inst
     unless (@Labels.label names "leanvm_verify") == st.pc &&
+        (@Labels.label names "memcpy") == Int64.ofNat (bias+0x246c80) &&
+        (@Labels.label names "memset") == Int64.ofNat (bias+0x246ce0) &&
         (@Labels.gotSlot names "memcpy") == Int64.ofBitVec second &&
         (@Labels.gotSlot names "memset") == Int64.ofBitVec first do
       throw (IO.userError "runtime label or GOT mismatch")
@@ -125,7 +127,12 @@ def replay (layout : X64ElfLayout) (bias : Nat) (args : NativeVm.Entry.Areas × 
 
 def main : IO Unit := do
   let elf ← IO.FS.readBinFile "observed529.so"
-  let layout ← match checkLinkedElfX64 vmX64ElfSpec elf [] with
+  match checkLinkedElfX64 vmX64ElfSpec elf [] with
+  | .error msg =>
+    if !msg.contains "GOT slot" then throw (IO.userError msg)
+    IO.println s!"PASS 534 unhinted rejection {msg}"
+  | .ok _ => throw (IO.userError "unexpected unhinted success")
+  let layout ← match checkLinkedElfX64 vmX64ElfSpec elf Host534.hints with
     | .error msg => throw (IO.userError msg)
     | .ok l => pure l
   replay layout bias0 args0 0 regs0 pc0 parts0 check0

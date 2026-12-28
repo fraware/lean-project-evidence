@@ -17,8 +17,13 @@ def relocate (l : X64ElfLayout) (bias : Nat) : X64ElfLayout where
 @[instance_reducible] def readyHost (l : X64ElfLayout) (ok : l.structuralOk vmX64ElfSpec = true) :=
   mkX64Host vmX64ElfSpec l ok
 
+-- The bindings use __leanvm_proved_vm_* symbols in an ELF that also
+-- contains unrelated unprefixed memcpy and memset implementations.
+def hints : List (String × Nat) :=
+  [("leanvm_verify",0x246bd0),("memcpy",0x246c80),("memset",0x246ce0)]
+
 theorem physical {elf : ByteArray} {l : X64ElfLayout} {bias : Nat}
-    (linked : checkLinkedElfX64 vmX64ElfSpec elf [] = .ok l)
+    (linked : checkLinkedElfX64 vmX64ElfSpec elf hints = .ok l)
     (placedLayout : (relocate l bias).structuralOk vmX64ElfSpec = true)
     {st : MachineState} {a : Areas} {b : Array UInt8} {w : Array UInt64}
     {pub : Vector UInt64 4}
