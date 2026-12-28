@@ -44,8 +44,8 @@ fn main() {
 }
 
 fn invoke(cached: &[u64], expected: &[u64]) {
-        let ptr = cached.as_ptr();
-        let len = cached.len();
+    let ptr = cached.as_ptr();
+    let len = cached.len();
     let proof = [4u8, 9, 7];
     let mut work = [0u64; 8];
     let public = [11, 12, 13, 14];
@@ -71,5 +71,5 @@ fn invoke(cached: &[u64], expected: &[u64]) {
     });
     assert_eq!(result, Some(1));
     assert_eq!(work[7], len as u64);
-    assert_eq!(cached, &expected);
+    assert_eq!(cached, expected);
 }
