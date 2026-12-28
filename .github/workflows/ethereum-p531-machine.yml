@@ -672,10 +672,11 @@ jobs:
           cp "$p/Execution531.lean" "$p/Root531.lean" .
           cp Execution531.lean Root531.lean "$ev/"
           lake build +Bridge.VmAsm.Statement.X64
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           lake env lean -DautoImplicit=false -DwarningAsError=true -o Execution531.olean Execution531.lean 2>&1 | tee "$ev/Execution531.log"
           if grep -F sorryAx "$ev/Execution531.log"; then exit 1; fi
       - name: Build pinned VM proofs and check direct application
-        if: always() && steps.statement.outcome != 'skipped'
+        if: success()
         run: |
           set -euo pipefail
           ev="$GITHUB_WORKSPACE/evidence"
@@ -684,6 +685,7 @@ jobs:
           export LEAN_NUM_THREADS=3
           lake build +VmAsm.X64 2>&1 | tee "$ev/build531.log"
           df -h .
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
           lake env lean -DautoImplicit=false -DwarningAsError=true Root531.lean 2>&1 | tee "$ev/Root531.log"
           if grep -F sorryAx "$ev/Root531.log"; then exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
