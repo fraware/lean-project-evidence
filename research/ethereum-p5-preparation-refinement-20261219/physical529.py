@@ -4,15 +4,20 @@ from observe510 import edit
 
 caller = Path("upstream/bindings/rust/src/aggregate.rs")
 at = "    let warm = PREPARED.get().is_some();"
-edit(caller, at, """
+edit(caller, at, "    proved_vm::marker529(&PREPARED);\n" + at)
+vm = Path("upstream/bindings/proved_vm/src/lib.rs")
+anchor = "pub fn trace528("
+edit(vm, anchor, """
+pub fn marker529<T>(cell: &T) {
     // This disposable image must run under the supplied debugger.
     // Present the actual static cell before any initialization or fast path.
     unsafe {
-        core::arch::asm!("int3", in("rdi") std::ptr::addr_of!(PREPARED),
-                         in("rsi") std::mem::size_of_val(&PREPARED),
+        core::arch::asm!("int3", in("rdi") std::ptr::from_ref(cell),
+                         in("rsi") std::mem::size_of_val(cell),
                          in("rdx") 0x529a11u64, options(nostack));
     }
-""" + at)
+}
+""" + anchor)
 
 observer = Path("observe.py")
 run = '    gdb.execute("run" if i == 0 else "continue", to_string=True)'
