@@ -42,7 +42,8 @@ jobs:
           done
           python3 generate525.py
           sed '1s/import Proof524/import Std/' Syntax525.lean > Bound525.tmp
-          { cat Bound525.tmp; echo 'namespace P525'; grep -E '^def (fast|debug)Block[0-9]+ : List Line' Bound525.lean; echo 'end P525'; } > Bound525.lean
+          { cat Bound525.tmp; echo 'namespace P525'; grep -E '^def (fast|debug)Block[0-9]+ : List Line' Bound525.lean; echo 'end P525'; } > Bound525.new
+          mv Bound525.new Bound525.lean
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           export LEAN_PATH="$PWD"
           for n in Slot526 Bound525 Places526; do
