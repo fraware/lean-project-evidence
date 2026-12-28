@@ -7,6 +7,7 @@ on:
       - 'research/ethereum-p5-preparation-refinement-20261219/Chain533.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Mir534.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Dispatch534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Resume534.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Owner533.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Operational533.lean'
       - '.github/workflows/ethereum-p534-mir.yml'
@@ -35,11 +36,11 @@ jobs:
           mkdir evidence
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH="$PWD"
-          for n in Graph521 Visibility528 Translate529 Ledger529 Machine530 Session530 Origin530 Sources531 Coherence532 Observation532 Operational533 Owner533 Chain533 Bound525 Mir534 Dispatch534; do
+          for n in Graph521 Visibility528 Translate529 Ledger529 Machine530 Session530 Origin530 Sources531 Coherence532 Observation532 Operational533 Owner533 Chain533 Bound525 Mir534 Dispatch534 Resume534; do
             lean -DwarningAsError=true -o "$n.olean" "$n.lean" | tee "evidence/$n.log"
             if grep -F sorryAx "evidence/$n.log"; then exit 1; fi
           done
-          cp Graph521.lean Visibility528.lean Translate529.lean Ledger529.lean Machine530.lean Session530.lean Origin530.lean Sources531.lean Coherence532.lean Observation532.lean Operational533.lean Owner533.lean Chain533.lean Bound525.lean Mir534.lean Dispatch534.lean evidence/
+          cp Graph521.lean Visibility528.lean Translate529.lean Ledger529.lean Machine530.lean Session530.lean Origin530.lean Sources531.lean Coherence532.lean Observation532.lean Operational533.lean Owner533.lean Chain533.lean Bound525.lean Mir534.lean Dispatch534.lean Resume534.lean evidence/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
