@@ -1,0 +1,175 @@
+{
+  "phase": "P5.30",
+  "base": "650dc2eb92dd31e1a114d39d8f383b71807f97be",
+  "upstream": "leanEthereum/leanVM@398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "scope": "Staged single-word operational model, prior native archive replay, separate Rust and interpreter tests",
+  "runs": {
+    "borrows": {
+      "id": 52257674993,
+      "sha": "c4820a1db625dbe4d5f78b33aae66403bb1e4bcf",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18034422164,
+        "sha": "4f11e93f1d9c1cf67cdd06b726a0cffe967777a1737656647dbabb8118df8090",
+        "expires": "2027-03-28T08:33:42Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52257674993/artifacts/18034422164"
+      },
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52257674993"
+    },
+    "machine": {
+      "id": 52257854418,
+      "sha": "ac3979a5998a9f98defa865b6d8d20771043ae2d",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18034702121,
+        "sha": "ff25effe16c03f5b054ad4be07a6ae182fe607347ec9326c9714d142d62bb1d9",
+        "expires": "2027-03-28T08:34:53Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52257854418/artifacts/18034702121"
+      },
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52257854418"
+    },
+    "session": {
+      "id": 52258057196,
+      "sha": "6dc4536619701abc9d721bbe896c4db8bc71efe5",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18034727258,
+        "sha": "7a332b2111201de80e034303189b774fa60e18f3f935f783ad1bbc8e1c7923dc",
+        "expires": "2027-03-28T08:36:10Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52258057196/artifacts/18034727258"
+      },
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52258057196"
+    },
+    "entry": {
+      "id": 52258278436,
+      "sha": "4c2cda8dee61f07fd195eb11ca663bff022dc405",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18034796940,
+        "sha": "2e809aa4c75b8d65b88d94cb535c1a07c15880bb57571ca3b4a4549bc10c3306",
+        "expires": "2027-03-28T08:37:39Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52258278436/artifacts/18034796940"
+      },
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52258278436"
+    },
+    "origin": {
+      "id": 52258735154,
+      "sha": "5b05aa4ce69f517acfcf027ad3bf0e04ef1c67c0",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18035575718,
+        "sha": "3173c26160e7df246034605ce7b2ed7249126ea527f9a9aea3c5d454da17c334",
+        "expires": "2027-03-28T08:40:40Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52258735154/artifacts/18035575718"
+      },
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52258735154"
+    },
+    "retry": {
+      "id": 52259005426,
+      "sha": "794d8ac4480693803bc3f2b69b08b8a623641359",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18036060400,
+        "sha": "557a68cd0b14b159556329f6af87ade1819ab93118630e94361263fe381a81c7",
+        "expires": "2027-03-28T08:42:28Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52259005426/artifacts/18036060400"
+      },
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52259005426"
+    },
+    "plan": {
+      "id": 52259215499,
+      "sha": "64b9a36dec27c05f31c08250ef8244dc8ef02b59",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18035880297,
+        "sha": "bd9acb43ed816c330d0080f55e0c99337c1058753732b966ffbf8ac8442ac312",
+        "expires": "2027-03-28T08:43:54Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52259215499/artifacts/18035880297"
+      },
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52259215499"
+    },
+    "staged": {
+      "id": 52259432786,
+      "sha": "a2ddde6c4bab5e873e2b6e7d5f685416866a9517",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18036285764,
+        "sha": "1987892378b5686307b4d742abe59793dceb2df2ac47186fea8b99cbafd6cb58",
+        "expires": "2027-03-28T08:45:19Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52259432786/artifacts/18036285764"
+      },
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52259432786"
+    },
+    "capture": {
+      "id": 52259662250,
+      "sha": "e8e941df944d06486e306f9e55610e5af11ee9d9",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52259662250"
+    }
+  },
+  "sourceObjects": {
+    ".github/workflows/ethereum-p530-borrow.yml": "5f9659a60ad66047db7fa51f52bb6f5558d6b3d7",
+    "research/ethereum-p5-preparation-refinement-20261219/borrow530.rs": "a640d44159b1ed62668b40c5b465cf033671458b",
+    "research/ethereum-p5-preparation-refinement-20261219/Machine530.lean": "4465b265029be97f2d08a678deb513435a5da699",
+    ".github/workflows/ethereum-p530-ledger.yml": "721564dab1178a681778bbe8fa075a649a1109e0",
+    ".github/workflows/ethereum-p530-session.yml": "53d36e81af1163b69678dc5cfc7e815feb9a0a8b",
+    "research/ethereum-p5-preparation-refinement-20261219/Session530.lean": "3bdd0a7d192323634365bb2303141caf904413eb",
+    ".github/workflows/ethereum-p530-entry.yml": "c5666c8de18475ad5429299827b21020556edb9f",
+    "research/ethereum-p5-preparation-refinement-20261219/Unified530.lean": "72106ce2e874a92c65751182d93b31b6502740f0",
+    ".github/workflows/ethereum-p530-origin.yml": "fef28262b0bf0d3340aefb4fab08a914290abf3e",
+    "research/ethereum-p5-preparation-refinement-20261219/Origin530.lean": "0515df6c33811cdf2cd7f1e36280d0168cf63e75",
+    "research/ethereum-p5-preparation-refinement-20261219/Replay530.lean": "ccd6e8a1aceb9370a062b3ab0d18db72403d351c",
+    "research/ethereum-p5-preparation-refinement-20261219/replay530.py": "f2c6d0d5504977970169c2f559202acff6eb04bf",
+    ".github/workflows/ethereum-p530-capture.yml": "3450c3df4222b8f438f1c71cf839768d69a24d58",
+    "research/ethereum-p5-preparation-refinement-20261219/queue530.py": "ccd231c482e6d53affe341f856237041b887fac2",
+    ".github/workflows/ethereum-p530-retry.yml": "856e13cd133bb14eaa9da7ad498454ee179c4918",
+    ".github/workflows/ethereum-p530-plan.yml": "9f74922194da6ce6f228c5e5c1474681a99f0f12",
+    "research/ethereum-p5-preparation-refinement-20261219/Plan530.lean": "abe1c88c7d9a00f20a7a4f897b4dbd3c00aa3fb0",
+    ".github/workflows/ethereum-p530-staged.yml": "1caea2588f34eb438548716cbfd4080ada9059ba",
+    "research/ethereum-p5-preparation-refinement-20261219/Staged530.lean": "771f2c0118f738ee7b69428873ae8ebf0a6ee07c",
+    "research/ethereum-p5-preparation-refinement-20261219/memory530.py": "b92f6b5e19fa126774d6e1973e7f92ad322a38f1",
+    "research/ethereum-p5-preparation-refinement-20261219/evidence530/fast.rows": "4e74aa14580f5103836db107a570981d096c83c9",
+    "research/ethereum-p5-preparation-refinement-20261219/evidence530/debug.rows": "1a197e1130ea8f1df4c55549dde41d7a98531f31",
+    "research/ethereum-p5-preparation-refinement-20261219/evidence530/Queue530.lean": "c4bce42d6a2a57238cf518c15377cd7afc8637ae"
+  },
+  "audit": {
+    "Machine530.advance": "'Machine530.advance' depends on axioms: [propext, Quot.sound]",
+    "Machine530.projection": "'Machine530.projection' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Machine530.controls": "'Machine530.controls' depends on axioms: [propext, Quot.sound]",
+    "Session530.sound": "'Session530.sound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Session530.examples": "'Session530.examples' depends on axioms: [propext, Quot.sound]",
+    "Unified530.member": "'Unified530.member' depends on axioms: [propext]",
+    "Unified530.covered": "'Unified530.covered' depends on axioms: [propext, Quot.sound]",
+    "Unified530.agree": "'Unified530.agree' depends on axioms: [propext, Quot.sound]",
+    "Unified530.lastCopy": "'Unified530.lastCopy' depends on axioms: [propext]",
+    "Unified530.newest": "'Unified530.newest' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Unified530.unified": "'Unified530.unified' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Origin530.swapOnly": "'Origin530.swapOnly' depends on axioms: [propext, Quot.sound]",
+    "Origin530.tickSource": "'Origin530.tickSource' depends on axioms: [propext, Quot.sound]",
+    "Origin530.origin": "'Origin530.origin' depends on axioms: [propext, Quot.sound]",
+    "Origin530.payload": "'Origin530.payload' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Queue530.fastReplay": "'Queue530.fastReplay' depends on axioms: [propext, Quot.sound]",
+    "Queue530.debugReplay": "'Queue530.debugReplay' depends on axioms: [propext, Quot.sound]",
+    "Plan530.excluded": "'Plan530.excluded' depends on axioms: [propext, Quot.sound]",
+    "Plan530.bound": "'Plan530.bound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Plan530.nonempty": "'Plan530.nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Staged530.erasure": "'Staged530.erasure' depends on axioms: [propext, Quot.sound]",
+    "Staged530.simulation": "'Staged530.simulation' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Staged530.inhabited": "'Staged530.inhabited' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Replay530.rows": "'Replay530.rows' depends on axioms: [propext, Quot.sound]",
+    "Replay530.accepted": "'Replay530.accepted' depends on axioms: [propext, Quot.sound]",
+    "Replay530.linked": "'Replay530.linked' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "Replay530.controls": "'Replay530.controls' depends on axioms: [propext, Quot.sound]"
+  },
+  "sourceArchive": {
+    "id": 18032444798,
+    "sha256": "d50a41d23ff0f1236226376eda48d9802047b3609d9bd3b38dca52f7d0ba24e3",
+    "expires": "2027-01-27T08:17:08Z"
+  },
+  "open": [
+    "Coverage of Rust executions by the projection",
+    "Allocator and loan correspondence to Rust semantics",
+    "Actual write and machine-effect refinement",
+    "Upstream review"
+  ]
+}
