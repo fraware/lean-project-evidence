@@ -46,7 +46,10 @@ theorem single {s : Ledger} {i : Nat} (h : Issued s i) (op : Op) :
       · simp [step,ok,Issued,same,lt,done]
       · simp [step,ok,Issued,lt,done]
   | clear k =>
-    by_cases same : i = k <;> simp [step,Issued,lt,done,same]
+    by_cases same : i = k
+    · subst k
+      simp [step,Issued,lt,done]
+    · simp [step,Issued,lt,done,same]
 
 theorem monotone {s : Ledger} {i : Nat} (h : Issued s i) (ops : List Op) :
     Issued (run s ops) i ∧
