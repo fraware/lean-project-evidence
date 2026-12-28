@@ -17,8 +17,8 @@ fn main() {
         return scalar_main();
     }
     for n in [1, 2, 31, 32, 33, 4097] {
-        let lock = OnceLock::<Vec<u32>>::new();
-        let slot = lock.value.get().cast::<Vec<u32>>();
+        let lock = OnceLock::<Vec<u64>>::new();
+        let slot = lock.value.get().cast::<Vec<u64>>();
         script(&[3, 3, 3, 9]);
         let result = lock.get_or_try_init(|| Err(73_u32));
         assert_eq!(result, Err(73));
@@ -30,7 +30,7 @@ fn main() {
         assert!(failed.unwrap_err().is::<Interrupted>());
         assert_eq!(effects(), [0, 0, 0, 2, 7]);
 
-        let make = || (0..n).map(|i: u32| i.wrapping_mul(65537)).collect::<Vec<_>>();
+        let make = || (0..n).map(|i: u64| i.wrapping_mul(65537)).collect::<Vec<_>>();
         let payload = make();
         let ptr = payload.as_ptr();
         let cap = payload.capacity();

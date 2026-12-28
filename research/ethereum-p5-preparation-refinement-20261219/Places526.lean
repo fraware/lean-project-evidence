@@ -47,7 +47,7 @@ theorem moved {h h' : Bank} {a b : Place} (ok : move h a b = some h') :
       have ne : a ≠ b := by intro eq; subst b; rw [e] at f; contradiction
       simp [move,e,f] at ok
       subst h'
-      refine ⟨by simp [put,ne],by simp [put,e],?_⟩
+      refine ⟨by simp [put,ne],by simp [put],?_⟩
       intro p pa pb
       simp [put,pa,pb]
 
@@ -89,8 +89,7 @@ def step (o : Outcome) (b : Nat) (s : FrameState) (l : Line) : Option FrameState
     let .shared p ← read v | none
     let .shared q ← read obj | none
     let .unique t ← read r | none
-    return {s with h := put (put (put h (atL f) none) (atL r) none) (atL a)
-      (some (.closure p q t true))}
+    return {s with h := put (put (put h (atL f) none) (atL r) none) (atL a) (some (.closure p q t true))}
   | .mSomeF a x =>
     let v ← read x
     return {s with h := put (put h (atL x) none) (atL a) (some (.wrapped v))}
@@ -111,8 +110,11 @@ def step (o : Outcome) (b : Nat) (s : FrameState) (l : Line) : Option FrameState
     return set a (.unique q)
   | .mTake a v _ =>
     let .unique p ← read v | none
-    let .wrapped c ← h p | none
-    return {s with h := put (put h p (some .empty)) (atL a) (some (.wrapped c))}
+    let v ← h p
+    match v with
+    | .wrapped _ | .empty =>
+      return {s with h := put (put h p (some .empty)) (atL a) (some v)}
+    | _ => none
   | .mUnwrap a x _ =>
     let .wrapped c ← read x | none
     return {s with h := put (put h (atL x) none) (atL a) (some c)}
@@ -120,8 +122,7 @@ def step (o : Outcome) (b : Nat) (s : FrameState) (l : Line) : Option FrameState
     return {s with h := (← move h (atL f) (.localAt 700 1))}
   | .mUserFn a f =>
     let .closure p q t true ← read f | none
-    return {s with h := put (put h (atL f) (some (.closure p q t false))) (atL a)
-      (some .callback)}
+    return {s with h := put (put h (atL f) (some (.closure p q t false))) (atL a) (some .callback)}
   | .mUser a f _ =>
     let .callback ← read f | none
     let next := put h (atL f) none
@@ -214,14 +215,14 @@ def summary (s : FrameState) :=
 theorem success (d : Bool) :
     (runSlice d .ok).map summary =
       some (some (slot root),none,none,some .payload,some .success,none,none) := by
-  cases d <;> decide +kernel
+  cases d <;> rfl
 
 theorem failure (d : Bool) :
     (runSlice d .err).map summary =
       some (none,some resultPlace,some resultPlace,none,some .failure,none,none) ∧
     (runSlice d .panic).map summary =
       some (none,none,none,none,some .success,none,none) := by
-  cases d <;> decide +kernel
+  cases d <;> exact ⟨rfl,rfl⟩
 
 def instantiate (k : Key) : Place → Place
   | .object a => if a = root then .object k else .object a
@@ -245,6 +246,32 @@ theorem absent {α : Type} (d : Bool) (k : Key) (x : α) :
   unfold fromSlice
   rw [(failure d).1,(failure d).2]
   exact ⟨rfl,rfl⟩
+
+
+-- An empty Option is a valid result of take. Its unwrap cannot succeed.
+def second (d : Bool) : Option FrameState := do
+  let s ← takeClosure d
+  let s ← block .ok 900 (if d then debugBlock900 else fastBlock900) s
+  block .ok 900 (if d then debugBlock901 else fastBlock901) s
+
+def badTarget (d : Bool) : Option FrameState := do
+  let s ← takeClosure d
+  let swapped := Value.closure resultPlace (.object root) (slot root) true
+  let s := {s with h := put s.h (.localAt 700 1) (some swapped)}
+  let s ← block .ok 700 (if d then debugBlock700 else fastBlock700) s
+  let s ← block .ok 700 (if d then debugBlock704 else fastBlock704) s
+  block .ok 700 (if d then debugBlock716 else fastBlock705) s
+
+def repeatPayload (d : Bool) : Option FrameState := do
+  let s ← runSlice d .ok
+  step .ok 700 s (.mMoveLocal 10 6)
+
+theorem rejected (d : Bool) :
+    (second d).isNone = true ∧ (badTarget d).isNone = true ∧
+    (repeatPayload d).isNone = true := by
+  cases d <;> decide +kernel
+
+#print axioms rejected
 
 #print axioms moved
 #print axioms paths

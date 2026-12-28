@@ -40,6 +40,27 @@ jobs:
             rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" -O src/replay.rs -o plain
             ./plain > evidence/$mode.txt
           done
+          sed 's/^fn main() {/fn scalar_main() {/' src/replay.rs > src/vector.rs
+          cat vector526.rs >> src/vector.rs
+          cp src/vector.rs evidence/
+          cp src/vector.rs src/replay.rs
+          for flag in no yes; do
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" --emit=mir src/replay.rs -o evidence/generic-$flag.mir
+            rustc --edition=2021 -O -Dwarnings -C debug-assertions="$flag" --emit=mir,link src/vector.rs
+            mv vector.mir evidence/vector-$flag.mir
+            ./vector | tee "evidence/vector-$flag.log"
+          done
+          cp vector526.rs evidence/
+          python3 - <<'PY' | tee evidence/mir526.log
+          from pathlib import Path
+          from generate525 import blocks
+          for mode, flag in [('fast','no'), ('debug','yes')]:
+              orig = list(blocks(Path('evidence', mode+'.mir').read_text()))
+              vec = list(blocks(Path('evidence', 'generic-'+flag+'.mir').read_text()))
+              if orig != vec:
+                  raise SystemExit('vector replay changes selected generic blocks')
+              print("PASS 526 generic MIR",mode,len(orig))
+          PY
           python3 generate525.py
           sed '1s/import Proof524/import Std/' Syntax525.lean > Bound525.tmp
           { cat Bound525.tmp; echo 'namespace P525'; grep -E '^def (fast|debug)Block[0-9]+ : List Line' Bound525.lean; echo 'end P525'; } > Bound525.new
