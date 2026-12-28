@@ -64,7 +64,7 @@ private theorem locate (l : List Nat) (i id : Nat) (nd : l.Nodup)
         intro eq
         subst id
         exact nd.1 (List.mem_of_getElem? e)
-      simp [List.idxOf_cons,ne,Ne.symm ne,ih i nd.2 e]
+      simp [List.idxOf_cons,ne,ih i nd.2 e]
 
 theorem position (h : Permitted m) {x : Occ} (hx : x ∈ m.events)
     (w : writes x.op = true) : rankAfter (lower m x) = index m (some x.tag) := by
@@ -134,6 +134,36 @@ theorem projection (h : Permitted m) :
     Visibility528.Execution ((m.events.map (lower m)).map (emit (value m))) :=
   translate (ranked h)
 
+-- Recover reads-from as an equivalence on original occurrence IDs.
+-- In particular, equality of observed numeric values is insufficient.
+def event (m : Model) (x : Occ) := emit (value m) (lower m x)
+
+theorem exactRF (h : Permitted m) {x y : Occ}
+    (hx : x ∈ m.events) (hy : y ∈ m.events) :
+    P521.rf (event m x) (event m y) ↔ writes x.op = true ∧ y.source = some x.tag := by
+  constructor
+  · rintro ⟨w,eq,_⟩
+    change writes x.op = true at w
+    change rankAfter (lower m x) = index m y.source at eq
+    refine ⟨w,?_⟩
+    cases e : y.source with
+    | none =>
+      rw [e] at eq
+      simp [rankAfter,lower,w,index] at eq
+    | some id =>
+      obtain ⟨z,hz,wz,rfl⟩ := (h.domain id).mp (h.rf y hy id e)
+      rw [e,← position h hz wz] at eq
+      simp only [rankAfter,lower,w,wz,↓reduceIte,Nat.add_right_cancel_iff] at eq
+      have ex := h.immediate x hx w
+      rw [eq,h.immediate z hz wz] at ex
+      exact ex
+  · rintro ⟨w,e⟩
+    have eq : rankAfter (lower m x) = (lower m y).rank := by
+      rw [position h hx w]; simp [lower,e]
+    exact ⟨w,eq,((ranked h).step (lower m x)
+      (List.mem_map.mpr ⟨x,hx,rfl⟩) w).symm.trans (congrArg (value m) eq)⟩
+
+#print axioms exactRF
 #print axioms position
 #print axioms distinct
 #print axioms ranked
