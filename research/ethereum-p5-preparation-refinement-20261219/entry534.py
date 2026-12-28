@@ -95,7 +95,7 @@ def replay (args : NativeVm.Entry.Areas × Vector UInt64 4) (idx : Nat) (regs : 
     for j in [:8] do
       x := x * 256 + prog[8*i+7-j]!.toUInt64
     words := words.push x
-  let check := NativeVm.Entry.Check534.check st.data.dmem regs.rdi.toBitVec.toUInt64 args.1
+  let check := NativeVm.Entry.Check534.check st.data.dmem (UInt64.ofBitVec regs.rdi.toBitVec) args.1
   unless check proof.data words args.2 do throw (IO.userError "EntryPre")
   if check proof.data (words.set! 0 (words[0]! + 1)) args.2 ||
       check (proof.data.set! 0 (proof.data[0]! + 1)) words args.2 ||
