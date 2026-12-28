@@ -27,13 +27,13 @@ theorem projection (e : Execution g) :
     have nz : y.src ≠ 0 := by
       rw [← eq,finish,ite_eq_left wr]
       omega
-    rw [source,if_neg nz]
+    rw [source,ite_eq_right (show ¬ (y.src == 0) = true from by simp [nz])]
     exact List.any_eq_true.mpr ⟨w,hw,by simp [wr,eq,seen]⟩
   · apply List.all_eq_true.mpr
     intro w hw
     cases h : w.writes with
-    | false => simp [h]
-    | true => simp [h,e.allowed w hw h]
+    | false => simp
+    | true => simp [e.allowed w hw h]
   · apply List.all_eq_true.mpr
     intro w hw
     by_cases hz : w.seen = 0
@@ -44,8 +44,8 @@ theorem projection (e : Execution g) :
       simp [h,hz,e.acq w hw hz]
     by_cases hd : w.dst = 0
     · cases h : w.writes with
-      | false => simp [hz,h]
-      | true => simp [hz,h,hd,e.rel w hw h hd]
+      | false => simp [hz]
+      | true => simp [hz,hd,e.rel w hw h hd]
     simp [hz,hd]
 
 structure Access where
