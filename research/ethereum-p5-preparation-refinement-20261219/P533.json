@@ -1,0 +1,154 @@
+{
+  "project": "fraware/lean-project-evidence",
+  "base": "55ba7da089dbf77ae1d41b4d76ff31772fd7e0a5",
+  "candidate": "d097417a315960bcc42cb54149d145c2e84635e6",
+  "upstream": "leanEthereum/leanVM@398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "kraken": "kevaundray/kraken@6930e39c710ac5e5307612e985f97520858023ab",
+  "source_capture": {
+    "run": 52275979393,
+    "sha256": "14490fe199cd018dde2dac8909babd3707467eefb5127308b4bbcfc401697523"
+  },
+  "runs": [
+    {
+      "name": "Lean Ethereum P5.33 operational",
+      "head": "f5b3fc7063de9f43e2d24ae601b2530fa8048fb1",
+      "id": 52282123076,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282123076",
+      "artifact": {
+        "id": 18043073886,
+        "sha": "48d58ad6820d60f37d5a215142dbe50eb40f016e64486ffc61c62561099061ca",
+        "expires": "2027-03-28T11:07:47Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282123076/artifacts/18043073886"
+      }
+    },
+    {
+      "name": "Lean Ethereum P5.33 owner",
+      "head": "cb95cc485b5046b14836f5d590283323c1871515",
+      "id": 52282763713,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282763713",
+      "artifact": {
+        "id": 18045255987,
+        "sha": "4d6a59f85d23eedd922adbac7dea110906c489e8c1260afe7aaf7a34e63de522",
+        "expires": "2027-03-28T11:11:40Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282763713/artifacts/18045255987"
+      }
+    },
+    {
+      "name": "Lean Ethereum P5.33 chain",
+      "head": "d097417a315960bcc42cb54149d145c2e84635e6",
+      "id": 52283076968,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52283076968",
+      "artifact": {
+        "id": 18045501415,
+        "sha": "27fd27b9ff000d866b63c9cdad527b7ae7eb86f85a3b2142caf4209bda3f467e",
+        "expires": "2027-03-28T11:13:33Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52283076968/artifacts/18045501415"
+      }
+    },
+    {
+      "name": "Lean Ethereum P5.33 storage",
+      "head": "cb0806bd9406d55a90c6c039eec0beca8a32d4d9",
+      "id": 52282375159,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282375159",
+      "artifact": {
+        "id": 18045101123,
+        "sha": "723fc607e61b47e29d9d722b55f8b4bc43f43f93769cb6fc92296995e7cc7057",
+        "expires": "2027-03-28T11:09:19Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282375159/artifacts/18045101123"
+      }
+    },
+    {
+      "name": "Lean Ethereum P5.33 probe",
+      "head": "e17cbd0b605b24ea4dd46702434978c953cc6dcf",
+      "id": 52282193727,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282193727",
+      "artifact": {
+        "id": 18043537810,
+        "sha": "4bee1717188315284d2cc4031f3c0d831cc80a6cd933d8b6b05407b5b4fe6f86",
+        "expires": "2027-03-28T11:08:13Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282193727/artifacts/18043537810"
+      }
+    },
+    {
+      "name": "Lean Ethereum P5.33 nested",
+      "head": "82d64f849c86a297e99ed32173ae0fcf6834a4b1",
+      "id": 52281364744,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52281364744",
+      "artifact": {
+        "id": 18043788155,
+        "sha": "ee99e34134b6e9870361b2dcdecb9c827847213eadfaf82af006246eb2416126",
+        "expires": "2027-03-28T11:03:06Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52281364744/artifacts/18043788155"
+      }
+    },
+    {
+      "name": "Lean Ethereum P5.33 loop",
+      "head": "6fb42b0543f80559c042424f552037c656240810",
+      "id": 52281782754,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52281782754",
+      "artifact": {
+        "id": 18045012168,
+        "sha": "2e8eb0dec3fce1f21ebfb8cf06dc78b53559b105982144e15c900b960bb09084",
+        "expires": "2027-03-28T11:05:42Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52281782754/artifacts/18045012168"
+      }
+    },
+    {
+      "name": "Lean Ethereum P5.33 image",
+      "head": "fa53494914d4f44f7383db8680bd4e6e03154ee9",
+      "id": 52282077829,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282077829",
+      "artifact": {
+        "id": 18044243852,
+        "sha": "bd7b8ab4c5e5d69eb0a808ead75f155526fa7e5ad00d336b37f977d484990bdb",
+        "expires": "2027-03-28T11:07:30Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282077829/artifacts/18044243852"
+      }
+    },
+    {
+      "name": "Lean Ethereum P5.33 replay",
+      "head": "f429f1c9035d477e959d7afe9bb4b01f1025c487",
+      "id": 52282606287,
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282606287",
+      "artifact": {
+        "id": 18043927994,
+        "sha": "031c3c62ee098b57e8bacb93d5a10bd1aeaccf0119df6739b8f615736ff6c103",
+        "expires": "2027-03-28T11:10:43Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52282606287/artifacts/18043927994"
+      }
+    }
+  ],
+  "declarations": 37,
+  "blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/Nested533.lean": "2858176c63b998d5110348acbdefa77610ee0d71",
+    ".github/workflows/ethereum-p533-nested.yml": "8563d701739a650009c964f9ab59119b2bbfa4ae",
+    "research/ethereum-p5-preparation-refinement-20261219/Image533.lean": "c10e0e7278e8adff621e8755f8975d22e6a8758d",
+    ".github/workflows/ethereum-p533-image.yml": "561f36a146af09a1cc1943ed4717fb3a9e0bee5c",
+    "research/ethereum-p5-preparation-refinement-20261219/Loop533.lean": "85d471c66746759fca3819c8cd9a7db05e1e1b04",
+    ".github/workflows/ethereum-p533-loop.yml": "a52a93370c96d64dc7c5b3ba0bfd630c65891f4b",
+    "research/ethereum-p5-preparation-refinement-20261219/Operational533.lean": "8dafed9dd9342f64b94e040cb56c72bd3b314b1e",
+    ".github/workflows/ethereum-p533-operational.yml": "95e1aabf3cc62fa531a5e3986f11ec21a5f50d48",
+    "research/ethereum-p5-preparation-refinement-20261219/probe533.rs": "e96d858a4cb981c83b6dc1e514d530b09ebb5cf3",
+    ".github/workflows/ethereum-p533-probe.yml": "574aca315c336db30cc1f914e5277273171e85e7",
+    "research/ethereum-p5-preparation-refinement-20261219/Storage533.lean": "0a050373207abc100d1dc1b1a0c1c71c07615d62",
+    ".github/workflows/ethereum-p533-storage.yml": "5e32f1b0fed92a4d17c9723cfe2a4d81050e7772",
+    "research/ethereum-p5-preparation-refinement-20261219/replay533.py": "5b0f285b315d5c5a8953bc24f51abf7c263a0f65",
+    "research/ethereum-p5-preparation-refinement-20261219/input533.sha": "810d723638a8575118289ff06642a73fed728d0c",
+    ".github/workflows/ethereum-p533-replay.yml": "45df103244996e82e55d9870a3588c311676016f",
+    "research/ethereum-p5-preparation-refinement-20261219/Owner533.lean": "8c86038c92f3132c590ef01c7c6e78ce749927ce",
+    "research/ethereum-p5-preparation-refinement-20261219/Compare533.lean": "570ca5325fbbf8de76b89d6dd2de636b0abfa44a",
+    ".github/workflows/ethereum-p533-owner.yml": "630c4e1e8e4f9859440376bc15bf9a408704fb76",
+    "research/ethereum-p5-preparation-refinement-20261219/Chain533.lean": "f3aaa7eff323a847a15002e080d0a4c2310f0290",
+    ".github/workflows/ethereum-p533-chain.yml": "3c401df29bea3fcf0a53e878c88aa91e4fdae027"
+  },
+  "unconditional_rust_to_machine": false
+}
