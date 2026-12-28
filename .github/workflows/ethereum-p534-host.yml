@@ -58,27 +58,7 @@ jobs:
           for pair in '246bd0 t __leanvm_proved_vm_verify' '246c80 t __leanvm_proved_vm_memcpy' '246ce0 t __leanvm_proved_vm_memset'; do
             grep -Fx "0000000000$pair" "$GITHUB_WORKSPACE/evidence/nm.txt"
           done
-          grep -E ' (memcpy|memset|__leanvm_proved_vm_(verify|memcpy|memset)) +Bridge.Elf.X64.Spec.Got +Bridge.VmAsm.Statement.BinaryX64
-          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
-          lake env lean -DautoImplicit=false -DwarningAsError=true -o Frame532.olean Frame532.lean
-          lake env lean -DautoImplicit=false -DwarningAsError=true -o Image533.olean Image533.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/Image533.log"
-          if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/Image533.log"; then exit 1; fi
-          lake env lean -DautoImplicit=false -DwarningAsError=true -o Entry534.olean Entry534.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/Entry534.log"
-          if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/Entry534.log"; then exit 1; fi
-          lake env lean -DautoImplicit=false -DwarningAsError=true -o Host534.olean Host534.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/Host534.log"
-          if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/Host534.log"; then exit 1; fi
-          cp "$GITHUB_WORKSPACE/capture/observed529.so" .
-          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/host534.py" "$GITHUB_WORKSPACE/capture" > Replay534.lean
-          cp Replay534.lean "$GITHUB_WORKSPACE/evidence/"
-          lake env lean -DwarningAsError=true --run Replay534.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/replay.log"
-          test "$(grep -c '^PASS 534 EntryPre' "$GITHUB_WORKSPACE/evidence/replay.log")" = 2
-          test "$(grep -c '^PASS 534 Host .*functions=128 tables=22' "$GITHUB_WORKSPACE/evidence/replay.log")" = 2
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: host534
-          path: evidence/
- "$GITHUB_WORKSPACE/evidence/nm.txt" > "$GITHUB_WORKSPACE/evidence/symbols.txt"
+          grep -E ' (memcpy|memset|__leanvm_proved_vm_(verify|memcpy|memset))$' "$GITHUB_WORKSPACE/evidence/nm.txt" > "$GITHUB_WORKSPACE/evidence/symbols.txt"
           rm "$GITHUB_WORKSPACE/evidence/nm.txt"
           lake build +Bridge.Elf.X64.Spec.Got +Bridge.VmAsm.Statement.BinaryX64
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
