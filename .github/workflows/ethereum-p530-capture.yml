@@ -6,6 +6,7 @@ on:
     paths:
       - 'research/ethereum-p5-preparation-refinement-20261219/Replay530.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/replay530.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/memory530.py'
       - '.github/workflows/ethereum-p530-capture.yml'
   workflow_dispatch:
 permissions:
@@ -31,9 +32,10 @@ jobs:
           python3 "$p/review529.py"
           cmp replay528.json "$p/entry529.json"
           cmp publication529.json "$p/publication529.json"
+          python3 "$p/memory530.py"
           python3 "$p/replay530.py" > Replay530.lean
           cmp Replay530.lean "$p/Replay530.lean"
-      - name: Check concrete headers, load results and address ranges
+      - name: Check reconstructed atomic observations and controls
         run: |
           set -euo pipefail
           cd research/ethereum-p5-preparation-refinement-20261219/
