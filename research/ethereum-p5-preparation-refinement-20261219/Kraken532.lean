@@ -58,19 +58,20 @@ theorem covered {t : SState} {env : Env} {a : BitVec 64}
   rw [ok.1] at region
   exact ⟨b,n,region,by omega,by omega⟩
 
-section
-variable [Host] {env : Env}
-
-theorem kraken {ds : List Directive} {s : SState} {m : MachineData} {k i : Nat}
-    (mem : (ds,s) ∈ blocks) (hi : i ≤ ds.length)
-    (place : (ds.take i).IsInfixAt Host.prog k)
-    (wf : env.WF) (hm : Match env s m)
-    (ret : ∀ t l, exec (ds.take i) s = some (t,.call l) →
-      env.ret = (Host.addrOf (k + (ds.take i).length)).toBitVec) :
+def PrefixSound : Prop :=
+  ∀ [Host] {env : Env} {ds : List Directive} {s : SState} {m : MachineData} {k i : Nat},
+    (ds,s) ∈ blocks → i ≤ ds.length →
+    (ds.take i).IsInfixAt Host.prog k →
+    env.WF → Match env s m →
+    (∀ t l, exec (ds.take i) s = some (t,.call l) →
+      env.ret = (Host.addrOf (k + (ds.take i).length)).toBitVec) →
     ∃ t x, exec (ds.take i) s = some (t,x) ∧
       Eventually (step1 Host.exe) (fun st =>
         PcOk env x (Host.addrOf (k + (ds.take i).length)) st ∧
-        SameOutside env.mem0 st.data.dmem (stack env)) ⟨m,Host.addrOf k⟩ := by
+        SameOutside env.mem0 st.data.dmem (stack env)) ⟨m,Host.addrOf k⟩
+
+theorem kraken : PrefixSound := by
+  intro host env ds s m k i mem hi place wf hm ret
   obtain ⟨t,x,hx,safe⟩ := every mem i hi
   refine ⟨t,x,hx,exec_then place hx wf ?_ hm ?_⟩
   · intro l eq
@@ -79,7 +80,6 @@ theorem kraken {ds : List Directive} {s : SState} {m : MachineData} {k i : Nat}
   · intro st matched pc
     exact .done _ ⟨pc,fun a outside => matched.sameOutside wf a
       (fun w => outside (covered safe w))⟩
-end
 
 #eval blocks.map (fun p => p.1.length)
 #print axioms checked
