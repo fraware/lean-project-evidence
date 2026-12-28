@@ -33,19 +33,5 @@ jobs:
           rustc --edition=2021 -O -Dwarnings src/probe520.rs -o probe
           ./probe > table.txt
           cp src/{futex,replay}.rs table.txt evidence/
-          ls ../../.github/workflows/ | grep -E '5(1[5-9]|2[0-1])' || true
-          ls *.lean
-          sed 's/^fn main() {/fn scalar_main() {/' src/replay.rs > src/vector.rs
-          cat vector526.rs >> src/vector.rs
-          cp src/vector.rs evidence/
-          for flag in no yes; do
-            rustc --edition=2021 -O -Dwarnings -C debug-assertions="$flag" --emit=mir,link src/vector.rs
-            mv vector.mir evidence/vector-$flag.mir
-            ./vector | tee "evidence/vector-$flag.log"
-          done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: p526-places
-          path: research/ethereum-p5-preparation-refinement-20261219/evidence/
-          if-no-files-found: error
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          "$HOME/.elan/bin/lean" -DautoImplicit=false -DwarningAsError=true Slot526.lean

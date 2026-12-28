@@ -1,0 +1,30 @@
+import Projection518
+import Slot526
+namespace P526
+open NativeRustcVm NativeVm.Transcript NativeVm.Entry
+open P510 P511 P511.Futex P512 P513 P514 P515 P516 P517 P518
+
+-- The buffer consumed by entry is obtained from the modeled slot.
+-- The address association and the machine layout are explicit premises.
+theorem entryFromSlot {k : Key} {p : Place} {s : Storage Buffer}
+    {b out : Buffer} {c : Call} {xs : Writes} {r : Observation}
+    {M : Type} {g : Guest} {ops : Ops M} {events : List Rmw}
+    (m : Mem 64) (source : publish k p b = some (s,out))
+    (objectAt : k.allocation = b.objectAddr.toNat)
+    (hl : Layout g b) (hw : b.words = P511.prepare ops g.code)
+    (size : g.code.length ≤ 2^34) (ord : predecessor events) (ctrl : LocalOK events)
+    (rf : ReadsFrom events r) (done : r.value = 0)
+    (bounds : Ranges c b) (safe : Scratch c xs) :
+    p = slot k ∧ k.allocation = out.objectAddr.toNat ∧ s = heldSlot k out ∧
+    retire s = none ∧ write s p = none ∧ r.index = 0 ∧
+    EntryPre (install m (P517.init c out)) c.ctx (areas c out) c.bytes out.words c.pub ∧
+    out.words = NativeVm.Model.prepare g.code ∧
+    Sealed out 1 (projectHeap (held out (install (install m (P517.init c out)) xs))) := by
+  obtain ⟨hp,hs,hy⟩ := (exactMove k p b s out).mp source
+  subst out
+  subst s
+  exact ⟨hp,objectAt,rfl,(retained k b p).1,(retained k b p).2.2.1,
+    observedCaller m hl hw size ord ctrl rf done bounds safe⟩
+
+#print axioms entryFromSlot
+end P526
