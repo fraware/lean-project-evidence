@@ -1,73 +1,41 @@
-import Bridge.VmAsm.Statement.FunctionsX64
-namespace Platform534
-open NativeRustcX64 VmAsm.Statement.X64
-set_option maxHeartbeats 8000000
+import Bridge.VmAsm.Statement.BinaryX64
+import Entry534
+
+namespace Host534
+open NativeRustcX64 NativeRustcX64.BinaryBridge VmAsm.Statement.BinaryX64 VmAsm.Statement.X64
+open NativeVm.Entry
+set_option maxHeartbeats 6000000
 set_option maxRecDepth 8192
 
-abbrev Functions := List (String × Program)
-def join (fs : Functions) : Program := fs.flatMap Prod.snd
-def offset (fs : Functions) (i : Nat) := (join (fs.take i)).length
+-- Apply the same load bias to every virtual address. Instruction sizes are unchanged.
+def relocate (l : X64ElfLayout) (bias : Nat) : X64ElfLayout where
+  codeAddrs := l.codeAddrs.map (bias + ·)
+  instrSizes := l.instrSizes
+  rodataAddrs := l.rodataAddrs.map (bias + ·)
+  gotAddrs := l.gotAddrs.map fun p => (p.1,bias+p.2)
 
-theorem embedded (fs : Functions) (i : Nat) (h : i < fs.length) :
-    fs[i].2.IsInfixAt (join fs) (offset fs i) := by
-  induction fs generalizing i with
-  | nil => simp at h
-  | cons f fs ih =>
-    cases i with
-    | zero =>
-      simp [List.IsInfixAt,offset,join]
-    | succ i =>
-      have prior := ih i (by simpa using h)
-      simp only [List.IsInfixAt,offset,join,List.take_succ_cons,List.flatMap_cons,
-        List.length_append,List.getElem_cons_succ,← List.drop_drop,List.drop_left] at *
-      exact prior
+def readyHost (l : X64ElfLayout) (ok : l.structuralOk vmX64ElfSpec = true) :=
+  mkX64Host vmX64ElfSpec l ok
 
-def fits (prog : Program) (l : Layout) : Bool :=
-  decide ((l.apply prog).sizeBefore prog.length < 2 ^ 64)
+theorem physical {elf : ByteArray} {l : X64ElfLayout} {bias : Nat}
+    (linked : checkLinkedElfX64 vmX64ElfSpec elf [] = .ok l)
+    (placedLayout : (relocate l bias).structuralOk vmX64ElfSpec = true)
+    {st : MachineState} {a : Areas} {b : Array UInt8} {w : Array UInt64}
+    {pub : Vector UInt64 4}
+    (entry : Check534.check st.data.dmem (UInt64.ofBitVec st.data.regs.rdi.toBitVec)
+      a b w pub = true) :
+    let base := readyHost l (verifyX64Elf_structuralOk (checkLinkedElfX64_verify linked))
+    let runtime := readyHost (relocate l bias) placedLayout
+    @AllPlaced base ∧ @AllPlaced runtime ∧
+    (∀ j (hj : j < vmX64ElfSpec.rodataSecs.length),
+      @Labels.label (@instLabelsOfHost runtime) vmX64ElfSpec.rodataSecs[j].1 =
+        Int64.ofNat ((relocate l bias).rodataAddrs.getD j 0)) ∧
+    (∀ name, @Labels.gotSlot (@instLabelsOfHost runtime) name =
+      Int64.ofNat (((relocate l bias).lookupGot name).getD 0)) ∧
+    EntryPre st.data.dmem (UInt64.ofBitVec st.data.regs.rdi.toBitVec) a b.toList w.toList pub := by
+  have raw := verifyX64Elf_layout vmX64ElfSpec elf l (checkLinkedElfX64_verify linked)
+  have shifted := X64ElfLayout.structuralOk_layout vmX64ElfSpec (relocate l bias) placedLayout
+  exact ⟨raw.1,shifted.1,shifted.2.1,shifted.2.2,Check534.sound entry⟩
 
-def host (prog : Program) (l : Layout) (slots : Label → Int64)
-    (ok : fits prog l = true) : Host where
-  prog := prog
-  layout := l
-  gotSlot := slots
-  addr_determines_offset := by
-    intro j k eq
-    have lim : (l.apply prog).sizeBefore prog.length < 2 ^ 64 := of_decide_eq_true ok
-    have bound (i : Nat) : (l.apply prog).sizeBefore i < 2 ^ 64 := by
-      by_cases h : i ≤ prog.length
-      · exact Nat.lt_of_le_of_lt ((l.apply prog).sizeBefore_mono h) lim
-      · have len : (l.apply prog).program.length = prog.length := by simp [Kraken.Layout.apply]
-        unfold Kraken.Executable.sizeBefore at *
-        rw [List.take_of_length_le (by omega)] at lim ⊢
-        exact lim
-    unfold Kraken.Executable.addrOf at eq
-    have e := congrArg (fun x : Int64 => x.toBitVec.toNat) (Int64.add_left_cancel eq)
-    simpa [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (bound j),Nat.mod_eq_of_lt (bound k)] using e
-
-def labels (p f : Program) (k : Nat) : Bool :=
-  (List.finRange f.length).all fun j =>
-    match f[j.val] with
-    | .label l => decide (p.findIdx? (· = .label l) = some (k+j.val))
-    | _ => true
-
-def audit (fs : Functions) : Bool :=
-  (List.finRange fs.length).all fun i => labels (join fs) fs[i.val].2 (offset fs i)
-
-theorem placed (l : Layout) (slots : Label → Int64)
-    (fit : fits (join vmFunctions) l = true) (checked : audit vmFunctions = true) :
-    @AllPlaced (host (join vmFunctions) l slots fit) := by
-  letI : Host := host (join vmFunctions) l slots fit
-  intro i hi
-  refine ⟨offset vmFunctions i,embedded vmFunctions i hi,?_⟩
-  intro j hj
-  have one := List.all_eq_true.mp checked ⟨i,hi⟩ (by simp)
-  have good := List.all_eq_true.mp one ⟨j,hj⟩ (by simp)
-  simp only [Fin.val_mk] at good
-  cases e : vmFunctions[i].2[j] <;> simp [e,labelFirst] at good ⊢
-  exact good
-
-def unitLayout : Layout := { start := 0, instrSize := fun _ => 1, instrSize_pos := by simp }
-#print axioms host
-#print axioms placed
-#eval (vmFunctions.length,(join vmFunctions).length,fits (join vmFunctions) unitLayout,audit vmFunctions)
-end Platform534
+#print axioms physical
+end Host534

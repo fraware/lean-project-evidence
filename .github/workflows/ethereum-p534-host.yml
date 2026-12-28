@@ -3,6 +3,9 @@ on:
   push:
     branches: [research/ethereum-p534-platform-20261228]
     paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/host534.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/input533.sha'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Entry534.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Host534.lean'
       - '.github/workflows/ethereum-p534-host.yml'
   workflow_dispatch:
@@ -38,15 +41,34 @@ jobs:
           use-github-cache: false
           use-mathlib-cache: true
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p532-native
+          run-id: 52275979393
+          github-token: ${{ github.token }}
+          path: capture
       - run: |
           set -euo pipefail
           mkdir evidence
-          cp research/ethereum-p5-preparation-refinement-20261219/Host534.lean evidence/
+          (cd capture && sha256sum -c "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/input533.sha")
+          cp research/ethereum-p5-preparation-refinement-20261219/Image533.lean research/ethereum-p5-preparation-refinement-20261219/Frame532.lean research/ethereum-p5-preparation-refinement-20261219/Entry534.lean research/ethereum-p5-preparation-refinement-20261219/Host534.lean evidence/
           cd upstream/formal/Proofs/lean_vm_asm
-          lake build +Bridge.VmAsm.Statement.FunctionsX64
-          lake env lean -DautoImplicit=false -DwarningAsError=true "$GITHUB_WORKSPACE/evidence/Host534.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/host.log"
-          if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/host.log"; then exit 1; fi
-          grep -E '^\(128, [0-9]+, true, true\)' "$GITHUB_WORKSPACE/evidence/host.log"
+          cp "$GITHUB_WORKSPACE"/evidence/*.lean .
+          lake build +Bridge.Elf.X64.Spec.Got +Bridge.VmAsm.Statement.BinaryX64
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Frame532.olean Frame532.lean
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Image533.olean Image533.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/Image533.log"
+          if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/Image533.log"; then exit 1; fi
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Entry534.olean Entry534.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/Entry534.log"
+          if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/Entry534.log"; then exit 1; fi
+          lake env lean -DautoImplicit=false -DwarningAsError=true -o Host534.olean Host534.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/Host534.log"
+          if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/Host534.log"; then exit 1; fi
+          cp "$GITHUB_WORKSPACE/capture/observed529.so" .
+          python3 "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/host534.py" "$GITHUB_WORKSPACE/capture" > Replay534.lean
+          cp Replay534.lean "$GITHUB_WORKSPACE/evidence/"
+          lake env lean -DwarningAsError=true --run Replay534.lean 2>&1 | tee "$GITHUB_WORKSPACE/evidence/replay.log"
+          test "$(grep -c '^PASS 534 EntryPre' "$GITHUB_WORKSPACE/evidence/replay.log")" = 2
+          test "$(grep -c '^PASS 534 Host .*functions=128 tables=22' "$GITHUB_WORKSPACE/evidence/replay.log")" = 2
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
