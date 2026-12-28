@@ -14,7 +14,7 @@ def ret : List UInt8 := [53,24,195,246,255,127,0,0]
 def setBytes : List UInt8 := [224,108,196,246,255,127,0,0]
 def copyBytes : List UInt8 := [128,108,196,246,255,127,0,0]
 
-def slots (base : Labels) : Labels where
+@[instance_reducible] def slots (base : Labels) : Labels where
   label l := if l = "memcpy" then Int64.ofBitVec 140737333456000#64
     else if l = "memset" then Int64.ofBitVec 140737333456096#64 else base.label l
   gotSlot l := if l = "memcpy" then Int64.ofBitVec second
@@ -51,7 +51,7 @@ theorem frameBytes : BytesAt (build seed frame).dmem bottom (frame.toList ++ ret
   have far : (setBytes ++ copyBytes).length ≤
       (bottom + BitVec.ofNat 64 i - first).toNat := by
     have low : (bottom + BitVec.ofNat 64 i).toNat = 140736745938856 + i := by
-      rw [BitVec.toNat_add,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega : i < 2^64)]
+      rw [BitVec.toNat_add,BitVec.toNat_ofNat,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega : i < 2^64)]
       change (140736745938856 + i) % 2^64 = _
       exact Nat.mod_eq_of_lt (by omega)
     rw [BitVec.toNat_sub,low]
@@ -106,6 +106,14 @@ theorem ready (base : Labels) : Ready seed frame base := by
     (mapped seed frame) rfl rfl rfl rfl (copySlot seed frame) (setSlot seed frame)
   exact ⟨a.1,returnSlot seed frame,a.2,b.2⟩
 
+theorem seedPreserved (p : BitVec 64) (stk : 18776 ≤ (p-bottom).toNat)
+    (got : 16 ≤ (p-first).toNat) :
+    (build seed frame).dmem.get? p = seed.dmem.get? p := by
+  unfold build
+  exact (outside _ first p (setBytes ++ copyBytes) got).trans
+    (outside _ bottom p (frame.toList ++ ret) (by simpa [ret] using stk))
+
+#print axioms seedPreserved
 #print axioms stored
 #print axioms outside
 #print axioms frameBytes
