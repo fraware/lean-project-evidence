@@ -14,7 +14,7 @@ def relocate (l : X64ElfLayout) (bias : Nat) : X64ElfLayout where
   rodataAddrs := l.rodataAddrs.map (bias + ·)
   gotAddrs := l.gotAddrs.map fun p => (p.1,bias+p.2)
 
-def readyHost (l : X64ElfLayout) (ok : l.structuralOk vmX64ElfSpec = true) :=
+@[instance_reducible] def readyHost (l : X64ElfLayout) (ok : l.structuralOk vmX64ElfSpec = true) :=
   mkX64Host vmX64ElfSpec l ok
 
 theorem physical {elf : ByteArray} {l : X64ElfLayout} {bias : Nat}

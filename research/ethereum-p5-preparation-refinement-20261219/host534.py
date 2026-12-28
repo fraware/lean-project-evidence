@@ -101,9 +101,9 @@ def replay (layout : X64ElfLayout) (bias : Nat) (args : NativeVm.Entry.Areas × 
   if h : shifted.structuralOk vmX64ElfSpec = true then
     let inst := Host534.readyHost shifted h
     let names := @instLabelsOfHost inst
-    unless @Labels.label names "leanvm_verify" == st.pc &&
-        @Labels.gotSlot names "memcpy" == Int64.ofBitVec second &&
-        @Labels.gotSlot names "memset" == Int64.ofBitVec first do
+    unless (@Labels.label names "leanvm_verify") == st.pc &&
+        (@Labels.gotSlot names "memcpy") == Int64.ofBitVec second &&
+        (@Labels.gotSlot names "memset") == Int64.ofBitVec first do
       throw (IO.userError "runtime label or GOT mismatch")
     IO.println s!"PASS 534 Host pc={st.pc} functions={layout.codeAddrs.length} tables={layout.rodataAddrs.length}"
   else throw (IO.userError "relocated structural check")
