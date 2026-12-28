@@ -70,9 +70,9 @@ theorem single {a : Access} {s t : State} {x : Op}
     · contradiction
   | lifetime e =>
     simp only [tick] at ok
-    split at ok
-    · contradiction
-    · rename_i keep
+    by_cases keep : e.2 = (if a.reader then 2 else 4)
+    · simp [keep] at ok
+    · rw [if_neg keep] at ok
       cases st : step s.life e with
       | none => simp [st] at ok
       | some z =>
@@ -104,7 +104,9 @@ theorem throughout {a : Access} {s t : State} (xs ys : List Op)
     | nil => intro u; rfl
     | cons x xs ih =>
       intro u
-      cases op : tick a u x <;> simp [execute,op,ih]
+      cases op : tick a u x with
+      | none => simp [execute,op]
+      | some v => simpa [execute,op] using ih v
   rw [splitRun] at ok
   cases st : execute a s xs with
   | none => simp [st] at ok
