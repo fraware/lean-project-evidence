@@ -19,7 +19,7 @@ def instrument():
 
 
 def proof():
-    src = ["import Publication527", "namespace P527.Native", "open P520 P522",
+    src = ["import Claim527Proof", "namespace P527.Native", "open P520 P522",
            "set_option maxRecDepth 32768", "set_option maxHeartbeats 32000000"]
     for mode, flag in [("fast", "false"), ("debug", "true")]:
         rows = [json.loads(line) for line in Path("evidence", mode+".rows").read_text().splitlines()]
@@ -44,10 +44,10 @@ def proof():
                 f"theorem {mode}Accepted : check {flag} {mode}Use {mode}Rows = true ∧",
                 f"    ordered ({mode}Use :: {mode}Rows) = true ∧",
                 f"    marks ({mode}Use :: {mode}Rows) = [⟨{fill},7⟩] := by decide +kernel",
-                f"theorem {mode}Linked : ∃ w a, Link {mode}Use {mode}Rows {fill} w a := by",
-                f"  obtain ⟨k,w,a,h⟩ := P527.derive {mode}Accepted.1",
+                f"theorem {mode}Linked : ∃ w a, Link {mode}Use {mode}Rows {fill} w a ∧ Claimed ({mode}Use :: {mode}Rows) ⟨{fill},w.tid⟩ := by",
+                f"  obtain ⟨k,w,a,h,claim⟩ := P527.winning {mode}Accepted.1",
                 f"  have eq := congrArg Fill.tick (List.cons.inj (h.one.symm.trans {mode}Accepted.2.2)).1",
-                f"  change k = {fill} at eq", "  subst k", "  exact ⟨w,a,h⟩",
+                f"  change k = {fill} at eq", "  subst k", "  exact ⟨w,a,h,claim⟩",
                 f"#print axioms {mode}Accepted", f"#print axioms {mode}Linked"]
         print("PASS 527", mode, "fill", fill, "release", pub, "use", use)
     Path("Captured527.lean").write_text("\n".join(src + ["end P527.Native", ""]))

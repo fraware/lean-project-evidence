@@ -30,7 +30,7 @@ theorem filledBy {d : Bool} {r : Row} {rs : List Row}
   cases owner with
   | @step a rest _ _ _ _ n =>
     have mem : a ∈ view r.tid rs := by rw [e]; exact List.mem_cons_self
-    exact ⟨a,rest,e,beq_iff_eq.mp (List.mem_filter.mp mem).2,toOwner n⟩
+    exact ⟨a,rest,rfl,beq_iff_eq.mp (List.mem_filter.mp mem).2,toOwner n⟩
 
 theorem occurrence {d : Bool} {rs : List Row} {f : Fill}
     (h : control d rs = true) (mem : f ∈ marks rs) : Claimed rs f := by
