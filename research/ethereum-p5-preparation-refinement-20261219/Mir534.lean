@@ -88,6 +88,7 @@ theorem siteSafe {f : Frame} {x : Transfer} {v : Nat} (ok : decode f = some x)
       cases ok
       exact ⟨resp,good⟩
     · contradiction
+  · rw [h.2.2.1] at ok; cases ok; trivial
   · simp [evalBlock] at ok
 
 abbrev Stream := Nat → Frame
@@ -109,7 +110,7 @@ theorem simulation {q : Stream} {n : Nat} (h : Trace q n) : legal (lower q) n = 
   · apply List.all_eq_true.mpr
     intro i hi
     obtain ⟨⟨x,eq,resp⟩,lo,up,rmw,_⟩ := h i (List.mem_range.mp hi)
-    apply decide_eq_true
+    rw [decide_eq_true_eq]
     have e : (lower q i).kind = x.op := by simp [lower,eq]
     exact ⟨lo,up,rmw,by rw [e]; exact siteSafe eq resp⟩
   · exact List.all_eq_true.mpr fun i hi => (h i (List.mem_range.mp hi)).2.2.2.2
