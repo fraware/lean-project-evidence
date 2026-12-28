@@ -82,6 +82,26 @@ theorem ordered :
     emit value pub,hw,emit value reader,hr,⟨rfl,by decide +kernel⟩,
     HB.sync hw hr sync,⟨rfl,by decide +kernel⟩⟩
 
+def partialSlot : List Nat := [0, 0, 1021460, 1]
+def filledSlot : List Nat := [1150976, 140737182171136, 1021460, 1]
+def completed : List Nat := [1150976, 140737182171136, 1021460, 0]
+def allocated : List Nat := [1150976, 140737182171136, 1021460]
+def coldHeader : List Nat := [140736821482624, 189840, 140737182171136, 1021460, 11575549540935370687, 574684532678870666, 16114407778594842624, 18354477248759561101, 140736818840064, 100196]
+def warmHeader : List Nat := [140736821482624, 189840, 140737182171136, 1021460, 11575549540935370687, 574684532678870666, 16114407778594842624, 18354477248759561101, 140736821738048, 100196]
+
+theorem descriptor :
+    slot.slot = useSite.slot ∧
+    allocated.take 2 ++ partialSlot.drop 2 = filledSlot ∧
+    filledSlot[3]? = some 1 ∧ filledSlot.set 3 0 = completed ∧
+    completed.take 3 = allocated ∧
+    completed[1]? = some 140737182171136 ∧
+    (completed.drop 1).take 2 = (coldHeader.drop 2).take 2 ∧
+    (completed.drop 1).take 2 = (warmHeader.drop 2).take 2 ∧
+    (coldHeader.drop 2).take 2 = [140737182171136, 1021460] ∧
+    (warmHeader.drop 2).take 2 = [140737182171136, 1021460] := by
+  decide +kernel
+
+#print axioms descriptor
 #print axioms ranked
 #print axioms ordered
 end Trace529

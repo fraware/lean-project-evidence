@@ -42,6 +42,7 @@ def value : Nat → Nat
   | 1 => 1
   | _ => 0
 def acts : List Action := [""" + ",\n  ".join(map(act, rows)) + "]")
+    first, second = report["calls"]
     print(f"""
 def pub : Action := {act(publication)}
 def reader : Action := {act(warm)}
@@ -64,6 +65,26 @@ theorem ordered :
     emit value pub,hw,emit value reader,hr,⟨rfl,by decide +kernel⟩,
     HB.sync hw hr sync,⟨rfl,by decide +kernel⟩⟩
 
+def partialSlot : List Nat := {summary["stores"][0]["words"]}
+def filledSlot : List Nat := {summary["stores"][1]["words"]}
+def completed : List Nat := {summary["afterExchange"]}
+def allocated : List Nat := [{alloc['capacity']}, {alloc['base']}, {alloc['length']}]
+def coldHeader : List Nat := {first['words']}
+def warmHeader : List Nat := {second['words']}
+
+theorem descriptor :
+    slot.slot = useSite.slot ∧
+    allocated.take 2 ++ partialSlot.drop 2 = filledSlot ∧
+    filledSlot[3]? = some 1 ∧ filledSlot.set 3 0 = completed ∧
+    completed.take 3 = allocated ∧
+    completed[1]? = some {summary['useBase']} ∧
+    (completed.drop 1).take 2 = (coldHeader.drop 2).take 2 ∧
+    (completed.drop 1).take 2 = (warmHeader.drop 2).take 2 ∧
+    (coldHeader.drop 2).take 2 = [{first['loads'][1]['regs']['rax']}, {first['loads'][0]['regs']['rsi']}] ∧
+    (warmHeader.drop 2).take 2 = [{second['loads'][1]['regs']['rax']}, {second['loads'][0]['regs']['rsi']}] := by
+  decide +kernel
+
+#print axioms descriptor
 #print axioms ranked
 #print axioms ordered
 end Trace529""")

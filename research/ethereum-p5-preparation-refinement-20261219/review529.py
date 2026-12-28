@@ -18,6 +18,9 @@ def decode(captures, report):
                if s.endswith(" __leanvm_proved_vm_verify")]
     require(len(offsets) == 1, "verifier symbol")
     bias = report["calls"][0]["pc"] - offsets[0]
+    slots = [int(s.split()[0],16) + bias for s in syms.splitlines()
+             if s.endswith("prepared_guest8PREPARED")]
+    require(slots == [report["allocation"]["slot"]], "static symbol")
     targets = {h["pc"] - bias for c in captures for h in c["hits"]}
     instructions = {}
     pattern = re.compile(r"^\s*([0-9a-f]+):\s*([0-9a-f]{2}(?: [0-9a-f]{2})*)\s+(.+)$")
@@ -142,8 +145,14 @@ def project(cs, report, bias):
             "state path")
     require([a["call"] for a in actions] == [0]*7 + [1]*3, "invocation split")
     require([s["code"] for s in summary["stores"]] == ["49894610","c4c1781106"], "slot path")
+    require(actions[1]["postPC"] == actions[8]["postPC"] == 0x1c3ebe
+            and actions[5]["postPC"] == 0x8f73de, "fast-path load and exchange sites")
     require(summary["slotStamp"] < actions[5]["stamp"] < actions[8]["stamp"] <
             summary["useStamp"], "publication order")
+    summary["afterExchange"] = cs[0]["hits"][7]["words"]
+    require(summary["afterExchange"] == desc + [0], "completed exchange image")
+    summary["useBase"] = cs[1]["hits"][4]["regs"]["rcx"]
+    require(summary["useBase"] == desc[1], "warm pointer load")
     return summary
 
 
