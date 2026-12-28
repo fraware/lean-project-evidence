@@ -161,14 +161,14 @@ jobs:
                       raise SystemExit(target)
               print("PASS 525 kernel",n,len(names))
           PY
-          for n in Capture526 Slot526 Places526; do
+          for n in Capture526 Slot526 Places526 Lifetime526; do
             cp "$n.lean" evidence/
             lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
           done
           python3 - <<'PY'
           import re
           from pathlib import Path
-          for n in ("Capture526","Slot526","Places526"):
+          for n in ("Capture526","Slot526","Places526","Lifetime526"):
               src = Path(n+".lean").read_text()
               log = Path("evidence/"+n+".log").read_text()
               names = re.findall(r"^theorem (\w+)",src,re.M)
