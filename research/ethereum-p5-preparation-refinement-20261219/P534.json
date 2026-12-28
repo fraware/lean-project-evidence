@@ -1,0 +1,127 @@
+{
+  "project": "fraware/lean-project-evidence",
+  "base": "f88939aeebec5478110b158a349aef5b231a7549",
+  "candidate": "bc7870be80935a6a094438c51cfb85f5152763c9",
+  "upstream": "leanEthereum/leanVM@398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "kraken": "kevaundray/kraken@6930e39c710ac5e5307612e985f97520858023ab",
+  "decoded": "5697aa4a2d3726e0be0a061df216fad52136ccba701cb4f41f93f3e283a2ee39",
+  "capture": {
+    "id": 52275979393,
+    "artifact": {
+      "id": 18040429117,
+      "sha": "14490fe199cd018dde2dac8909babd3707467eefb5127308b4bbcfc401697523",
+      "expires": "2027-01-27T10:32:04Z",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52275979393/artifacts/18040429117"
+    }
+  },
+  "elf": "355f23c5206c596296ab6009e49b050c5a35c5abbac6228f3f5c41f637214a36",
+  "program": "d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+  "runs": [
+    {
+      "gate": "mir",
+      "id": 52287066499,
+      "head": "555ffa6de52506ee1b06b6b9b338b7597ccf2f85",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52287066499",
+      "artifact": {
+        "id": 18045969049,
+        "sha": "d340826171c2526655ef9df06f331b49f6e7683d730b9d635d421242f3c11359",
+        "expires": "2027-03-28T11:38:24Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52287066499/artifacts/18045969049"
+      }
+    },
+    {
+      "gate": "init",
+      "id": 52288600383,
+      "head": "b5b28bbced36e067b82e2fa0e1b4ced9c236ebf6",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52288600383",
+      "artifact": {
+        "id": 18046179686,
+        "sha": "c0c8c0acb03e0dfee2e510813bb27b69a19a345dbd8cee4e4894a7cc05364bce",
+        "expires": "2027-03-28T11:48:25Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52288600383/artifacts/18046179686"
+      }
+    },
+    {
+      "gate": "route",
+      "id": 52288701248,
+      "head": "a3e46f384448b2aab0efbac5ffd2e7dca79d6f25",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52288701248",
+      "artifact": {
+        "id": 18048735142,
+        "sha": "11259876100390a9f05247a6fef26b2d565c1432e963a9f6f8c3388585c8a161",
+        "expires": "2027-03-28T11:49:04Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52288701248/artifacts/18048735142"
+      }
+    },
+    {
+      "gate": "entry",
+      "id": 52285841029,
+      "head": "d83c37a267d7234b26a85b944951b5c72a970e18",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52285841029",
+      "artifact": {
+        "id": 18044484609,
+        "sha": "b22d695abdbc6d0bcb903da1a4f14f8238ba5f4a0a73ebe89b1addabfc2cb943",
+        "expires": "2027-03-28T11:30:37Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52285841029/artifacts/18044484609"
+      }
+    },
+    {
+      "gate": "host",
+      "id": 52290959473,
+      "head": "bc7870be80935a6a094438c51cfb85f5152763c9",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52290959473",
+      "artifact": {
+        "id": 18049646238,
+        "sha": "c2fd78e3d6a26cb15f7aae25fafa92241ed340cc5c1ea1620b708c2fff1441eb",
+        "expires": "2027-03-28T12:03:43Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52290959473/artifacts/18049646238"
+      }
+    }
+  ],
+  "blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/Mir534.lean": "43b1f0dfb6de7e905e53c6cba27bfdbb5bace2c9",
+    "research/ethereum-p5-preparation-refinement-20261219/Dispatch534.lean": "9dcd1aa1c8a41e7f509e334e9282db888cc144a1",
+    "research/ethereum-p5-preparation-refinement-20261219/Resume534.lean": "b4356db65446a26d04c3ef718118254e2d0a006b",
+    ".github/workflows/ethereum-p534-mir.yml": "1d74dc16c28e6fa62e603670e364a3f8790a82af",
+    "research/ethereum-p5-preparation-refinement-20261219/Init534.lean": "4ebe7225df03dbf9a936972fd518c910f2b03eb9",
+    ".github/workflows/ethereum-p534-init.yml": "31cdd31d235ab8174115c6f77dc429ced297b3e4",
+    "research/ethereum-p5-preparation-refinement-20261219/Route534.lean": "3b4c5ef1ff8ab14cc72493a4519b1be7ac7f0fdd",
+    ".github/workflows/ethereum-p534-route.yml": "350e0003315e3e411b75635c7c0a4b84f16f107c",
+    "research/ethereum-p5-preparation-refinement-20261219/Entry534.lean": "60878e471b9270212487e99a3d0071d306ed8eb2",
+    "research/ethereum-p5-preparation-refinement-20261219/entry534.py": "33446c5e7c55f1dde170bf922a9f5ee12e86ea71",
+    ".github/workflows/ethereum-p534-entry.yml": "7f2fd98e5168ec96281eef87a6a8da58ac3c310a",
+    "research/ethereum-p5-preparation-refinement-20261219/Host534.lean": "6b6a812bf63fc0befb51a7c8258a4cae3bf67134",
+    "research/ethereum-p5-preparation-refinement-20261219/host534.py": "41306495e43301b3fe8363ad762d91a39f9f1385",
+    ".github/workflows/ethereum-p534-host.yml": "78a2bf3aa7aa1b85cbf977d33ad45eb030744601"
+  },
+  "declarations": [
+    "Dispatch534.dispatch",
+    "Dispatch534.operands",
+    "Host534.physical",
+    "Init534.batch",
+    "Init534.capacity",
+    "Init534.controls",
+    "Init534.exactInit",
+    "Init534.readBack",
+    "Init534.refineInit",
+    "Mir534.completedRead",
+    "Mir534.controls",
+    "Mir534.simulation",
+    "Mir534.siteSafe",
+    "Mir534.sites",
+    "NativeRustcX64.Sym.Route534.bindRoute",
+    "NativeRustcX64.Sym.Route534.bounded",
+    "NativeRustcX64.Sym.Route534.execution",
+    "NativeRustcX64.Sym.Route534.iterate",
+    "NativeRustcX64.Sym.Route534.loopExecution",
+    "NativeVm.Entry.Check534.sound",
+    "Resume534.next",
+    "Resume534.produces",
+    "Resume534.readRange"
+  ]
+}
