@@ -21,18 +21,23 @@ def layout(elf):
             if kind != "PROGBITS" or name in sections:
                 raise ValueError(line)
             sections[name] = [int(v, 16) for v in (va, off, size)]
-    got = {}
-    for line in lines("-Wr"):
-        row = line.split()
-        if len(row) >= 5 and row[2] == "R_X86_64_GLOB_DAT":
-            name = row[4].split("@")[0]
-            if name in ("memcpy", "memset"):
-                if name in got:
-                    raise ValueError(line)
-                got[name] = int(row[0], 16)
-    if set(got) != {"memcpy","memset"} or set(sections) != {".text",".rodata"}:
+    checker = Path("p4-elf-original-check.log").read_text()
+    got = {name:int(loc,16) for name,loc in
+           re.findall(r"^  got\s+(\w+): (0x[0-9a-f]+)$",checker,re.M)}
+    tables = [(name,int(loc,16),int(n)) for name,loc,n in
+              re.findall(r"^  rodata (\S+): (0x[0-9a-f]+) \((\d+) B\)$",checker,re.M)]
+    if set(got) != {"memcpy","memset"} or set(sections) != {".text",".rodata"} or len(tables) != 22:
         raise ValueError("unexpected image layout")
-    return dict(entry=entry, sections=sections, got=got)
+    targets = {}
+    for name,slot in got.items():
+        [symbol] = [int(s.split()[1],16) for s in lines("-Ws")
+                    if s.endswith(" __leanvm_proved_vm_"+name)]
+        [addend] = [int(r[3],16) for r in map(str.split,lines("-Wr"))
+                    if len(r) == 4 and r[2] == "R_X86_64_RELATIVE" and int(r[0],16) == slot]
+        if addend != symbol:
+            raise ValueError("wrong relocation")
+        targets[name] = symbol
+    return dict(entry=entry, sections=sections, got=got, targets=targets, tables=tables)
 
 
 PROBE = r"""
@@ -70,13 +75,16 @@ def probe532():
         check(n > 0 and actual == image[offset:offset+n], name+" mismatch")
         sections[name] = hashlib.sha256(actual).hexdigest()
         areas[name] = (addr,n)
+    ro, length = areas[".rodata"]
+    for name,offset,n in spec["tables"]:
+        check(ro <= base+offset and base+offset+n <= ro+length and n>0, name+" outside .rodata")
     targets = {}
     for name,va in spec["got"].items():
         addr = base + va
         row = region(addr,8)
         check(row[4] == lib_path.stat().st_ino and "r" in row[2] and "w" not in row[2], "GOT mapping")
         target, = struct.unpack("<Q",read(addr,8))
-        check(executable(target) and any("libc.so" in p for p in region(target,1)[5]), "external target")
+        check(target == base + spec["targets"][name] and executable(target), "proved target")
         areas[name] = (addr,8)
         targets[name] = target
     spans = sorted((p,p+n,k) for k,(p,n) in areas.items())
@@ -85,6 +93,7 @@ def probe532():
     data = dict(pid=pid, thread=thread, pc=rip, bias=base, rsp=rsp, rdi=ctx_ptr,
                 ret=return_addr, retBytes=bytes(read(rsp,8)).hex(), df=initial_df,
                 words=ctx, areas=areas, sections=sections, targets=targets,
+                gotBytes={name:bytes(read(areas[name][0],8)).hex() for name in targets},
                 sha256=hashlib.sha256(image).hexdigest())
     Path(f"platform532.{i}.json").write_text(json.dumps(data,indent=2))
     print("PASS 532 platform",pid,i,len(spans),flush=True)
