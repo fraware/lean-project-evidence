@@ -1,0 +1,72 @@
+name: Lean Ethereum P5.31 joint
+on:
+  push:
+    branches:
+      - research/ethereum-p531-execution-20261228
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/thread531.rs'
+      - 'research/ethereum-p5-preparation-refinement-20261219/thread531.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/allocator531.rs'
+      - 'research/ethereum-p5-preparation-refinement-20261219/joint531.rs'
+      - '.github/workflows/ethereum-p531-joint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  borrow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Observe two overlapping calls and one generation
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc +1.100.1 -vV
+          python3 research/ethereum-p5-preparation-refinement-20261219/generate513.py upstream/formal/Bridge/rustc_vm/vm/src/program.rs
+          (
+            cd research/ethereum-p5-preparation-refinement-20261219/
+            rustup toolchain install 1.100.1 --profile minimal --component rust-src
+            export RUSTUP_TOOLCHAIN=1.100.1
+            lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
+            test "$(git hash-object "$lib/std/src/sys/sync/once/futex.rs")" = 8f17f065669a80c86fe5537061a093324e6c254b
+            test "$(git hash-object "$lib/std/src/sync/once.rs")" = 9b7dd3b78eac766247fe44d998e67a9c8d5e5049
+            test "$(git hash-object "$lib/std/src/sync/once_lock.rs")" = e8e8f869dd0386ca404a0f58d1afde5d2ce41065
+            mkdir -p src
+            python3 source520.py "$lib"
+            python3 observe522.py explore522.rs
+            python3 thread531.py build
+            sed -e '/^fn main()/,$d' -e '/^use std::panic/d' -e '/^use std::time/d' src/thread.rs > ../../semantic/src/main.rs
+            cat joint531.rs >> ../../semantic/src/main.rs
+            cp src/futex.rs ../../semantic/src/
+          )
+          cp research/ethereum-p5-preparation-refinement-20261219/bridge514.rs semantic/src/
+          cp research/ethereum-p5-preparation-refinement-20261219/allocator531.rs semantic/src/audit.rs
+          cd semantic
+          size=$(cargo +1.100.1 run --offline --release -- SIZE)
+          [[ "$size" =~ ^[1-9][0-9]*$ ]]
+          sed -i "s/const SIZE: usize = 9_207_808;/const SIZE: usize = $size;/" src/audit.rs
+          cargo +1.100.1 run --offline --release | tee release.log
+          grep -q '^OBS ' release.log
+          test "$(grep -c '^EVENT ' release.log)" = 6
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: joint531
+          path: |
+            semantic/src/
+            semantic/Cargo.*
+            semantic/*.log
