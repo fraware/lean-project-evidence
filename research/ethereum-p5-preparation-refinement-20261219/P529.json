@@ -1,0 +1,116 @@
+{
+  "phase": "P5.29",
+  "base": "2dd825cb2a2d3e90c4b8442dc3e9616d89426c07",
+  "upstream": "leanEthereum/leanVM@398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "scope": "One instrumented two-call native execution, separate interpreter tests, conditional Lean theorems",
+  "runs": {
+    "native": {
+      "id": 52254572177,
+      "sha": "39a5a798429264bccb3982a53ce7a75fa8ae76d3",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18032444798,
+        "sha": "d50a41d23ff0f1236226376eda48d9802047b3609d9bd3b38dca52f7d0ba24e3",
+        "expires": "2027-01-27T08:17:08Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52254572177/artifacts/18032444798"
+      }
+    },
+    "entry": {
+      "id": 52254069118,
+      "sha": "7ebdbbd0928d98e2ae4931ad498d0e683bb59a38",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18032903604,
+        "sha": "9cc05155f09ab473ed22a4c65025a92427af9bb313388370eb2d88238fff4b56",
+        "expires": "2027-03-28T08:10:13Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52254069118/artifacts/18032903604"
+      }
+    },
+    "borrow": {
+      "id": 52254363894,
+      "sha": "a235c9ddd44f5b77a9b758928d5d25e5dcfd4542",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18032514054,
+        "sha": "70d8d94b42590e3ab62460cdf5ce9ef60e3bdac7d55aedd859a4edac8964fc66",
+        "expires": "2027-03-28T08:12:08Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52254363894/artifacts/18032514054"
+      }
+    },
+    "translation": {
+      "id": 52254363960,
+      "sha": "a235c9ddd44f5b77a9b758928d5d25e5dcfd4542",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18031374681,
+        "sha": "4af9f01159b0c88f08d4f36da556aded2eae612be6274016f7744f7ac0155c32",
+        "expires": "2027-03-28T08:12:08Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52254363960/artifacts/18031374681"
+      }
+    },
+    "ledger": {
+      "id": 52254818586,
+      "sha": "e0922de7e3f51f9a29bc7f87478de01088f0717f",
+      "conclusion": "success",
+      "artifact": {
+        "id": 18033411723,
+        "sha": "d8c1a725b465a2a36a3138bd9b38f1d0992b8b5c044c0b2dc57f244822b22401",
+        "expires": "2027-03-28T08:15:07Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52254818586/artifacts/18033411723"
+      }
+    },
+    "replay": {
+      "id": 52255641243,
+      "sha": "bc34672366cf07573eeceaf81c48ce275e53a764",
+      "conclusion": "success"
+    }
+  },
+  "audit": [
+    "'P529.selected' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P529.at_byte' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P529.read_all' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P529.stored' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P529.rawFrom' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P529.snapshot' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P529.fromHistory' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'P529.overwrite' depends on axioms: [propext]",
+    "'Translate529.keys' depends on axioms: [propext]",
+    "'Translate529.modes' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Translate529.translate' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Translate529.publication' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Ledger529.issue' depends on axioms: [propext, Quot.sound]",
+    "'Ledger529.single' depends on axioms: [propext, Quot.sound]",
+    "'Ledger529.monotone' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Ledger529.continuous' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'Translate529.testRanked' depends on axioms: [propext]",
+    "'Capture529.call0' does not depend on any axioms",
+    "'Capture529.call1' does not depend on any axioms",
+    "'Trace529.descriptor' depends on axioms: [propext]",
+    "'Trace529.ranked' depends on axioms: [propext]",
+    "'Trace529.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "blobs": {
+    ".github/workflows/ethereum-p529-native.yml": "2acf6c62cf3fa10e0741789d860d7fdbe382a135",
+    "research/ethereum-p5-preparation-refinement-20261219/physical529.py": "5027fd0b5ae8ccd9b5267b868b6e0e0ced0e492a",
+    ".github/workflows/ethereum-p529-entry.yml": "9c8ed35d09311d55cdcd9586411aa8f318c101f2",
+    "research/ethereum-p5-preparation-refinement-20261219/Entry529.lean": "ae5db30f4eebaa061526317b6068f9d69feb769e",
+    "research/ethereum-p5-preparation-refinement-20261219/borrow529.rs": "59d58e4a3ba083dd10c59c94a4a5c7a03f46ec39",
+    ".github/workflows/ethereum-p529-borrow.yml": "58df297384bd9fa188eed4050518a43174305b26",
+    ".github/workflows/ethereum-p529-visibility.yml": "00263463fc714d7c7232553e56ce1d32b043d6e7",
+    "research/ethereum-p5-preparation-refinement-20261219/Translate529.lean": "8dfaa2d94f259d6e43f7ad38702a46980240c397",
+    ".github/workflows/ethereum-p529-ledger.yml": "ce67ae941a5842e999ea8d283bd0ea1dc1655677",
+    "research/ethereum-p5-preparation-refinement-20261219/Ledger529.lean": "5bb2b8318151523d35c2aecfb5b75c9f9c23fac4",
+    ".github/workflows/ethereum-p529-capture.yml": "fadc0a03bb63e440a90cdb9e8ca00b5f5f8528db",
+    "research/ethereum-p5-preparation-refinement-20261219/Capture529.lean": "88959591c9d8c596373ffd34c29fe392d940314d",
+    "research/ethereum-p5-preparation-refinement-20261219/publication529.json": "6251a835d81c1f0cdc253afa491aeef0bb89bb1a",
+    "research/ethereum-p5-preparation-refinement-20261219/entry529.json": "8654f2787c824788da1d78dd978c55d7709750ee",
+    "research/ethereum-p5-preparation-refinement-20261219/review529.py": "64b880e4356585c7b0065024783b47a77b532cc3",
+    "research/ethereum-p5-preparation-refinement-20261219/certificate529.py": "bb4acf55320f8ca79fda65bd979f6cc22a347d96"
+  },
+  "instrumentedELF": "355f23c5206c596296ab6009e49b050c5a35c5abbac6228f3f5c41f637214a36",
+  "open": [
+    "Derive ranked executions and access permissions from Rust semantics",
+    "Prove coverage and lifetime of physical bytes through the assembly boundary",
+    "Maintainer integration decision"
+  ]
+}
