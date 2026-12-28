@@ -1,0 +1,70 @@
+name: Lean Ethereum P5.33 probe
+on:
+  push:
+    branches:
+      - research/ethereum-p533-refinement-20261228
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/probe533.rs'
+      - '.github/workflows/ethereum-p533-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  borrow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Check allocation and borrowed pointers under Miri
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc +1.100.1 -vV
+          python3 research/ethereum-p5-preparation-refinement-20261219/generate513.py upstream/formal/Bridge/rustc_vm/vm/src/program.rs
+          cp research/ethereum-p5-preparation-refinement-20261219/probe533.rs semantic/src/main.rs
+          cp research/ethereum-p5-preparation-refinement-20261219/bridge514.rs semantic/src/
+          cd semantic
+          cargo +1.100.1 run --offline --release | tee release.log
+          export RUSTUP_TOOLCHAIN=nightly-2026-03-01
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --component miri,rust-src --profile minimal
+          cargo miri setup
+          cargo miri --version | tee version.log
+          for model in stacked tree; do
+            export MIRIFLAGS="-Zmiri-strict-provenance"
+            if [[ "$model" == tree ]]; then export MIRIFLAGS="$MIRIFLAGS -Zmiri-tree-borrows"; fi
+            for seed in 1 11 37; do
+              MIRIFLAGS="$MIRIFLAGS -Zmiri-seed=$seed" cargo miri run --offline 2>&1 | tee "$model-$seed.log"
+            done
+            for control in foreign spare; do
+              log="$model-$control.log"
+              if cargo miri run --offline -- "$control" > "$log" 2>&1; then exit 1; fi
+              grep -i 'undefined behavior' "$log"
+              if [[ "$control" == foreign ]]; then
+                grep -Ei 'out.of.bounds|outside|beyond|allocation' "$log"
+              else
+                grep -i 'uninitialized' "$log"
+              fi
+            done
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: probe533
+          path: |
+            semantic/src/
+            semantic/Cargo.*
+            semantic/*.log
+
