@@ -1,0 +1,134 @@
+{
+  "threads": [
+    5,
+    6
+  ],
+  "slot": 140737340921448,
+  "actions": [
+    {
+      "stamp": 1,
+      "thread": 5,
+      "rank": 0,
+      "op": "load",
+      "call": 0,
+      "postPC": 1851064,
+      "code": "448b3dc8177a00"
+    },
+    {
+      "stamp": 2,
+      "thread": 5,
+      "rank": 0,
+      "op": "load",
+      "call": 0,
+      "postPC": 1851070,
+      "code": "8b05c2177a00"
+    },
+    {
+      "stamp": 3,
+      "thread": 5,
+      "rank": 0,
+      "op": "load",
+      "call": 0,
+      "postPC": 1824243,
+      "code": "8b058d807a00"
+    },
+    {
+      "stamp": 4,
+      "thread": 5,
+      "rank": 0,
+      "op": "load",
+      "call": 0,
+      "postPC": 9401063,
+      "code": "448b27"
+    },
+    {
+      "stamp": 5,
+      "thread": 5,
+      "rank": 0,
+      "op": "claim",
+      "call": 0,
+      "postPC": 9401136,
+      "code": "f00fb113"
+    },
+    {
+      "stamp": 8,
+      "thread": 5,
+      "rank": 1,
+      "op": "publish",
+      "call": 0,
+      "postPC": 9401310,
+      "code": "8703"
+    },
+    {
+      "stamp": 9,
+      "thread": 5,
+      "rank": 2,
+      "op": "load",
+      "call": 0,
+      "postPC": 1851096,
+      "code": "8b05a8177a00"
+    },
+    {
+      "stamp": 26,
+      "thread": 6,
+      "rank": 2,
+      "op": "load",
+      "call": 1,
+      "postPC": 1851064,
+      "code": "448b3dc8177a00"
+    },
+    {
+      "stamp": 27,
+      "thread": 6,
+      "rank": 2,
+      "op": "load",
+      "call": 1,
+      "postPC": 1851070,
+      "code": "8b05c2177a00"
+    },
+    {
+      "stamp": 28,
+      "thread": 6,
+      "rank": 2,
+      "op": "load",
+      "call": 1,
+      "postPC": 1851096,
+      "code": "8b05a8177a00"
+    }
+  ],
+  "stores": [
+    {
+      "stamp": 6,
+      "postPC": 1875598,
+      "code": "49894610",
+      "words": [
+        0,
+        0,
+        1021460,
+        1
+      ]
+    },
+    {
+      "stamp": 7,
+      "postPC": 1875603,
+      "code": "c4c1781106",
+      "words": [
+        1150976,
+        140737182171136,
+        1021460,
+        1
+      ]
+    }
+  ],
+  "slotStamp": 7,
+  "useStamp": 30,
+  "bytesPerCall": [
+    9163168,
+    9163168
+  ],
+  "rejected": 177,
+  "observations": [
+    24,
+    18
+  ]
+}
