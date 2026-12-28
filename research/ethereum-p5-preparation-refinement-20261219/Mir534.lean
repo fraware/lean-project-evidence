@@ -104,13 +104,16 @@ def Trace (q : Stream) (n : Nat) : Prop :=
     view p i (p i).tid ≤ (p i).choice ∧ (p i).choice ≤ (history p i).length ∧
     (modifying p i = true → (p i).choice = (history p i).length) ∧ permits p i = true
 
+private theorem accept (P : Prop) (d : Decidable P) (h : P) :
+    @decide P d = true := @decide_eq_true P d h
+
 theorem simulation {q : Stream} {n : Nat} (h : Trace q n) : legal (lower q) n = true := by
   apply Bool.and_eq_true_iff.mpr
   constructor
   · apply List.all_eq_true.mpr
     intro i hi
     obtain ⟨⟨x,eq,resp⟩,lo,up,rmw,_⟩ := h i (List.mem_range.mp hi)
-    rw [decide_eq_true_eq]
+    refine accept _ _ ?_
     have e : (lower q i).kind = x.op := by simp [lower,eq]
     exact ⟨lo,up,rmw,by rw [e]; exact siteSafe eq resp⟩
   · exact List.all_eq_true.mpr fun i hi => (h i (List.mem_range.mp hi)).2.2.2.2
