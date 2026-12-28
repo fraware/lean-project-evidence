@@ -120,10 +120,10 @@ theorem derive {u : Row} {rs : List Row} {d : Bool} (h : check d u rs = true) :
   obtain ⟨⟨⟨⟨ctl,v⟩,lin⟩,use⟩,someRead⟩ := h
   obtain ⟨a,ha⟩ := Option.isSome_iff_exists.mp someRead
   obtain ⟨ma,ta,zero,_⟩ := readerSpec ha
-  obtain ⟨t,seal,_⟩ := singleOwner lin use
+  obtain ⟨t,hseal,_⟩ := singleOwner lin use
   have inv := invariant ctl lin
   unfold Invariant at inv
-  have sealedNow : phase (u :: rs) = .sealedBy t u.src := by simp [phase,use,seal]
+  have sealedNow : phase (u :: rs) = .sealedBy t u.src := by simp [phase,use,hseal]
   rw [sealedNow] at inv
   obtain ⟨k,w,hk,mem,lt,tid,wr,dst,id⟩ := inv
   obtain ⟨proto,nr⟩ := laws ctl
