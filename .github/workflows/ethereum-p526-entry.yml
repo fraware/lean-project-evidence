@@ -6,6 +6,7 @@ on:
     paths:
       - 'research/ethereum-p5-preparation-refinement-20261219/Entry526.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Slot526.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Places526.lean'
       - '.github/workflows/ethereum-p526-entry.yml'
   workflow_dispatch:
 permissions:
@@ -629,17 +630,32 @@ jobs:
           PY
           cp "$p/Projection518.lean" .
           check -o Projection518.olean Projection518.lean 2>&1 | tee "$evidence/Projection518.log"
-          cp "$p/Slot526.lean" "$p/Entry526.lean" .
-          for n in Slot526 Entry526; do
+          (
+            cd "$p"
+            mkdir -p src evidence
+            export RUSTUP_TOOLCHAIN=1.100.1
+            lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
+            python3 source520.py "$lib"
+            python3 observe522.py explore522.rs
+            rustc --edition=2021 -Dwarnings -C debug-assertions=no --emit=mir src/replay.rs -o evidence/fast.mir
+            rustc --edition=2021 -Dwarnings -C debug-assertions=yes --emit=mir src/replay.rs -o evidence/debug.mir
+            python3 generate525.py
+            sed '1s/import Proof524/import Std/' Syntax525.lean > Bound525.tmp
+            { cat Bound525.tmp; echo 'namespace P525'; grep -E '^def (fast|debug)Block[0-9]+ : List Line' Bound525.lean; echo 'end P525'; } > Bound525.new
+            mv Bound525.new Bound525.lean
+          )
+          cp "$p/Slot526.lean" "$p/Places526.lean" "$p/Bound525.lean" "$p/Entry526.lean" .
+          for n in Bound525 Slot526 Places526 Entry526; do
             cp "$n.lean" "$evidence/"
             check -o "$n.olean" "$n.lean" 2>&1 | tee "$evidence/$n.log"
             if grep -F sorryAx "$evidence/$n.log"; then exit 1; fi
           done
-          grep -F "'P526.entryFromSlot'" "$evidence/Entry526.log"
+          grep -F "'P526.entryFromSlice'" "$evidence/Entry526.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: p526-entry
           path: |
             evidence/*526.*
+            evidence/Bound525.lean
             evidence/Projection518.log
