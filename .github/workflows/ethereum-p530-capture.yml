@@ -1,0 +1,45 @@
+name: Lean Ethereum P5.30 capture
+on:
+  push:
+    branches:
+      - research/ethereum-p530-simulation-20261228
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/Replay530.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/replay530.py'
+      - '.github/workflows/ethereum-p530-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Replay the fixed native archive and regenerate both certificates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/fraware/lean-project-evidence/actions/artifacts/18032444798/zip > native.zip
+          echo 'd50a41d23ff0f1236226376eda48d9802047b3609d9bd3b38dca52f7d0ba24e3  native.zip' | sha256sum -c
+          unzip -q native.zip -d capture
+          p="$PWD/research/ethereum-p5-preparation-refinement-20261219/"
+          cd capture
+          python3 "$p/review529.py"
+          cmp replay528.json "$p/entry529.json"
+          cmp publication529.json "$p/publication529.json"
+          python3 "$p/replay530.py" > Replay530.lean
+          cmp Replay530.lean "$p/Replay530.lean"
+      - name: Check concrete headers, load results and address ranges
+        run: |
+          set -euo pipefail
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export LEAN_PATH="$PWD"
+          for name in Graph521 Visibility528 Translate529 Ledger529 Machine530 Session530 Replay530; do
+            "$HOME/.elan/bin/lean" -DwarningAsError=true -o "$name.olean" "$name.lean" | tee -a capture.log
+          done
+          if grep -F sorryAx capture.log; then exit 1; fi
