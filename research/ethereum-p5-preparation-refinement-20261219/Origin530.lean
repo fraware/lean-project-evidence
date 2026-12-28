@@ -31,6 +31,7 @@ theorem tickSource {s z : State} {i t : Nat} {p : Primitive} {a : Action}
     have reduce (f : Nat × Op → Option State) : (some (n,op) >>= f) = f (n,op) := rfl
     simp only [tick,eq,reduce] at step
     repeat first | contradiction | split at step
+    all_goals try contradiction
     all_goals
       have ez := Option.some.inj step
       subst z
