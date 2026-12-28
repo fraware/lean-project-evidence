@@ -94,8 +94,9 @@ inductive Merge : List Obs → List Obs → List Obs → Prop where
   | right {a l r z} : Merge l r z → Merge l (a::r) (a::z)
 
 def shuffles : Nat → List Obs → List Obs → List (List Obs)
-  | 0, [], [] => [[]]
-  | 0, _, _ => []
+  | 0, l, r => match l,r with
+    | [],[] => [[]]
+    | _,_ => []
   | n+1, l, r =>
     (match l with
      | [] => []
