@@ -1,0 +1,90 @@
+{
+  "phase": "P5.28",
+  "base": "cd4daac0a39bed26685928cabe1943dd7aa28fef",
+  "upstream": "leanEthereum/leanVM@398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "scope": "Conditional theorems, one instrumented native process, separate Miri and concurrency executions",
+  "runs": {
+    "native": {
+      "sha": "611522f865c410567d252b6f17c8148c55f0fb1f",
+      "id": 52252413669,
+      "artifact": {
+        "id": 18032232759,
+        "sha": "3c18aedaf0d78a078beb00e720cfab558a6d00ffea86d32f00276c42068a4c14",
+        "expires": "2027-01-27T08:03:20Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52252413669/artifacts/18032232759"
+      }
+    },
+    "entry": {
+      "sha": "1834ea0cab9ae40a6c16a685bcc755b7b9cf876d",
+      "id": 52252510047,
+      "artifact": {
+        "id": 18032008421,
+        "sha": "05548e251bdd58e00a9251c26ce55c58f23263857c029a6fad7ae949c15a806f",
+        "expires": "2027-03-28T07:59:47Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52252510047/artifacts/18032008421"
+      }
+    },
+    "borrow": {
+      "sha": "9564ec69b07e4b75fe2e88f1f92b1419a4ffae5b",
+      "id": 52252858299,
+      "artifact": {
+        "id": 18032681325,
+        "sha": "67f01fb77bb55092b7d2b872aac962828c7a4c5374ba881873d4f653533434d5",
+        "expires": "2027-03-28T08:02:05Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52252858299/artifacts/18032681325"
+      }
+    },
+    "visibility": {
+      "sha": "ea3f9076d9affb79674092314390406cf12a22fa",
+      "id": 52252899034,
+      "artifact": {
+        "id": 18031083999,
+        "sha": "d09a3d11c3354720a4a8a569bc0fb5e644bce4086c46f7f284ef4af829c60528",
+        "expires": "2027-03-28T08:02:22Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52252899034/artifacts/18031083999"
+      }
+    },
+    "capture": {
+      "sha": "8c377042dfbde61e995205c562513aed8e44bf38",
+      "id": 52253256232
+    }
+  },
+  "conclusions": "All five listed runs succeeded. Different revisions are identified individually.",
+  "sourceBlobs": {
+    ".github/workflows/ethereum-p528-native.yml": "151e700d58cd3983698ccb59256b45eba85e9b63",
+    "research/ethereum-p5-preparation-refinement-20261219/physical528.py": "00150bf9ff56d6fc95bf904d67aef451d833b30a",
+    "research/ethereum-p5-preparation-refinement-20261219/Entry528.lean": "73ab4429bb7365e460c944f7f06100da9fcaaaba",
+    ".github/workflows/ethereum-p528-entry.yml": "4ed22c3d743286f5e72cef75032aca4e720e49e0",
+    "research/ethereum-p5-preparation-refinement-20261219/Visibility528.lean": "e336968913d0cb7d2ea4d9bd1e2091a1d648042b",
+    "research/ethereum-p5-preparation-refinement-20261219/readers528.rs": "29b6312cf05554a8f22be2498e78e90fdf9b2642",
+    ".github/workflows/ethereum-p528-visibility.yml": "bd57dfeb96fa5ebe076053010bfb5b6f07770d41",
+    ".github/workflows/ethereum-p528-borrow.yml": "3b7baeaeed59bdcf74e757dff325e7e982ee2e54",
+    "research/ethereum-p5-preparation-refinement-20261219/borrow528.rs": "5079e48f9ddf86b5c211c548069ccf7dfdb252da",
+    "research/ethereum-p5-preparation-refinement-20261219/review528.py": "9fdbb4899c81c426b4f21cca9561077feb507e1c",
+    "research/ethereum-p5-preparation-refinement-20261219/certificate528.py": "b1f83f347e445b8930dd747f5912d13bb5b5b3b4",
+    "research/ethereum-p5-preparation-refinement-20261219/Capture528.lean": "16fbb9fdc386ca88a56e168259e23f002c21ac3a",
+    "research/ethereum-p5-preparation-refinement-20261219/replay528.json": "726198bb4ed195035613f11323837ee61cdfbae9",
+    ".github/workflows/ethereum-p528-capture.yml": "af1189b233c669728343df321f4dc0f2cb8a9204"
+  },
+  "bridge514Blob": "66dc488705c2634f11c1d72217dbe2ec6ecd1219",
+  "kernel": {
+    "noAxioms": [
+      "Capture528.call0",
+      "Capture528.call1",
+      "Visibility528.separation"
+    ],
+    "standardAxiomsOnly": [
+      "P528.physical",
+      "P528.repeated",
+      "Visibility528.projection",
+      "Visibility528.visibility"
+    ]
+  },
+  "native": "e9a5b351cf48c2ed4236ccca684726d0396b91a8b974afa11f350d2c4ec982e6",
+  "open": [
+    "Rust allocation and borrowing refinement",
+    "Projection of permitted Rust executions",
+    "Live-memory snapshot adequacy",
+    "Upstream review"
+  ]
+}
