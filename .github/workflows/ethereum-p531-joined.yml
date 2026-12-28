@@ -4,6 +4,8 @@ on:
     branches:
       - research/ethereum-p531-execution-20261228
     paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/check531.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/capture531.txt'
       - 'research/ethereum-p5-preparation-refinement-20261219/Lease531.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Sources531.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Joined531.lean'
@@ -23,6 +25,8 @@ jobs:
           set -euo pipefail
           cd research/ethereum-p5-preparation-refinement-20261219/
           mkdir evidence
+          python3 check531.py capture531.txt | tee evidence/mutations.log
+          cp capture531.txt evidence/
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH="$PWD"
           for n in Graph521 Visibility528 Translate529 Ledger529 Machine530 Session530 Origin530 Sources531 Plan530 Lease531 Joined531; do
