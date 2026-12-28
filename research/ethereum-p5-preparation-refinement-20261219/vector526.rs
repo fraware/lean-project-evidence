@@ -16,7 +16,9 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("scalar") {
         return scalar_main();
     }
-    for n in [1, 2, 31, 32, 33, 4097] {
+    let bytes = std::fs::read("fixtures/actual-guest.prepared.u64le").unwrap();
+    assert_eq!(bytes.len(), 8 * 1_021_460);
+    for n in [1, 2, 31, 32, 33, 4097, 1_021_460] {
         let lock = OnceLock::<Vec<u64>>::new();
         let slot = lock.value.get().cast::<Vec<u64>>();
         script(&[3, 3, 3, 9]);
@@ -30,7 +32,15 @@ fn main() {
         assert!(failed.unwrap_err().is::<Interrupted>());
         assert_eq!(effects(), [0, 0, 0, 2, 7]);
 
-        let make = || (0..n).map(|i: u64| i.wrapping_mul(65537)).collect::<Vec<_>>();
+        let make = || {
+            if n == 1_021_460 {
+                bytes.chunks_exact(8)
+                    .map(|w| u64::from_le_bytes(w.try_into().unwrap()))
+                    .collect::<Vec<_>>()
+            } else {
+                (0..n).map(|i: u64| i.wrapping_mul(65537)).collect::<Vec<_>>()
+            }
+        };
         let payload = make();
         let ptr = payload.as_ptr();
         let cap = payload.capacity();
@@ -61,6 +71,11 @@ fn main() {
                 });
             }
         });
+        if n == 1_021_460 {
+            let serialized: Vec<u8> = moved.iter().flat_map(|x| x.to_le_bytes()).collect();
+            assert_eq!(serialized, bytes);
+            println!("PASS 526 canonical payload {} bytes", serialized.len());
+        }
         let copy = moved.clone();
         assert_eq!(copy, *moved);
         assert_ne!(copy.as_ptr(), moved.as_ptr());

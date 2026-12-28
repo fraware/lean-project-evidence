@@ -15,11 +15,25 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-actual-guest-p1
+          run-id: 50495168217
+          github-token: ${{ github.token }}
+          path: research/ethereum-p5-preparation-refinement-20261219/fixtures
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lean-ethereum-p4-linked-elf-validated
+          run-id: 50526292365
+          github-token: ${{ github.token }}
+          path: research/ethereum-p5-preparation-refinement-20261219/capture
       - name: Extract pinned source and emit compiler control flow
         run: |
           set -euo pipefail
           cd research/ethereum-p5-preparation-refinement-20261219/
           mkdir evidence
+          cp capture/p4-patched-positive-entry.json capture526.py evidence/
+          python3 capture526.py | tee evidence/capture526.log
           rustup toolchain install 1.100.1 --profile minimal --component rust-src
           export RUSTUP_TOOLCHAIN=1.100.1
           lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
@@ -147,14 +161,14 @@ jobs:
                       raise SystemExit(target)
               print("PASS 525 kernel",n,len(names))
           PY
-          for n in Slot526 Places526; do
+          for n in Capture526 Slot526 Places526; do
             cp "$n.lean" evidence/
             lean -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "evidence/$n.log"
           done
           python3 - <<'PY'
           import re
           from pathlib import Path
-          for n in ("Slot526","Places526"):
+          for n in ("Capture526","Slot526","Places526"):
               src = Path(n+".lean").read_text()
               log = Path("evidence/"+n+".log").read_text()
               names = re.findall(r"^theorem (\w+)",src,re.M)
