@@ -33,5 +33,18 @@ jobs:
           rustc --edition=2021 -O -Dwarnings src/probe520.rs -o probe
           ./probe > table.txt
           cp src/{futex,replay}.rs table.txt evidence/
+          for mode in fast debug; do
+            flag=no
+            if [[ "$mode" == debug ]]; then flag=yes; fi
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" --emit=mir src/replay.rs -o evidence/$mode.mir
+            rustc --edition=2021 -Dwarnings -C debug-assertions="$flag" -O src/replay.rs -o plain
+            ./plain > evidence/$mode.txt
+          done
+          python3 generate525.py
+          sed '1s/import Proof524/import Std/' Syntax525.lean > Bound525.tmp
+          { cat Bound525.tmp; echo 'namespace P525'; grep -E '^def (fast|debug)Block[0-9]+ : List Line' Bound525.lean; echo 'end P525'; } > Bound525.lean
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
-          "$HOME/.elan/bin/lean" -DautoImplicit=false -DwarningAsError=true Slot526.lean
+          export LEAN_PATH="$PWD"
+          for n in Slot526 Bound525 Places526; do
+            "$HOME/.elan/bin/lean" -s 65536 -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean"
+          done

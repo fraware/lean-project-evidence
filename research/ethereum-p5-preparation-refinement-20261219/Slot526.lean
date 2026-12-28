@@ -60,7 +60,15 @@ theorem exactMove (k : Key) (p : Place) (x : α) (s : Storage α) (y : α) :
     publish k p x = some (s,y) ↔ p = slot k ∧ s = heldSlot k x ∧ y = x := by
   by_cases h : p = slot k
   · subst p
-    simp [publish,reserve,fresh,write,lend,heldSlot,eq_comm]
+    have ok : publish k (slot k) x = some (heldSlot k x,x) := by
+      simp [publish,reserve,fresh,write,lend,heldSlot]
+    rw [ok]
+    constructor
+    · intro e
+      cases e
+      exact ⟨rfl,rfl,rfl⟩
+    · rintro ⟨_,rfl,rfl⟩
+      rfl
   · simp [publish,reserve,fresh,h]
 
 theorem retained (k : Key) (x : α) (p : Place) :
