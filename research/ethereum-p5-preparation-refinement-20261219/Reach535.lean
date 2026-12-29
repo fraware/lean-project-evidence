@@ -8,6 +8,10 @@ open NativeRustcVm.Transcript NativeRustcVmX64.Top NativeVm.Model
 open NativeRustcX64.Sym.Route534
 set_option maxHeartbeats 6000000
 set_option maxRecDepth 8192
+-- Placement and labels are relative to the supplied executable. Different
+-- relocations must be allowed in the same development, as in Verify.stageA.
+section
+set_option linter.concreteInstances false
 variable [Host] {k : Nat}
 
 def initial535 (m : MachineData) (k : Nat) :=
@@ -72,4 +76,5 @@ theorem reachesSeed535 (hp : Placed code k)
 
 #print axioms construct535
 #print axioms reachesSeed535
+end
 end NativeRustcVmX64.Top.Verify
