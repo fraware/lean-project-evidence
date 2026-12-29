@@ -69,14 +69,14 @@ jobs:
           done
           cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/mutate536.py" "$GITHUB_WORKSPACE/evidence/"
           python3 "$GITHUB_WORKSPACE/evidence/mutate536.py"
-          for n in BadTarget536 BadReturn536 BadStack536; do
+          for n in BadTarget536 BadReturn536 BadStack536 BadOrder536 BadExecution536 BadVerdict536; do
             log="$GITHUB_WORKSPACE/evidence/$n.log"
             if lake env lean -DautoImplicit=false -DwarningAsError=true "$n.lean" > "$log" 2>&1; then
               echo "unexpected acceptance of $n"
               exit 1
             fi
-            grep -Eq "^$n.lean:[0-9]+:[0-9]+: error:" "$log"
-            grep -Ei 'mismatch|unsolved goals|failed to unify|failed to synthesize|application type|invalid.*argument' "$log" | cut -c1-160
+            grep -Eq "^$n\.lean:[0-9]+:[0-9]+: error:" "$log"
+            grep -Ei 'mismatch|unsolved goals|failed to unify|failed to synthesize|failed to show|application type|tactic .* failed|type of term|invalid.*argument' "$log" | cut -c1-160
             if grep -Ei 'timeout|heartbeat|stack overflow|unknown identifier|unknown module|out of memory' "$log"; then exit 1; fi
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
