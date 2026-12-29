@@ -1,0 +1,119 @@
+{
+  "project": "fraware/lean-project-evidence",
+  "base": "142fea074d94b3cc33ba8812f8017ba864b648cb",
+  "candidate": "b1aa7f735b11ab480ead149ea8d762a185f13c63",
+  "upstream": "leanEthereum/leanVM@398ed7f6921d3a17551df57e1c3ac2c22eee2903",
+  "kraken": "kevaundray/kraken@6930e39c710ac5e5307612e985f97520858023ab",
+  "decoded": "5697aa4a2d3726e0be0a061df216fad52136ccba701cb4f41f93f3e283a2ee39",
+  "capture": {
+    "id": 52275979393,
+    "artifact": {
+      "id": 18040429117,
+      "sha": "14490fe199cd018dde2dac8909babd3707467eefb5127308b4bbcfc401697523",
+      "expires": "2027-01-27T10:32:04Z",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52275979393/artifacts/18040429117"
+    }
+  },
+  "elf": "355f23c5206c596296ab6009e49b050c5a35c5abbac6228f3f5c41f637214a36",
+  "program": "d4ed1799edbbbf1d9eeb4eb4e65192a3d1002fb1295b4113b05c2a8ae648d203",
+  "runs": [
+    {
+      "gate": "engine",
+      "id": 52413956040,
+      "head": "968eb60976c772aac60d1393da4e68c88c8fe268",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52413956040",
+      "artifact": {
+        "id": 18100575814,
+        "sha": "4eeb4cf7b8e2463049046a6614d57f89f6ff1384743a9223b266810e9b50eb38",
+        "expires": "2027-03-29T00:06:07Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52413956040/artifacts/18100575814"
+      }
+    },
+    {
+      "gate": "generation",
+      "id": 52413455662,
+      "head": "e2b07559943602e5bd3306a6582b3f8355e77c65",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52413455662",
+      "artifact": {
+        "id": 18100015666,
+        "sha": "ab66492d48cb05bbb9b366af79acf82fb4f5b9e00103e6cb7f0b902bb4b07755",
+        "expires": "2027-03-29T00:02:41Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52413455662/artifacts/18100015666"
+      }
+    },
+    {
+      "gate": "route",
+      "id": 52413498653,
+      "head": "46e40f1ad6efc22f9a6f7c92bb4d05af2796a0c5",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52413498653",
+      "artifact": {
+        "id": 18098798027,
+        "sha": "e998160a22a48599558eb773ff205db09df4c552c8d11b83279ac692741d06d1",
+        "expires": "2027-03-29T00:02:59Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52413498653/artifacts/18098798027"
+      }
+    },
+    {
+      "gate": "witness",
+      "id": 52413292469,
+      "head": "90a749f020d2ab673e7fe37232f1d965c55b9012",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52413292469",
+      "artifact": {
+        "id": 18097708873,
+        "sha": "6e2b828b549882a394c5ac5dfe60dc77159c8d52c0506ac2395a1a722da91360",
+        "expires": "2027-03-29T00:01:33Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52413292469/artifacts/18097708873"
+      }
+    },
+    {
+      "gate": "jemalloc",
+      "id": 52414286104,
+      "head": "b1aa7f735b11ab480ead149ea8d762a185f13c63",
+      "conclusion": "success",
+      "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52414286104",
+      "artifact": {
+        "id": 18099038751,
+        "sha": "082b41641afac6d63dba5a58d0b2171d7e7b16d42455a104a789d2303991a468",
+        "expires": "2027-03-29T00:08:21Z",
+        "url": "https://github.com/fraware/lean-project-evidence/actions/runs/52414286104/artifacts/18099038751"
+      }
+    }
+  ],
+  "blobs": {
+    "research/ethereum-p5-preparation-refinement-20261219/Engine535.lean": "ab92b4bb50f2807d66cec15cefe3d2cecbedc563",
+    "research/ethereum-p5-preparation-refinement-20261219/Continuation535.lean": "08fd0b39191f693112d509101e36239bbab8a54f",
+    ".github/workflows/ethereum-p535-engine.yml": "066f8f3079ffd98071ffeccc7a0f42768bdd4781",
+    "research/ethereum-p5-preparation-refinement-20261219/Generation535.lean": "8cfe2a53310e3a9847131775378aca00f493361b",
+    ".github/workflows/ethereum-p535-generation.yml": "99c55d64c8f793e981102c64e4aba4508ac6fb12",
+    "research/ethereum-p5-preparation-refinement-20261219/Reach535.lean": "ebbe65c9b324dc6dd2b4c9a1d48c1d101f6b3e9d",
+    ".github/workflows/ethereum-p535-route.yml": "a1134c1c5c37a31b865b553ac3a0b11dcfed3039",
+    "research/ethereum-p5-preparation-refinement-20261219/borrow535.rs": "066a92bc3e475c6df0c1a7a3a16e734e75710436",
+    "research/ethereum-p5-preparation-refinement-20261219/witness535.py": "93ffd8c52820d536bde798e7e45f8750aaa8bebb",
+    ".github/workflows/ethereum-p535-witness.yml": "9e5080983a4fb800ca21fbb4bf757f37b9444b23",
+    ".github/workflows/ethereum-p535-jemalloc.yml": "a3bc3691e50aad977b7e21ff5e32799b82707fe0"
+  },
+  "declarations": [
+    "Continuation535.emitted",
+    "Continuation535.failed",
+    "Continuation535.gap",
+    "Continuation535.observed",
+    "Continuation535.release",
+    "Continuation535.source",
+    "Continuation535.threadStep",
+    "Engine535.controls",
+    "Engine535.interval",
+    "Engine535.lawful",
+    "Engine535.simulate",
+    "Generation535.borrowed",
+    "Generation535.identify",
+    "Generation535.position",
+    "Generation535.preserve",
+    "Generation535.stable",
+    "NativeRustcVmX64.Top.Verify.construct535",
+    "NativeRustcVmX64.Top.Verify.reachesSeed535"
+  ]
+}
