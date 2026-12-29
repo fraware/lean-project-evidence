@@ -103,7 +103,7 @@ theorem interval {q : Stream} {i : Nat} {c : Choice}
     <;> try omega
   all_goals
     try split
-    all_goals simp_all [changes, Bool.and_eq_true] <;> grind
+    all_goals simp_all <;> grind
 
 theorem simulate {c : Nat → Choice} {n : Nat} (ok : check c n = true) :
     Trace (generate c n) n := by
