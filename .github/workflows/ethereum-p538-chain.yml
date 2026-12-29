@@ -1,0 +1,179 @@
+name: Lean Ethereum P5.38 chain
+on:
+  push:
+    branches: [research/ethereum-p538-chain]
+    paths:
+      - '.github/workflows/ethereum-p538-chain.yml'
+      - 'research/ethereum-p5-preparation-refinement-20261219/*538*'
+      - 'research/ethereum-p5-preparation-refinement-20261219/replay537.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Frame532.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Image533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/input533.sha'
+      - 'research/ethereum-p5-preparation-refinement-20261219/host534.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/controls537.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Graph521.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Visibility528.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Translate529.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Ledger529.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Borrow532.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Storage533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Init534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Generation535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Coherence532.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Machine530.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Session530.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Origin530.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Sources531.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Observation532.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Operational533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Owner533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Chain533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Mir534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Dispatch534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Resume534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Engine535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Continuation535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/loop537.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Platform537.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Joint537.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Caller537.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/execution537.py'
+      - '.github/workflows/ethereum-p537-execution.yml'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Host534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Entry534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/outer536.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/expand536.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Closed536.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Order536.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/route536.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Reach535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Route534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Loop533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Nested533.lean'
+      - '.github/workflows/ethereum-p536-closed.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  wrapper:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install pinned Lean dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: restore
+        with:
+          path: |
+            upstream/formal/**/.lake/build/lib/lean
+            !upstream/formal/**/.lake/packages/**
+          key: p536-assembly-linux-398ed7f6921d3a17-v1
+      - name: Build pinned callee proofs
+        working-directory: upstream/formal/Proofs/lean_vm_asm
+        run: |
+          set -euo pipefail
+          cat > CheckCache536.lean <<'LEAN'
+          import NativeRustcVmX64.Top.Assembly
+          import Bridge.VmAsm.Statement.BinaryX64
+          import NativeRustcVmX64.Arrays.EqKernel.Loop
+          import NativeRustcVmX64.Top.VerifyExecution.Exec
+          import Elf.X64.Sym.Run
+          #check NativeRustcVmX64.Assembly.verifyExecution
+          LEAN
+          if [[ "${{ steps.restore.outputs.cache-hit }}" == true ]]; then
+            # External packages are deliberately excluded from the assembly cache.
+            lake build +Kraken.X64.WP +Kraken.X64.Parser +LeanVM.Parameters.Field +NativeRustcVmX64.Top.Verify +NativeRustcVmX64.Top.Leanvm +NativeRustcVmX64.Arrays.EqKernel.Loop
+          else
+            lake build +NativeRustcVmX64.Top.Assembly +Bridge.VmAsm.Statement.BinaryX64 +NativeRustcVmX64.Arrays.EqKernel.Loop +NativeRustcVmX64.Top.VerifyExecution.Exec +Elf.X64.Sym.Run
+          fi
+          lake env lean CheckCache536.lean
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.restore.outputs.cache-hit != 'true'
+        with:
+          path: |
+            upstream/formal/**/.lake/build/lib/lean
+            !upstream/formal/**/.lake/packages/**
+          key: p536-assembly-linux-398ed7f6921d3a17-v1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p531-machine
+          run-id: 52265738923
+          github-token: ${{ github.token }}
+          path: capture
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p532-native
+          run-id: 52275979393
+          github-token: ${{ github.token }}
+          path: native537
+      - run: |
+          set -euo pipefail
+          mkdir evidence
+          (cd native537 && sha256sum -c "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/input533.sha")
+          cp research/ethereum-p5-preparation-refinement-20261219/{Image533.lean,Frame532.lean,host534.py,replay537.py,input533.sha} evidence/
+          cp research/ethereum-p5-preparation-refinement-20261219/*538.lean evidence/
+          cp capture/Bound525.lean evidence/
+          echo '5697aa4a2d3726e0be0a061df216fad52136ccba701cb4f41f93f3e283a2ee39  evidence/Bound525.lean' | sha256sum -c -
+          cp research/ethereum-p5-preparation-refinement-20261219/{Graph521,Visibility528,Translate529,Ledger529,Borrow532,Storage533,Init534,Generation535,Coherence532,Machine530,Session530,Origin530,Sources531,Observation532,Operational533,Owner533,Chain533,Mir534,Dispatch534,Resume534,Engine535,Continuation535,Platform537,Joint537,Caller537}.lean evidence/
+          cp research/ethereum-p5-preparation-refinement-20261219/loop537.py evidence/
+          cp research/ethereum-p5-preparation-refinement-20261219/{Nested533,Loop533,Route534,Reach535,Order536,Entry534,Host534,Closed536}.lean evidence/
+          cd upstream/formal/Proofs/lean_vm_asm
+          cp "$GITHUB_WORKSPACE"/evidence/*.lean .
+          echo 'a7d06fc9d555b3bf8e15c294b00dd46866c1b5b7bb40ff2c0a1268cd9ad21464  NativeRustcVmX64/Top/Verify.lean' | sha256sum -c -
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/route536.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/route536.py" NativeRustcVmX64/Top/Verify.lean > Generated536.lean
+          echo 'cb71795df319f5b5a749560aeb5961dd6059ec168a38700e7bfd856dc548518f  NativeRustcVmX64/Top/Seed.lean' | sha256sum -c -
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/expand536.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/expand536.py" NativeRustcVmX64/Top/Seed.lean Generated536.lean > Expanded536.lean
+          echo '876eb89dfcdf29767762e9c9246437a1cefa3c40481ea98913313339a1873918  NativeRustcVmX64/Top/Leanvm.lean' | sha256sum -c -
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/outer536.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/outer536.py" NativeRustcVmX64/Top/Leanvm.lean > Outer536.lean
+          cp Outer536.lean Expanded536.lean Generated536.lean "$GITHUB_WORKSPACE/evidence/"
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/execution537.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/execution537.py" > Execution537.lean
+          cp Execution537.lean "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/loop537.py" > Loop537.lean
+          cp Loop537.lean "$GITHUB_WORKSPACE/evidence/"
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for n in Frame532 Image533 Nested533 Loop533 Route534 Reach535 Order536 Generated536 Expanded536 Outer536 Entry534 Host534 Closed536; do
+            lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
+          done
+          for n in Graph521 Visibility528 Translate529 Ledger529 Borrow532 Storage533 Init534 Generation535 Bound525 Coherence532 Machine530 Session530 Origin530 Sources531 Observation532 Operational533 Owner533 Chain533 Mir534 Dispatch534 Resume534 Engine535 Continuation535; do
+            lake env lean -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
+          done
+          status=0
+          for n in Execution537 Loop537 Bind538 Platform537 Joint537 Caller537; do
+            lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log" || status=1
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then status=1; fi
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: chain538
+          path: evidence/
