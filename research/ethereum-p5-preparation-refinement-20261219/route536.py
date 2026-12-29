@@ -44,7 +44,8 @@ def replace_once(text, old, new):
     return text.replace(old, new)
 
 def member(i):
-    return "(by unfold P533.group0; exact " + "(.tail _ " * i + "(.head _)" + ")" * i + ")"
+    index = "(.tail _ " * i + "(.head _)" + ")" * i
+    return "(cap := 1056) (fun _ => .inl ⟨by unfold P533.group0; exact "+index+",fun _ h => h⟩)"
 
 # The generated proofs reuse the upstream arithmetic, callee preconditions,
 # frame and postcondition proofs. Every transfer uses a stronger eliminator.
