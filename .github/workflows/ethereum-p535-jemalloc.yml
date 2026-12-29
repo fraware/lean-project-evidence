@@ -46,7 +46,7 @@ jobs:
           rustup toolchain install 1.100.1 --profile minimal
           rustup component add llvm-tools --toolchain 1.100.1
           rustc +1.100.1 -Vv | tee ../evidence/compiler.log
-          dst=../upstream/bindings/rust/examples/borrow535
+          dst=../harness
           mkdir -p "$dst"
           sed -e 's/use std::alloc::System;/use allocator::Jemalloc;/' -e 's/Audit<System>/Audit<Jemalloc>/' -e 's/Audit(System)/Audit(Jemalloc)/' borrow535.rs > "$dst/main.rs"
           cp bridge514.rs audit512.rs "$dst/"
@@ -55,9 +55,13 @@ jobs:
           cd ../upstream/bindings
           cargo +1.100.1 tree --locked -p lean-pq -e features > "$GITHUB_WORKSPACE/evidence/features.txt"
           grep 'allocator feature "library"' "$GITHUB_WORKSPACE/evidence/features.txt"
-          LEANVM_TIER=base cargo +1.100.1 build --release --locked -p lean-pq --example borrow535
+          LEANVM_TIER=base CARGO_PROFILE_RELEASE_LTO=false cargo +1.100.1 build --release --locked -p lean-pq
+          deps="$PWD/target/release/deps"
+          allocators=("$deps"/liballocator-*.rlib)
+          test "${#allocators[@]}" = 1
+          rustc +1.100.1 --edition 2021 -O -Dwarnings -L "dependency=$deps" --extern "allocator=${allocators[0]}" "$GITHUB_WORKSPACE/harness/main.rs" -o "$GITHUB_WORKSPACE/harness/borrow535"
           cd "$GITHUB_WORKSPACE/capture"
-          ../upstream/bindings/target/release/examples/borrow535 | tee ../evidence/rust.log
+          ../harness/borrow535 | tee ../evidence/rust.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
