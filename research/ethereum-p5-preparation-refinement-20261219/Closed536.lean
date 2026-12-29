@@ -103,15 +103,15 @@ theorem forget536 [Host] (route : publicPath536) (a : NativeVm.Entry.Areas)
       ⟨m0, Labels.label NativeRustcVmX64.Vm.LeanvmVerify.entryLabel⟩ from
     Eventually.mono h fun st ⟨h1,h2,h3,h4,h5⟩ ↦ ⟨h1,h2,h3,h4,h5⟩
   by_cases hc : Checks a bytes.length words.length
-  · rw [if_pos hc] at path ⊢
+  · rw [ite_eq_left hc] at path ⊢
     by_cases hw : words.length < 5
-    · rw [if_pos hw] at path
+    · rw [ite_eq_left hw] at path
       rw [verify_short hw]
       exact path
-    rw [if_neg hw] at path
+    rw [ite_eq_right hw] at path
     exact Eventually.bind path fun _ hu =>
       Eventually.bind (NativeRustcX64.Sym.Order536.erase hu.2.2.2) fun _ hv => hv.2
-  rw [if_neg hc] at path ⊢
+  rw [ite_eq_right hc] at path ⊢
   exact path
 
 #print axioms public536
@@ -120,6 +120,7 @@ theorem forget536 [Host] (route : publicPath536) (a : NativeVm.Entry.Areas)
 end NativeRustcVmX64.Top.Leanvm
 
 namespace NativeRustcVmX64.VmVerifier
+set_option linter.concreteInstances false
 
 open NativeRustcX64 NativeVm NativeRustcVm NativeRustcVm.Top
 
@@ -156,6 +157,7 @@ theorem canonical536 [Host] (route : NativeRustcVmX64.Top.Leanvm.publicPath536)
 end NativeRustcVmX64.VmVerifier
 
 namespace NativeRustcVmX64.VmVerifier
+set_option linter.concreteInstances false
 open NativeRustcX64 NativeVm NativeRustcVm NativeRustcVm.Top
 open NativeRustcX64.BinaryBridge VmAsm.Statement.BinaryX64 VmAsm.Statement.X64
 open NativeRustcVmX64.Top.Leanvm (publicPath536 public536 loaded536)
