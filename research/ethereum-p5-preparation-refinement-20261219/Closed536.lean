@@ -48,7 +48,7 @@ def onHost536 [Host] : Prop :=
 theorem relocated536 (l : X64ElfLayout) (bias : Nat)
     (ok : (Host534.relocate l bias).structuralOk vmX64ElfSpec = true) :
     @onHost536 (Host534.readyHost (Host534.relocate l bias) ok) := by
-  letI : Host := Host534.readyHost (Host534.relocate l bias) ok
+  let host : Host := Host534.readyHost (Host534.relocate l bias) ok
   have hp : AllPlaced :=
     (X64ElfLayout.structuralOk_layout vmX64ElfSpec (Host534.relocate l bias) ok).1
   exact nestedOrdered536 hp
@@ -85,7 +85,7 @@ theorem public536 [Host] (hp : AllPlaced) : publicPath536 := by
 theorem loaded536 (l : X64ElfLayout) (bias : Nat)
     (ok : (Host534.relocate l bias).structuralOk vmX64ElfSpec = true) :
     @publicPath536 (Host534.readyHost (Host534.relocate l bias) ok) := by
-  letI : Host := Host534.readyHost (Host534.relocate l bias) ok
+  let host : Host := Host534.readyHost (Host534.relocate l bias) ok
   have hp : AllPlaced :=
     (X64ElfLayout.structuralOk_layout vmX64ElfSpec (Host534.relocate l bias) ok).1
   exact public536 hp
@@ -196,7 +196,7 @@ theorem linked536 {elf : ByteArray} {l : X64ElfLayout} {bias : Nat}
     @publicPath536 (Host534.readyHost l (verifyX64Elf_structuralOk (checkLinkedElfX64_verify linked))) ∧
     @publicPath536 (Host534.readyHost (Host534.relocate l bias) placedLayout) := by
   have raw := verifyX64Elf_layout vmX64ElfSpec elf l (checkLinkedElfX64_verify linked)
-  letI : Host := Host534.readyHost l (verifyX64Elf_structuralOk (checkLinkedElfX64_verify linked))
+  let host : Host := Host534.readyHost l (verifyX64Elf_structuralOk (checkLinkedElfX64_verify linked))
   exact ⟨public536 raw.1, loaded536 l bias placedLayout⟩
 
 #print axioms checked536

@@ -66,10 +66,13 @@ jobs:
           import Elf.X64.Sym.Run
           #check NativeRustcVmX64.Assembly.verifyExecution
           LEAN
-          if [[ "${{ steps.restore.outputs.cache-hit }}" != true ]] || ! lake env lean CheckCache536.lean; then
+          if [[ "${{ steps.restore.outputs.cache-hit }}" == true ]]; then
+            # External packages are deliberately excluded from the assembly cache.
+            lake build +Kraken.X64.WP +Kraken.X64.Parser
+          else
             lake build +NativeRustcVmX64.Top.Assembly +Bridge.VmAsm.Statement.BinaryX64 +NativeRustcVmX64.Arrays.EqKernel.Loop +NativeRustcVmX64.Top.VerifyExecution.Exec +Elf.X64.Sym.Run
-            lake env lean CheckCache536.lean
           fi
+          lake env lean CheckCache536.lean
       - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
         if: steps.restore.outputs.cache-hit != 'true'
         with:
