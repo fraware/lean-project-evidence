@@ -4,7 +4,9 @@ on:
     branches: [research/ethereum-p538-chain]
     paths:
       - '.github/workflows/ethereum-p538-chain.yml'
-      - 'research/ethereum-p5-preparation-refinement-20261219/*538*'
+      - 'research/ethereum-p5-preparation-refinement-20261219/*538.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/chain538.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/controls538.py'
       - 'research/ethereum-p5-preparation-refinement-20261219/replay537.py'
       - 'research/ethereum-p5-preparation-refinement-20261219/Frame532.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Image533.lean'
@@ -123,16 +125,9 @@ jobs:
           run-id: 52265738923
           github-token: ${{ github.token }}
           path: capture
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: p532-native
-          run-id: 52275979393
-          github-token: ${{ github.token }}
-          path: native537
       - run: |
           set -euo pipefail
           mkdir evidence
-          (cd native537 && sha256sum -c "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/input533.sha")
           cp research/ethereum-p5-preparation-refinement-20261219/{Image533.lean,Frame532.lean,host534.py,replay537.py,input533.sha} evidence/
           cp research/ethereum-p5-preparation-refinement-20261219/*538.lean evidence/
           cp capture/Bound525.lean evidence/
@@ -166,11 +161,18 @@ jobs:
             lake env lean -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
             if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
           done
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/chain538.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/chain538.py" > Chain538.lean
+          cp Chain538.lean "$GITHUB_WORKSPACE/evidence/"
           status=0
-          for n in Execution537 Loop537 Bind538 Platform537 Joint537 Caller537; do
+          for n in Execution537 Loop537 Bind538 Platform537 Joint537 Caller537 Cuts538 Nested538 Chain538 Release538 Controls538; do
             lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log" || status=1
             if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then status=1; fi
           done
+          if [[ "$status" == 0 ]]; then
+            cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/controls538.py" "$GITHUB_WORKSPACE/evidence/"
+            python3 "$GITHUB_WORKSPACE/evidence/controls538.py" | tee "$GITHUB_WORKSPACE/evidence/negative538.log"
+          fi
           exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
