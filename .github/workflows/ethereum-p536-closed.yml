@@ -68,7 +68,7 @@ jobs:
           LEAN
           if [[ "${{ steps.restore.outputs.cache-hit }}" == true ]]; then
             # External packages are deliberately excluded from the assembly cache.
-            lake build +Kraken.X64.WP +Kraken.X64.Parser
+            lake build +Kraken.X64.WP +Kraken.X64.Parser +NativeRustcVmX64.Top.Leanvm +NativeRustcVmX64.Top.Verify +Bridge.VmAsm.Statement.BinaryX64 +NativeRustcVmX64.Arrays.EqKernel.Loop
           else
             lake build +NativeRustcVmX64.Top.Assembly +Bridge.VmAsm.Statement.BinaryX64 +NativeRustcVmX64.Arrays.EqKernel.Loop +NativeRustcVmX64.Top.VerifyExecution.Exec +Elf.X64.Sym.Run
           fi
