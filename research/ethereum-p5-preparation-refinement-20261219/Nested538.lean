@@ -4,6 +4,7 @@ import NativeRustcVmX64.Field.EWMul
 import NativeRustcVmX64.Field.Clmul
 namespace NativeRustcX64.Sym.P533
 open NativeRustcVmX64.Field
+set_option linter.concreteInstances false
 set_option maxHeartbeats 64000000
 set_option maxRecDepth 65536
 

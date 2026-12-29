@@ -54,6 +54,19 @@ for path in ["Bus/BytecodeShare/Check","Bus/BytecodeShare","Field/EqKernelScaled
     for old in ("bytecodeShare_spec","eqKernelScaled_spec","check"):
         s = s.replace("theorem "+old+" (","theorem "+old+"538 (")
     s = s.replace("exact check hp h hek", "exact check538 hp h hek")
+    if path == "Field/EqKernelScaled":
+        # Keep the immediate continuation through the b1 return. For the
+        # whole scaled caller, instantiate upstream's checked epilogue.
+        s = s[:s.index("private theorem epi (")] + s[s.index("private theorem plain_pre"):s.index("private theorem finish_levels")]
+        s = s.replace("private theorem entry (", "theorem entry538 (").replace("private structure Plain ", "structure Plain538 ").replace("Plain m0", "Plain538 m0")
+        s += """
+theorem immediate538 (all : VmAsm.Statement.X64.AllPlaced) (hp : Placed code k)
+    {m : MachineData} (pre : EqKernelScaledPre m) :
+    Eventually (step1 Host.exe) (fun v ↦ v.pc = Host.addrOf (k + b1Offset) ∧ Plain538 m v.data)
+      ⟨m, Host.addrOf (k + b0Offset)⟩ := entry538 hp (call538 all) pre
+#print axioms immediate538
+end
+end NativeRustcVmX64.Field.EqKernelScaled"""
     print(s)
 print("""
 namespace NativeRustcVmX64.Assembly
@@ -80,7 +93,7 @@ for unit in order:
         if name != "verifyExecution":
             for key in deps:
                 text = text.replace("("+key+" hP", "("+key+"538 hP")
-            if name in {"bytecodeShare","eqKernelScaled"}:
+            if name == "bytecodeShare":
                 text = text.replace("_spec (placed_", "_spec538 (placed_").replace("(eqKernel538 hP)", "(call538 hP)")
             print(text.replace("theorem "+name+" ", "theorem "+name+"538 ")+"\n")
 if graph != expected:
@@ -122,7 +135,7 @@ def edge(a,b):
 for key,deps in graph.items():
     for dep in sorted(deps):
         edge("Top.VerifyExecution.placed538" if key=="verifyExecution" else "Assembly."+key+"538",
-             "call538" if key in {"bytecodeShare","eqKernelScaled"} else "Assembly."+dep+"538")
+             "call538" if key == "bytecodeShare" else "Assembly."+dep+"538")
 edge("call538","Arrays.EqKernel.bind538")
 edge("Assembly.eqKernel538","Arrays.EqKernel.kernelSpec538")
 edge("Arrays.EqKernel.kernelSpec538","Arrays.EqKernel.bind538")
@@ -131,3 +144,5 @@ edge("Arrays.EqKernel.bind538","Arrays.EqKernel.loop537")
 edge("Top.VerifyExecution.recover538","Top.VerifyExecution.placed538")
 edge("Top.Leanvm.public538","Top.VerifyExecution.recover538")
 edge("VmVerifier.snapshot538","Top.Leanvm.public538")
+
+edge("Field.EqKernelScaled.immediate538","call538")
