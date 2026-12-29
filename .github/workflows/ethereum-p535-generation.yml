@@ -1,0 +1,36 @@
+name: Lean Ethereum P5.35 generation
+on:
+  push:
+    branches:
+      - research/ethereum-p535-execution-20261228
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/Generation535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Init534.lean'
+      - '.github/workflows/ethereum-p535-generation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          cd research/ethereum-p5-preparation-refinement-20261219/
+          mkdir evidence
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH="$PWD"
+          for n in Graph521 Visibility528 Translate529 Ledger529 Borrow532 Storage533 Init534 Generation535; do
+            lean -DwarningAsError=true -o "$n.olean" "$n.lean" | tee "evidence/$n.log"
+            if grep -F sorryAx "evidence/$n.log"; then exit 1; fi
+          done
+          cp Graph521.lean Visibility528.lean Translate529.lean Ledger529.lean Borrow532.lean Storage533.lean Init534.lean Generation535.lean evidence/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: generation535
+          path: research/ethereum-p5-preparation-refinement-20261219/evidence/
