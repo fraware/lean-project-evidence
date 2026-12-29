@@ -164,16 +164,68 @@ jobs:
           cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/chain538.py" "$GITHUB_WORKSPACE/evidence/"
           python3 "$GITHUB_WORKSPACE/evidence/chain538.py" > Chain538.lean
           cp Chain538.lean "$GITHUB_WORKSPACE/evidence/"
-          status=0
-          for n in Execution537 Loop537 Bind538 Platform537 Joint537 Caller537 Cuts538 Nested538 Chain538 Release538 Controls538; do
-            lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log" || status=1
-            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then status=1; fi
+      - name: Check foundation
+        if: ${{ !cancelled() }}
+        working-directory: upstream/formal/Proofs/lean_vm_asm
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for n in Execution537 Loop537 Bind538 Platform537 Joint537 Caller537; do
+            timeout 480 lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
           done
-          if [[ "$status" == 0 ]]; then
-            cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/controls538.py" "$GITHUB_WORKSPACE/evidence/"
-            python3 "$GITHUB_WORKSPACE/evidence/controls538.py" | tee "$GITHUB_WORKSPACE/evidence/negative538.log"
-          fi
-          exit "$status"
+      - name: Check indices
+        if: ${{ !cancelled() }}
+        working-directory: upstream/formal/Proofs/lean_vm_asm
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for n in Cuts538; do
+            timeout 480 lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
+          done
+      - name: Check chain
+        if: ${{ !cancelled() }}
+        working-directory: upstream/formal/Proofs/lean_vm_asm
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for n in Chain538; do
+            timeout 480 lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
+          done
+      - name: Check storage
+        if: ${{ !cancelled() }}
+        working-directory: upstream/formal/Proofs/lean_vm_asm
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for n in Release538 Controls538; do
+            timeout 480 lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: diagnostics
+          path: evidence/
+      - name: Check nested
+        if: ${{ !cancelled() }}
+        working-directory: upstream/formal/Proofs/lean_vm_asm
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for n in Nested538; do
+            timeout 480 lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
+          done
+      - name: Negative checks
+        working-directory: upstream/formal/Proofs/lean_vm_asm
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/controls538.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/controls538.py" | tee "$GITHUB_WORKSPACE/evidence/negative538.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
