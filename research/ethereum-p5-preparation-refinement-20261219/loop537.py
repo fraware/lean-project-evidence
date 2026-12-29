@@ -30,12 +30,14 @@ s=edit(s,"  refine exec_at (hb10 hp)", "  refine .done _ ⟨hpc10,bd10,?_⟩\n  
 s=edit(s,"Or.inr ⟨hFl (by simp; omega), round11","Or.inr ⟨hlast,hFl (by simp; omega), round11")
 s=edit(s,"fun s' ↦ Post m0 s' ∨","fun s' ↦ (i + 1 = np m0 ∧ Post m0 s') ∨")
 s=edit(s,"fun _ h ↦ Or.inl h","fun _ h ↦ Or.inl ⟨hlast,h⟩")
+s=s.replace("/-- The guarded setup computes "+chr(96)+"min(|out| - 2^i, 2^i) = 2^i"+chr(96)+" and the two output offsets. -/","")
 s=edit(s,"theorem pair537 ", """def partial537 (ds : List Directive) (s : SState) : Bool :=
   (List.range ds.length).all fun i =>
     match exec (ds.take i) s with
     | some (_, .call _) => false
     | _ => true
 
+omit [Host] in
 theorem interior537 :
     partial537 b9 (midS 112) = true ∧ partial537 b10 storeS = true := by decide +kernel
 

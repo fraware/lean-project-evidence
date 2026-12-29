@@ -30,6 +30,7 @@ def readOnly537 (ds : List Directive) : Bool :=
     | some (t,x) => t.mem.isEmpty && (match x with | .call _ => false | _ => true)
     | none => false
 
+omit [Host] in
 theorem readTests537 :
     [b3,b5,b7,b9,b11,b13,b15].all readOnly537 = true := by decide +kernel
 
@@ -57,7 +58,7 @@ theorem prefixes537 {a : Region} {m : MachineData} {u : MachineState}
     refine ⟨t,x,rfl,exec_at sub.append.1 eq wf ?_ pc hm ?_⟩
     · intro l hx
       subst x
-      exact Bool.false_ne_true check.2
+      exact False.elim (Bool.false_ne_true check.2)
     · intro v matchV pcV
       exact .done _ ⟨pcV,matchV.dmem_eq wf check.1⟩
 

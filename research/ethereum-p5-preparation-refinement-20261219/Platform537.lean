@@ -33,7 +33,9 @@ def apart (p : BitVec 64) (n : Nat) (q : BitVec 64) (t : Nat) : Bool :=
   decide (p.toNat + n ≤ q.toNat ∨ q.toNat + t ≤ p.toNat)
 
 theorem sep {p q : BitVec 64} {n t : Nat} (h : apart p n q t = true) :
-    Apart p n q t := of_decide_eq_true h
+    Apart p n q t := by
+  unfold Apart
+  exact of_decide_eq_true h
 
 theorem exhaustive (t : Item) : t ∈ Item.all := by cases t <;> decide +kernel
 
@@ -81,7 +83,8 @@ def slots (m : MachineData) (n : Nat) (areas : List (BitVec 64 × Nat)) : Bool :
 
 theorem slots_sound {m : MachineData} {n : Nat} {areas : List (BitVec 64 × Nat)}
     (h : slots m n areas = true) : GotAt m n areas ["memcpy","memset"] := by
-  obtain ⟨all,disj⟩ := Bool.and_eq_true.mp h
+  unfold slots at h
+  obtain ⟨all,disj⟩ := Bool.and_eq_true_iff.mp h
   constructor
   · intro l hl
     have c := List.all_eq_true.mp all l hl
@@ -89,14 +92,14 @@ theorem slots_sound {m : MachineData} {n : Nat} {areas : List (BitVec 64 × Nat)
     exact ⟨bytes_sound c.1.1.1,c.1.1.2,sep c.1.2,fun a ha => sep (List.all_eq_true.mp c.2 a ha)⟩
   · exact .cons (by simpa using sep disj) (List.pairwise_singleton _ _)
 
-def check (m : MachineData) (a : Areas) (b : Array UInt8) (w : Array UInt64)
+def check (m : MachineData) (a : NativeVm.Entry.Areas) (b : Array UInt8) (w : Array UInt64)
     (pub : Vector UInt64 4) : Bool :=
   let rs := entryRegions (ctxOf m) a b.toList.length w.toList.length
   let n := leanvmVerifyStack
   Check534.check m.dmem (ctxOf m) a b w pub && stack m n && constants m n &&
     geometry m n rs && slots m n (rs.map (fun r => (r.addr,r.size)) ++ rodataAreas)
 
-theorem pre537 {m : MachineData} {a : Areas} {b : Array UInt8} {w : Array UInt64}
+theorem pre537 {m : MachineData} {a : NativeVm.Entry.Areas} {b : Array UInt8} {w : Array UInt64}
     {pub : Vector UInt64 4} (h : check m a b w pub = true) :
     LeanvmVerifyPre a b.toList w.toList pub m := by
   unfold check at h
