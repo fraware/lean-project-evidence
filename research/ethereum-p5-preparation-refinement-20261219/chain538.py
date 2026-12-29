@@ -57,7 +57,7 @@ for path in ["Bus/BytecodeShare/Check","Bus/BytecodeShare","Field/EqKernelScaled
     if path == "Field/EqKernelScaled":
         # Keep the immediate continuation through the b1 return. For the
         # whole scaled caller, instantiate upstream's checked epilogue.
-        s = s[:s.index("private theorem epi (")] + s[s.index("private theorem plain_pre"):s.index("private theorem finish_levels")]
+        s = s[:s.index("private theorem epi (")] + "omit [Host] in\n" + s[s.index("private theorem plain_pre"):s.index("private theorem finish_levels")]
         s = s.replace("private theorem entry (", "theorem entry538 (").replace("private structure Plain ", "structure Plain538 ").replace("Plain m0", "Plain538 m0")
         s += """
 theorem immediate538 (all : VmAsm.Statement.X64.AllPlaced) (hp : Placed code k)
