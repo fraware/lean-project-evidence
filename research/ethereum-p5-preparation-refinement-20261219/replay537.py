@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 
-source = Path(sys.argv[1]).read_text()
+source = Path(sys.argv[1]).read_text().replace("Part", "ReplayRange537")
 anchor = '    IO.println s!"PASS 534 Host'
 if source.count(anchor) != 1:
     raise ValueError("Host replay changed")
