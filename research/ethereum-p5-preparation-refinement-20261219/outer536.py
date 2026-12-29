@@ -34,7 +34,7 @@ def inside536 (k kv ks : Nat) (a : NativeVm.Entry.Areas) (bytes : List UInt8)
     (fun v => Verify.endpoint536 bytes u.data v ∧
       Eventually (step1 Host.exe) (Fin a m0 (if Model.verify words pub bytes then 1 else 0)) v) u
 
-theorem keepPost536 {xs : List Leg} {p q : Post} {u : MachineState}
+theorem keepPost536 {xs : List Leg} {p q : Order536.Post} {u : MachineState}
     (path : walk xs p u) (next : ∀ v, p v → q v) : walk xs (fun v => p v ∧ q v) u := by
   have h := chain (ys := []) (T := fun v => p v ∧ q v) path
     (fun v hv => Order536.finish v ⟨hv,next v hv⟩)
