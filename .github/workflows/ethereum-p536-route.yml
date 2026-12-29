@@ -1,0 +1,65 @@
+name: Lean Ethereum P5.36 route
+on:
+  push:
+    branches: [research/ethereum-p536-kraken-route]
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/Order536.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/route536.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Reach535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Route534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Loop533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Nested533.lean'
+      - '.github/workflows/ethereum-p536-route.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wrapper:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream memory model
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+
+      - name: Install pinned Lean dependencies
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: upstream/formal/Proofs/lean_vm_asm
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+
+      - run: |
+          set -euo pipefail
+          mkdir evidence
+          cp research/ethereum-p5-preparation-refinement-20261219/{Nested533,Loop533,Route534,Reach535,Order536}.lean evidence/
+          cd upstream/formal/Proofs/lean_vm_asm
+          cp "$GITHUB_WORKSPACE"/evidence/*.lean .
+          echo 'a7d06fc9d555b3bf8e15c294b00dd46866c1b5b7bb40ff2c0a1268cd9ad21464  NativeRustcVmX64/Top/Verify.lean' | sha256sum -c -
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/route536.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/route536.py" NativeRustcVmX64/Top/Verify.lean > Generated536.lean
+          cp Generated536.lean "$GITHUB_WORKSPACE/evidence/"
+          lake build +NativeRustcVmX64.Top.Verify +NativeRustcVmX64.Arrays.EqKernel.Loop +NativeRustcVmX64.Top.Verify.Exec +NativeRustcVmX64.Top.VerifyExecution.Exec +NativeRustcVmX64.Top.Seed.Exec +Elf.X64.Sym.Run
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for n in Nested533 Loop533 Route534 Reach535 Order536 Generated536; do
+            lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: route536
+          path: evidence/
