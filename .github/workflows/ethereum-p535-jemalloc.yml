@@ -1,0 +1,65 @@
+name: Lean Ethereum P5.35 jemalloc
+on:
+  push:
+    branches: [research/ethereum-p535-execution-20261228]
+    paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/witness535.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/borrow535.rs'
+      - '.github/workflows/ethereum-p535-jemalloc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  wrapper:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout research-only theorem
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: leanEthereum/leanVM
+          ref: 398ed7f6921d3a17551df57e1c3ac2c22eee2903
+          path: upstream
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p532-native
+          run-id: 52275979393
+          github-token: ${{ github.token }}
+          path: capture
+      - run: |
+          set -euo pipefail
+          mkdir evidence
+          (cd capture && sha256sum -c "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/input533.sha")
+          cp research/ethereum-p5-preparation-refinement-20261219/{witness535.py,borrow535.rs} evidence/
+          cp capture/{audit512.rs,bridge514.rs} evidence/
+          cp evidence/borrow535.rs capture/
+          cd capture
+          echo '16fe2689a402a0b92624837d582531c5087d9ac7a8b7a072650ab6c9c0aa6375  audit512.rs' | sha256sum -c -
+          echo '08a2ea4d3b0abf8e6689949ecce390433434880864b4921a4335a35bdecdb72d  bridge514.rs' | sha256sum -c -
+          python3 ../evidence/witness535.py . | tee ../evidence/replay.log
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup component add llvm-tools --toolchain 1.100.1
+          rustc +1.100.1 -Vv | tee ../evidence/compiler.log
+          dst=../upstream/bindings/rust/examples/borrow535
+          mkdir -p "$dst"
+          sed -e 's/use std::alloc::System;/use allocator::Jemalloc;/' -e 's/Audit<System>/Audit<Jemalloc>/' -e 's/Audit(System)/Audit(Jemalloc)/' borrow535.rs > "$dst/main.rs"
+          cp bridge514.rs audit512.rs "$dst/"
+          cp "$dst/main.rs" ../evidence/
+          cp ../upstream/bindings/Cargo.lock ../evidence/
+          cd ../upstream/bindings
+          cargo +1.100.1 tree --locked -p lean-pq -e features > "$GITHUB_WORKSPACE/evidence/features.txt"
+          grep 'allocator feature "library"' "$GITHUB_WORKSPACE/evidence/features.txt"
+          LEANVM_TIER=base cargo +1.100.1 build --release --locked -p lean-pq --example borrow535
+          cd "$GITHUB_WORKSPACE/capture"
+          ../upstream/bindings/target/release/examples/borrow535 | tee ../evidence/rust.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: jemalloc535
+          path: evidence/
