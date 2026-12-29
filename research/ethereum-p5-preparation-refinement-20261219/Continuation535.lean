@@ -42,7 +42,7 @@ theorem gap {q : Stream} (lt : i < j)
   induction le with
   | refl => simp [localAt]
   | @step k le ih =>
-    rw [localAt.eq_2,if_neg (between k le (Nat.lt_succ_self _))]
+    rw [localAt.eq_2,ite_eq_right (between k le (Nat.lt_succ_self _))]
     exact ih fun r a b => between r a (by omega)
 
 theorem threadStep (ok : check c n = true) (lt : j < n)
@@ -83,6 +83,19 @@ theorem release (ok : check c n = true) (lt : j < n)
     (generate c n j).pc = 200 ∧ ((generate c n j).live = 0 ∨ (generate c n j).live = 2) := by
   simpa [advanceThread,site,won,conforms] using threadStep ok lt next
 
+theorem observed (ok : check c n = true) (lt : j < n)
+    (pc : (generate c n j).pc = 800)
+    (zero : (observe (lower (generate c n)) j).seen = 0) :
+    let q := generate c n
+    ∃ a r, a < r ∧ r < j ∧ (c a).tid = (c r).tid ∧
+      src (lower q) j = some r ∧
+      P521.sw (Chain533.ev (lower q) n r) (Chain533.ev (lower q) n j) := by
+  obtain ⟨a,r,ar,rj,same,rf,sw⟩ := completedRead (simulate ok) lt pc zero
+  have earlier := Nat.lt_trans rj lt
+  rw [(source ok (Nat.lt_trans ar earlier)).1,(source ok earlier).1] at same
+  exact ⟨a,r,ar,rj,same,rf,sw⟩
+
+#print axioms observed
 #print axioms emitted
 #print axioms source
 #print axioms gap
