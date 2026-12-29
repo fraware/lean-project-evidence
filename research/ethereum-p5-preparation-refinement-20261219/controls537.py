@@ -25,7 +25,7 @@ for name, module, old, new in cases:
     log = result.stdout
     (out / (path.stem + ".log")).write_text(log)
     if (result.returncode != 1 or not re.search(r"(?m)^"+re.escape(str(path))+r":\d+:\d+: error:",log)
-            or not re.search("mismatch|unsolved goals|failed to unify|tactic .* failed|not definitionally equal",log,re.I)
+            or not re.search(("omega could not prove the goal" if name == "Count" else "mismatch|unsolved goals|failed to unify|tactic .* failed|not definitionally equal"),log,re.I)
             or re.search("heartbeat|timeout|unknown identifier|unknown module|out of memory|stack overflow|unexpected token",log,re.I)):
         raise RuntimeError(f"unconfirmed rejection for {name}: {log[:700]}")
     print(f"PASS rejected {name}",flush=True)
