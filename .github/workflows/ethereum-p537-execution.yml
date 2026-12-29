@@ -3,6 +3,32 @@ on:
   push:
     branches: [research/ethereum-p537-execution]
     paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/Graph521.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Visibility528.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Translate529.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Ledger529.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Borrow532.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Storage533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Init534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Generation535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Coherence532.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Machine530.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Session530.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Origin530.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Sources531.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Observation532.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Operational533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Owner533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Chain533.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Mir534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Dispatch534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Resume534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Engine535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Continuation535.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/loop537.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Platform537.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Joint537.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Caller537.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/execution537.py'
       - '.github/workflows/ethereum-p537-execution.yml'
       - 'research/ethereum-p5-preparation-refinement-20261219/Host534.lean'
@@ -20,6 +46,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   wrapper:
     runs-on: ubuntu-24.04
@@ -82,9 +109,19 @@ jobs:
             upstream/formal/**/.lake/build/lib/lean
             !upstream/formal/**/.lake/packages/**
           key: p536-assembly-linux-398ed7f6921d3a17-v1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: p531-machine
+          run-id: 52265738923
+          github-token: ${{ github.token }}
+          path: capture
       - run: |
           set -euo pipefail
           mkdir evidence
+          cp capture/Bound525.lean evidence/
+          echo '5697aa4a2d3726e0be0a061df216fad52136ccba701cb4f41f93f3e283a2ee39  evidence/Bound525.lean' | sha256sum -c -
+          cp research/ethereum-p5-preparation-refinement-20261219/{Graph521,Visibility528,Translate529,Ledger529,Borrow532,Storage533,Init534,Generation535,Coherence532,Machine530,Session530,Origin530,Sources531,Observation532,Operational533,Owner533,Chain533,Mir534,Dispatch534,Resume534,Engine535,Continuation535,Platform537,Joint537,Caller537}.lean evidence/
+          cp research/ethereum-p5-preparation-refinement-20261219/loop537.py evidence/
           cp research/ethereum-p5-preparation-refinement-20261219/{Nested533,Loop533,Route534,Reach535,Order536,Entry534,Host534,Closed536}.lean evidence/
           cd upstream/formal/Proofs/lean_vm_asm
           cp "$GITHUB_WORKSPACE"/evidence/*.lean .
@@ -101,11 +138,23 @@ jobs:
           cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/execution537.py" "$GITHUB_WORKSPACE/evidence/"
           python3 "$GITHUB_WORKSPACE/evidence/execution537.py" > Execution537.lean
           cp Execution537.lean "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/loop537.py" > Loop537.lean
+          cp Loop537.lean "$GITHUB_WORKSPACE/evidence/"
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
-          for n in Execution537 Nested533 Loop533 Route534 Reach535 Order536 Generated536 Expanded536 Outer536 Entry534 Host534 Closed536; do
+          for n in Nested533 Loop533 Route534 Reach535 Order536 Generated536 Expanded536 Outer536 Entry534 Host534 Closed536; do
             lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
             if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
           done
+          for n in Graph521 Visibility528 Translate529 Ledger529 Borrow532 Storage533 Init534 Generation535 Bound525 Coherence532 Machine530 Session530 Origin530 Sources531 Observation532 Operational533 Owner533 Chain533 Mir534 Dispatch534 Resume534 Engine535 Continuation535; do
+            lake env lean -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
+          done
+          status=0
+          for n in Execution537 Loop537 Platform537 Joint537 Caller537; do
+            lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log" || status=1
+            if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then status=1; fi
+          done
+          exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
