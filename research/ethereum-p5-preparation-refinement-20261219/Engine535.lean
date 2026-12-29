@@ -100,7 +100,10 @@ theorem interval {q : Stream} {i : Nat} {c : Choice}
   all_goals
     simp [decode,code,P525.fastBlock800,P525.fastBlock100,P525.fastBlock109,
       P525.fastBlock118,P525.fastBlock122,P525.fastBlock200,evalBlock,changes,p]
-    <;> split_ifs <;> simp_all [changes, Bool.and_eq_true] <;> omega
+    <;> try omega
+  all_goals
+    try split
+    all_goals simp_all [changes, Bool.and_eq_true] <;> grind
 
 theorem simulate {c : Nat → Choice} {n : Nat} (ok : check c n = true) :
     Trace (generate c n) n := by
