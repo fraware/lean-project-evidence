@@ -3,6 +3,10 @@ on:
   push:
     branches: [research/ethereum-p536-kraken-route]
     paths:
+      - 'research/ethereum-p5-preparation-refinement-20261219/Host534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/Entry534.lean'
+      - 'research/ethereum-p5-preparation-refinement-20261219/outer536.py'
+      - 'research/ethereum-p5-preparation-refinement-20261219/expand536.py'
       - 'research/ethereum-p5-preparation-refinement-20261219/Closed536.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/Order536.lean'
       - 'research/ethereum-p5-preparation-refinement-20261219/route536.py'
@@ -52,7 +56,20 @@ jobs:
           key: p536-assembly-linux-398ed7f6921d3a17-v1
       - name: Build pinned callee proofs
         working-directory: upstream/formal/Proofs/lean_vm_asm
-        run: lake build +NativeRustcVmX64.Top.Assembly +Bridge.VmAsm.Statement.BinaryX64 +NativeRustcVmX64.Arrays.EqKernel.Loop
+        run: |
+          set -euo pipefail
+          cat > CheckCache536.lean <<'LEAN'
+          import NativeRustcVmX64.Top.Assembly
+          import Bridge.VmAsm.Statement.BinaryX64
+          import NativeRustcVmX64.Arrays.EqKernel.Loop
+          import NativeRustcVmX64.Top.VerifyExecution.Exec
+          import Elf.X64.Sym.Run
+          #check NativeRustcVmX64.Assembly.verifyExecution
+          LEAN
+          if [[ "${{ steps.restore.outputs.cache-hit }}" != true ]] || ! lake env lean CheckCache536.lean; then
+            lake build +NativeRustcVmX64.Top.Assembly +Bridge.VmAsm.Statement.BinaryX64 +NativeRustcVmX64.Arrays.EqKernel.Loop +NativeRustcVmX64.Top.VerifyExecution.Exec +Elf.X64.Sym.Run
+            lake env lean CheckCache536.lean
+          fi
       - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
         if: steps.restore.outputs.cache-hit != 'true'
         with:
@@ -69,10 +86,15 @@ jobs:
           echo 'a7d06fc9d555b3bf8e15c294b00dd46866c1b5b7bb40ff2c0a1268cd9ad21464  NativeRustcVmX64/Top/Verify.lean' | sha256sum -c -
           cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/route536.py" "$GITHUB_WORKSPACE/evidence/"
           python3 "$GITHUB_WORKSPACE/evidence/route536.py" NativeRustcVmX64/Top/Verify.lean > Generated536.lean
-          cp Generated536.lean "$GITHUB_WORKSPACE/evidence/"
-          lake build +NativeRustcVmX64.Top.Verify +NativeRustcVmX64.Arrays.EqKernel.Loop +NativeRustcVmX64.Top.Verify.Exec +NativeRustcVmX64.Top.VerifyExecution.Exec +NativeRustcVmX64.Top.Seed.Exec +Elf.X64.Sym.Run
+          echo 'cb71795df319f5b5a749560aeb5961dd6059ec168a38700e7bfd856dc548518f  NativeRustcVmX64/Top/Seed.lean' | sha256sum -c -
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/expand536.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/expand536.py" NativeRustcVmX64/Top/Seed.lean Generated536.lean > Expanded536.lean
+          echo '876eb89dfcdf29767762e9c9246437a1cefa3c40481ea98913313339a1873918  NativeRustcVmX64/Top/Leanvm.lean' | sha256sum -c -
+          cp "$GITHUB_WORKSPACE/research/ethereum-p5-preparation-refinement-20261219/outer536.py" "$GITHUB_WORKSPACE/evidence/"
+          python3 "$GITHUB_WORKSPACE/evidence/outer536.py" NativeRustcVmX64/Top/Leanvm.lean > Outer536.lean
+          cp Outer536.lean Expanded536.lean Generated536.lean "$GITHUB_WORKSPACE/evidence/"
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
-          for n in Nested533 Loop533 Route534 Reach535 Order536 Generated536 Entry534 Host534 Closed536; do
+          for n in Nested533 Loop533 Route534 Reach535 Order536 Generated536 Expanded536 Outer536 Entry534 Host534 Closed536; do
             lake env lean -DautoImplicit=false -DwarningAsError=true -o "$n.olean" "$n.lean" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$n.log"
             if grep -F sorryAx "$GITHUB_WORKSPACE/evidence/$n.log"; then exit 1; fi
           done
